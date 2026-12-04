@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}Testes DEV - Índice de Fornecedor - Internacional{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/testes_dev/fornecedor.css') }}?v=20261028b">
+
+<main id="sf-idx-root" class="sf-page space-y-4"
+  data-indice-url="{{ url_for('main.testes_dev_indice_fornecedor_data') }}"
+  data-ppm-page="{{ url_for('main.testes_dev_ppm_internacional') }}">
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+        <i class="bi bi-award text-2xl" aria-hidden="true"></i>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Testes DEV · Fornecedores</p>
+        <h1 class="page-title m-0 mt-1">Índice de Fornecedor - Internacional</h1>
+        <p class="mt-1 text-sm text-base-content/60">Nota de 0 a 100 por montadora, combinando PPM, frequência de BQRs, reincidência, aceite no DMS e melhorias concluídas.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-end gap-2">
+      <label class="form-control">
+        <span class="label-text text-xs">Período</span>
+        <select id="sf-meses" class="select select-bordered select-sm">
+          {% for p in periods %}<option value="{{ p }}" {{ 'selected' if p == 6 else '' }}>Últimos {{ p }} meses fechados</option>{% endfor %}
+        </select>
+      </label>
+      <button id="sf-pesos-open" type="button" class="btn btn-outline btn-sm gap-1"><i class="bi bi-sliders" aria-hidden="true"></i>Pesos e faixas</button>
+      <button id="sf-refresh" type="button" class="btn btn-outline btn-sm gap-1"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar</button>
+      <a class="btn btn-ghost btn-sm gap-1" href="{{ url_for('main.testes_dev_ppm_internacional') }}"><i class="bi bi-speedometer2" aria-hidden="true"></i>PPM - Internacional</a>
+    </div>
+  </header>
+
+  <div id="sf-state" class="sf-panel p-10 text-center text-sm text-base-content/55">
+    <span class="loading loading-spinner loading-md text-primary"></span><p class="mt-2">Calculando índice...</p>
+  </div>
+
+  <div id="sf-content" class="hidden space-y-4">
+    <div class="flex flex-wrap items-center gap-2 text-sm text-base-content/65">
+      <span id="sf-periodo"></span>
+      <span id="sf-custom" class="badge badge-warning hidden h-auto gap-1 py-1 text-xs"><i class="bi bi-sliders" aria-hidden="true"></i>Pesos/faixas personalizados neste navegador</span>
+    </div>
+
+    <article class="sf-panel overflow-hidden">
+      <h2 class="border-b border-base-300 px-3 py-2 text-sm font-bold">Ranking das montadoras</h2>
+      <div class="sf-table-wrap">
+        <table class="table table-sm sf-table">
+          <thead>
+            <tr><th class="sf-sticky">Montadora</th><th class="text-center">Classe</th><th class="text-right">Índice</th><th class="text-right">Período anterior</th>
+              {% for key, meta in components.items() %}<th>{{ meta.label }}</th>{% endfor %}
+              <th>Base</th></tr>
+          </thead>
+          <tbody id="sf-rank-body"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_26rem]">
+      <article class="sf-panel p-3">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">Índice mensal — últimos 12 meses fechados</h2>
+          <ul id="sf-legend" class="flex flex-wrap gap-3 text-xs text-base-content/65" aria-label="Legenda"></ul>
+        </div>
+        <div id="sf-chart" class="sf-chart" role="img" aria-label="Gráfico de linhas do índice mensal por montadora"></div>
+        <p class="mt-1 text-xs text-base-content/55">Faixas: verde = classe A, amarelo = B, vermelho = C. Meses sem dados do SQE ficam em branco (não contam como nota máxima).
+          O índice de um único mês é mais instável que o do período.</p>
+      </article>
+
+      <article class="sf-panel overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-3 py-2">
+          <h2 class="text-sm font-bold">Composição</h2>
+          <div id="sf-brand-tabs" class="join" role="tablist" aria-label="Montadora"></div>
+        </div>
+        <div id="sf-detail" class="space-y-3 p-3"></div>
+      </article>
+    </div>
+
+    <details class="sf-panel">
+      <summary class="cursor-pointer px-3 py-2 text-sm font-bold">Como é calculado</summary>
+      <div class="grid gap-4 border-t border-base-300 p-3 text-sm text-base-content/75 lg:grid-cols-2">
+        <div class="space-y-2">
+          <p><strong>Fornecedor</strong> = montadora (Chery, Changan, Hyundai). Fonte: BQRs SQE (cadastro atual e arquivo), sem cancelados, nos últimos meses fechados.</p>
+          <ul class="list-disc space-y-1 pl-5">
+            <li><strong>PPM</strong>: peças com defeito ÷ (veículos produzidos × peças por veículo) × 1.000.000 — mesma regra da página de PPM.</li>
+            <li><strong>BQRs por 1.000 veículos</strong>: frequência de ocorrências, independente da quantidade de peças.</li>
+            <li><strong>Reincidência</strong>: % de BQRs cujo mesmo PN + modo de falha já tinha ocorrido nos {{ recurrence_days }} dias anteriores.</li>
+            <li><strong>Aceite do fornecedor (DMS)</strong>: % das reposições enviadas com status Agreed (mesma regra da lista mestra; Para enviar e Cancelado ficam fora).</li>
+            <li><strong>Melhorias concluídas</strong>: % das melhorias do período com status concluído (improcedentes ficam fora).</li>
+          </ul>
+        </div>
+        <div class="space-y-2">
+          <p><strong>Nota de cada componente (0–100).</strong> Para PPM, BQRs/mil e reincidência: valor até a faixa “bom” vale 100, a partir da faixa “ruim” vale 0, linear entre elas.
+            DMS e melhorias já são percentuais (100% = 100).</p>
+          <p><strong>Índice</strong> = média ponderada das notas. Componente sem dado no período (ex.: sem produção para PPM) fica fora e os pesos dos demais são redistribuídos —
+            por isso a coluna “Base” mostra quantos meses tinham produção e dados do SQE.</p>
+          <p><strong>Classes:</strong> {% for c, m in classes %}{{ c }} ≥ {{ m }}{{ ' · ' if not loop.last else '' }}{% endfor %}.
+            Pesos e faixas podem ser ajustados em “Pesos e faixas” para simulação; ficam salvos só neste navegador e não alteram o cálculo de outros usuários.</p>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <dialog id="sf-pesos" class="modal" aria-labelledby="sf-pesos-title">
+    <div class="modal-box flex max-h-[90vh] max-w-2xl flex-col p-0">
+      <div class="flex items-center justify-between border-b border-base-300 px-4 py-3">
+        <h2 id="sf-pesos-title" class="text-base font-bold">Pesos e faixas do índice</h2>
+        <button type="button" class="btn btn-ghost btn-sm btn-square" data-close aria-label="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+      </div>
+      <div class="min-h-0 overflow-y-auto px-4 py-3">
+        <p class="mb-3 text-xs text-base-content/60">Simulação local: salvo apenas neste navegador. Pesos são relativos (não precisam somar 100).</p>
+        <div class="overflow-x-auto">
+          <table class="table table-sm">
+            <thead><tr><th>Componente</th><th class="text-right">Peso</th><th class="text-right">Bom (nota 100)</th><th class="text-right">Ruim (nota 0)</th></tr></thead>
+            <tbody id="sf-pesos-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="flex flex-wrap justify-between gap-2 border-t border-base-300 px-4 py-3">
+        <button id="sf-pesos-reset" type="button" class="btn btn-ghost btn-sm gap-1"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Restaurar padrão</button>
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-ghost btn-sm" data-close>Cancelar</button>
+          <button id="sf-pesos-apply" type="button" class="btn btn-primary btn-sm">Aplicar</button>
+        </div>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">fechar</button></form>
+  </dialog>
+</main>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/testes_dev/indice_fornecedor.js') }}?v=20261028c"></script>
+{% endblock %}

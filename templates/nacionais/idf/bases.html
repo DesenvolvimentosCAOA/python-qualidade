@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+
+{% block title %}Nacionais - Bases IDF{% endblock %}
+
+{% block content %}
+<style>
+  .idf-page { width: min(1600px, 100%); margin: 0 auto; min-width: 0; }
+  .idf-panel { border: 1px solid oklch(var(--b3) / .85); border-radius: 0 8px 8px 8px; background: oklch(var(--b1)); min-width: 0; }
+  .idf-tabs { display: flex; gap: .25rem; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; border-bottom: 1px solid oklch(var(--b3) / .85); }
+  .idf-tabs::-webkit-scrollbar { display: none; }
+  .idf-tab { display: inline-flex; align-items: center; gap: .45rem; padding: .55rem .9rem; border: 1px solid transparent; border-bottom: 0;
+    border-radius: 8px 8px 0 0; margin-bottom: -1px; font-weight: 600; font-size: .88rem; color: oklch(var(--bc) / .62); white-space: nowrap; }
+  .idf-tab:hover { color: oklch(var(--bc)); }
+  .idf-tab[aria-selected="true"] { border-color: oklch(var(--b3) / .85); background: oklch(var(--b1)); color: oklch(var(--p)); }
+  .idf-tab:focus-visible { outline: 2px solid oklch(var(--p)); outline-offset: -2px; }
+  .idf-table-wrap { width: 100%; max-width: 100%; overflow: auto; max-height: min(68vh, 760px); overscroll-behavior: contain; }
+  .idf-table { font-size: .8rem; }
+  #idf-root .idf-table thead th { position: sticky; top: 0; z-index: 2; background: oklch(var(--b2)); white-space: nowrap;
+    font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; color: oklch(var(--bc) / .62); }
+  .idf-table td { vertical-align: top; }
+  .idf-table td.num, .idf-table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .idf-table tr.is-total td { font-weight: 700; background: oklch(var(--b2) / .6); }
+  .idf-muted { color: oklch(var(--bc) / .45); }
+  .idf-warn-list { margin: .35rem 0 0; padding-left: 1rem; list-style: disc; font-size: .75rem; color: oklch(var(--bc) / .7); }
+  .idf-warn-list li { margin: .1rem 0; }
+  .idf-table td.idf-file { min-width: 12rem; max-width: 22rem; overflow-wrap: anywhere; }
+  .idf-table td.idf-conf { min-width: 18rem; }
+  .idf-stats { display: flex; flex-wrap: wrap; gap: .25rem .75rem; font-size: .75rem; color: oklch(var(--bc) / .7); }
+  .idf-stats b { color: oklch(var(--bc)); font-weight: 700; }
+</style>
+
+<div id="idf-root" class="idf-page space-y-4"
+  data-resumo-url="{{ url_for('main.nacionais_idf_bases_resumo') }}"
+  data-import-url="{{ url_for('main.nacionais_idf_bases_importar') }}"
+  data-alias-url="{{ url_for('main.nacionais_idf_bases_correspondencia') }}"
+  data-can-edit="{{ '1' if can_edit else '0' }}">
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+        <i class="bi bi-database-up text-2xl" aria-hidden="true"></i>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Nacionais · Fechamento IDF</p>
+        <h1 class="page-title m-0 mt-1">Bases IDF</h1>
+        <p class="mt-1 text-sm text-base-content/60">Importe os arquivos da pasta IDF_SQE_DATA (CSV ou XLSX). A base é reconhecida pelo cabeçalho; vários arquivos podem ser enviados de uma vez.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-end gap-2">
+      <label class="form-control">
+        <span class="label-text mb-1 text-xs font-semibold">Ano</span>
+        <select id="idf-ano" class="select select-bordered select-sm w-28" aria-label="Ano de referência">
+          <option value="{{ ano }}">{{ ano }}</option>
+        </select>
+      </label>
+      <button id="idf-refresh" type="button" class="btn btn-outline btn-sm gap-1">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar
+      </button>
+      {% if can_edit %}
+      <button id="idf-import-label" type="button" class="btn btn-primary btn-sm gap-1" title="Selecione um ou mais arquivos CSV/XLSX das bases do IDF">
+        <i class="bi bi-upload" aria-hidden="true"></i><span>Importar arquivos</span>
+      </button>
+      <input id="idf-files" type="file" class="hidden" multiple accept=".csv,.txt,.xlsx,.xlsm" aria-hidden="true" tabindex="-1">
+      {% else %}
+      <span class="btn btn-sm btn-disabled gap-1" title="Importar exige permissão de Interagir nesta página">
+        <i class="bi bi-lock" aria-hidden="true"></i>Importar arquivos
+      </span>
+      {% endif %}
+    </div>
+  </header>
+
+  <section id="idf-import-result" class="hidden rounded-lg border border-base-300 bg-base-100" aria-live="polite">
+    <div class="flex items-center justify-between gap-2 border-b border-base-300 px-3 py-2">
+      <h2 class="text-sm font-bold">Resultado da importação</h2>
+      <button id="idf-import-close" type="button" class="btn btn-ghost btn-xs" aria-label="Fechar resultado da importação" title="Fechar">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="idf-table-wrap" style="max-height: 40vh">
+      <table class="table table-sm idf-table">
+        <thead><tr><th>Arquivo</th><th>Base</th><th>Status</th><th>Mensagem</th><th class="num">Aceitas</th><th class="num">Rejeitadas</th><th class="num">Duplicadas</th></tr></thead>
+        <tbody id="idf-import-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div>
+    <div class="idf-tabs" role="tablist" aria-label="Seções das bases IDF">
+      <button type="button" class="idf-tab" role="tab" id="tab-bases" aria-controls="panel-bases" aria-selected="true" data-tab="bases">
+        <i class="bi bi-collection" aria-hidden="true"></i>Bases</button>
+      <button type="button" class="idf-tab" role="tab" id="tab-producao" aria-controls="panel-producao" aria-selected="false" data-tab="producao" tabindex="-1">
+        <i class="bi bi-car-front" aria-hidden="true"></i>Produção</button>
+      <button type="button" class="idf-tab" role="tab" id="tab-carteira" aria-controls="panel-carteira" aria-selected="false" data-tab="carteira" tabindex="-1">
+        <i class="bi bi-building" aria-hidden="true"></i>Carteira <span id="idf-count-carteira" class="badge badge-sm badge-ghost">—</span></button>
+      <button type="button" class="idf-tab" role="tab" id="tab-correspondencia" aria-controls="panel-correspondencia" aria-selected="false" data-tab="correspondencia" tabindex="-1">
+        <i class="bi bi-link-45deg" aria-hidden="true"></i>Correspondência <span id="idf-count-pendentes" class="badge badge-sm badge-ghost">—</span></button>
+      <button type="button" class="idf-tab" role="tab" id="tab-historico" aria-controls="panel-historico" aria-selected="false" data-tab="historico" tabindex="-1">
+        <i class="bi bi-clock-history" aria-hidden="true"></i>Histórico</button>
+    </div>
+
+    <article id="panel-bases" class="idf-panel" role="tabpanel" aria-labelledby="tab-bases">
+      <div class="idf-table-wrap">
+        <table class="table table-sm idf-table">
+          <thead><tr><th>Base</th><th>Arquivo atual</th><th>Importado em</th><th class="num">Linhas</th><th>Conferência</th><th>Atualização</th></tr></thead>
+          <tbody id="idf-bases-body"><tr><td colspan="6" class="py-10 text-center idf-muted">Carregando...</td></tr></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article id="panel-producao" class="idf-panel hidden" role="tabpanel" aria-labelledby="tab-producao">
+      <p class="border-b border-base-300 px-3 py-2 text-xs text-base-content/60">Veículos com VIN único em LIBERAÇÃO FINAL, por família de fábrica e mês da liberação. "Outras" = famílias fora da BOM (ex.: C655) ou não identificadas.</p>
+      <div class="idf-table-wrap">
+        <table class="table table-sm idf-table">
+          <thead><tr><th>Mês</th><th class="num">T19</th><th class="num">T1E</th><th class="num">T1A</th><th class="num">Chery</th><th class="num">UNI-T</th><th class="num">C928</th><th class="num">Changan</th><th class="num">Outras</th><th class="num">Total</th></tr></thead>
+          <tbody id="idf-producao-body"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article id="panel-carteira" class="idf-panel hidden" role="tabpanel" aria-labelledby="tab-carteira">
+      <p class="border-b border-base-300 px-3 py-2 text-xs text-base-content/60">Fornecedores da Lista das planilhas IDF. Itens BOM e RNC/AQ consideram as correspondências de nome (aba Correspondência).</p>
+      <div class="idf-table-wrap">
+        <table class="table table-sm idf-table">
+          <thead><tr><th>Fornecedor</th><th>Planilha IDF</th><th class="num">Itens BOM</th><th class="num">RNC/AQ no ano</th><th>Certificações (cadastro)</th></tr></thead>
+          <tbody id="idf-carteira-body"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article id="panel-correspondencia" class="idf-panel hidden" role="tabpanel" aria-labelledby="tab-correspondencia">
+      <p class="border-b border-base-300 px-3 py-2 text-xs text-base-content/60">Nomes de fornecedor das bases que não são idênticos aos da carteira. "Automática" = o nome da carteira aparece por inteiro no nome da base; confira e corrija quando necessário.</p>
+      <div class="idf-table-wrap">
+        <table class="table table-sm idf-table">
+          <thead><tr><th>Nome na base</th><th>Bases</th><th>Correspondência</th><th>Fornecedor da carteira</th></tr></thead>
+          <tbody id="idf-corr-body"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article id="panel-historico" class="idf-panel hidden" role="tabpanel" aria-labelledby="tab-historico">
+      <div class="idf-table-wrap">
+        <table class="table table-sm idf-table">
+          <thead><tr><th>Data</th><th>Base</th><th>Arquivo</th><th>Status</th><th class="num">Aceitas</th><th class="num">Rejeitadas</th><th class="num">Duplicadas</th><th>Usuário</th><th>Avisos</th></tr></thead>
+          <tbody id="idf-historico-body"></tbody>
+        </table>
+      </div>
+    </article>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/nacionais/idf_bases.js') }}?v=20261110-4"></script>
+{% endblock %}

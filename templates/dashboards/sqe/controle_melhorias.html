@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}Controle de Melhorias | Dashboards{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboards/controle_melhorias.css', v='20261009a') }}">
+<div id="melhorias-root" class="cm-page" data-scope="{{ data_scope }}">
+  <header class="cm-head">
+    <div class="cm-head-title">
+      <span class="cm-head-icon" aria-hidden="true"><i class="bi bi-lightbulb"></i></span>
+      <div class="min-w-0">
+        <h1>Controle de Melhorias</h1>
+        <p class="cm-head-meta">Base {{ data_scope_label }} · atualizado em {{ generated_at }} · <span id="cm-period-label">Últimos 12 meses</span></p>
+      </div>
+    </div>
+    <div class="cm-head-actions">
+      <a class="btn btn-ghost btn-sm gap-2" href="{{ url_for('main.sq_lista_mestra_melhoria') }}"><i class="bi bi-table" aria-hidden="true"></i>Lista mestra</a>
+    </div>
+  </header>
+
+  <section class="cm-toolbar" aria-label="Filtros do painel">
+    <div class="cm-segment" role="group" aria-label="Base de dados">
+      <a href="{{ url_for('main.sq_dashboards_controle_melhorias', fonte='atual') }}" class="cm-segment-item{{ ' is-active' if data_scope == 'atual' else '' }}" data-fonte-link="atual"{% if data_scope == 'atual' %} aria-current="true"{% endif %}>Atual</a>
+      <a href="{{ url_for('main.sq_dashboards_controle_melhorias', fonte='legado') }}" class="cm-segment-item{{ ' is-active' if data_scope == 'legado' else '' }}" data-fonte-link="legado"{% if data_scope == 'legado' %} aria-current="true"{% endif %}>Legado</a>
+    </div>
+    <label class="cm-field">
+      <span>Período de abertura</span>
+      <select id="cm-period" class="select select-bordered select-sm"></select>
+    </label>
+    <div class="cm-segment" id="cm-brands" role="group" aria-label="Marca"></div>
+    <p id="cm-notice" class="cm-notice hidden" role="status"></p>
+  </section>
+
+  <section class="cm-kpis" aria-label="Indicadores do período">
+    <article class="cm-kpi" style="--cm-accent: var(--cm-primary)">
+      <span class="cm-kpi-label"><i class="bi bi-folder-plus" aria-hidden="true"></i>BQRs abertos</span>
+      <strong id="cm-kpi-opened">0</strong>
+      <small id="cm-kpi-opened-sub">no período</small>
+    </article>
+    <article class="cm-kpi" style="--cm-accent: var(--cm-completed)">
+      <span class="cm-kpi-label"><i class="bi bi-check2-circle" aria-hidden="true"></i>Concluídos</span>
+      <strong id="cm-kpi-completed">0</strong>
+      <small id="cm-kpi-completed-sub">0% dos abertos</small>
+    </article>
+    <article class="cm-kpi" style="--cm-accent: var(--cm-sent)">
+      <span class="cm-kpi-label"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>Em curso</span>
+      <strong id="cm-kpi-progress">0</strong>
+      <small id="cm-kpi-progress-sub">Enviado e Validação BP</small>
+    </article>
+    <article class="cm-kpi" style="--cm-accent: var(--cm-pending)">
+      <span class="cm-kpi-label"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Para enviar</span>
+      <strong id="cm-kpi-pending">0</strong>
+      <small>Aguardando envio ao fornecedor</small>
+    </article>
+    <article class="cm-kpi" style="--cm-accent: var(--cm-overdue)">
+      <span class="cm-kpi-label"><i class="bi bi-alarm" aria-hidden="true"></i>Atrasados</span>
+      <strong id="cm-kpi-overdue">0</strong>
+      <small>E-mail sem resposta há mais de {{ overdue_days }} dias</small>
+    </article>
+    <article class="cm-kpi" style="--cm-accent: var(--cm-validation)">
+      <span class="cm-kpi-label"><i class="bi bi-stopwatch" aria-hidden="true"></i>Tempo de resposta</span>
+      <strong id="cm-kpi-response">—</strong>
+      <small id="cm-kpi-response-sub">média entre e-mail e resposta</small>
+    </article>
+  </section>
+
+  <section class="cm-panel" aria-labelledby="cm-timeline-title">
+    <header class="cm-panel-head">
+      <div>
+        <h2 id="cm-timeline-title">Linha do tempo</h2>
+        <p>BQRs abertos por mês, separados pelo status atual · linhas: e-mails enviados e respostas recebidas no mês</p>
+      </div>
+      <span class="cm-hint"><i class="bi bi-hand-index" aria-hidden="true"></i>Clique em um mês para ver os BQRs</span>
+    </header>
+    <div class="cm-chart cm-chart--timeline"><canvas id="cm-timeline-chart" aria-label="Linha do tempo de BQRs por mês" role="img"></canvas></div>
+  </section>
+
+  <section class="cm-panel" aria-labelledby="cm-month-title">
+    <header class="cm-panel-head">
+      <div>
+        <h2 id="cm-month-title">Abertos no mês</h2>
+        <p id="cm-month-sub">Selecione um mês na linha do tempo ou na tabela.</p>
+      </div>
+      <div class="cm-month-nav">
+        <button type="button" class="btn btn-ghost btn-sm btn-square" id="cm-month-prev" aria-label="Mês anterior" title="Mês anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-ghost btn-sm btn-square" id="cm-month-next" aria-label="Próximo mês" title="Próximo mês"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+    </header>
+    <div id="cm-month-statuses" class="cm-month-statuses"></div>
+    <ol id="cm-month-list" class="cm-journeys" aria-label="Linha do tempo dos BQRs do mês"></ol>
+    <p id="cm-month-empty" class="cm-empty hidden">Nenhum BQR aberto neste mês.</p>
+  </section>
+
+  <section class="cm-panel" aria-labelledby="cm-cohort-title">
+    <header class="cm-panel-head">
+      <div>
+        <h2 id="cm-cohort-title">Abertos por mês e status atual</h2>
+        <p>Como estão hoje os BQRs abertos em cada mês · prazos médios em dias</p>
+      </div>
+    </header>
+    <div class="cm-table-scroll">
+      <table class="table table-sm cm-table">
+        <thead>
+          <tr>
+            <th>Mês</th><th class="text-right">Abertos</th><th>Distribuição</th>
+            <th class="text-right">Para enviar</th><th class="text-right">Enviado</th><th class="text-right">Validação BP</th>
+            <th class="text-right">Concluído</th><th class="text-right">Improcedente</th><th class="text-right">Atrasado</th>
+            <th class="text-right">Tratados</th><th class="text-right">Até e-mail</th><th class="text-right">Até resposta</th>
+          </tr>
+        </thead>
+        <tbody id="cm-cohort-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="cm-grid-2">
+    <section class="cm-panel" aria-labelledby="cm-status-title">
+      <header class="cm-panel-head"><div><h2 id="cm-status-title">Status no período</h2><p>Distribuição atual dos BQRs abertos no período</p></div></header>
+      <div class="cm-chart"><canvas id="cm-status-chart" aria-label="Distribuição de status" role="img"></canvas></div>
+    </section>
+    <section class="cm-panel" aria-labelledby="cm-brand-title">
+      <header class="cm-panel-head"><div><h2 id="cm-brand-title">Status por marca</h2><p>Comparativo entre marcas no período</p></div></header>
+      <div class="cm-chart"><canvas id="cm-brand-chart" aria-label="Status por marca" role="img"></canvas></div>
+    </section>
+  </div>
+
+  <section class="cm-panel" aria-labelledby="cm-queue-title">
+    <header class="cm-panel-head">
+      <div><h2 id="cm-queue-title">Fila de atuação</h2><p>Atrasados e pendentes do período, do mais antigo para o mais recente</p></div>
+      <span id="cm-queue-count" class="badge badge-ghost">0 itens</span>
+    </header>
+    <div class="cm-table-scroll">
+      <table class="table table-sm cm-table">
+        <thead><tr><th>BQR</th><th>Marca</th><th>Peça</th><th>Aberto em</th><th>Status</th><th>E-mail</th><th class="text-right">Aguardando</th></tr></thead>
+        <tbody id="cm-queue-body"></tbody>
+      </table>
+    </div>
+    <p id="cm-queue-empty" class="cm-empty hidden">Nenhum BQR atrasado ou pendente no período.</p>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script id="cm-data" type="application/json">{{ {'items': items, 'brands': brands, 'today': today, 'scope': data_scope} | tojson }}</script>
+<script defer src="{{ url_for('static', filename='js/dashboards/sqe/controle_melhorias.js', v='20261009a') }}"></script>
+{% endblock %}

@@ -1,0 +1,31 @@
+﻿**********************
+Início da transcrição do Windows PowerShell
+Hora de início: 20261008101936
+Nome de Usuário: M001D02021548\Administrador
+Executar como Usuário: M001D02021548\Administrador
+Nome da Configuração: 
+Computador: M001D02021548 (Microsoft Windows NT 10.0.26200.0)
+Aplicativo Host: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+ID do Processo: 21852
+PSVersion: 5.1.26100.7920
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.7920
+BuildVersion: 10.0.26100.7920
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Verified 413 release files
+AVISO: Aguardando que o serviço 'QAPP (QAPP)' seja iniciado...
+AVISO: Aguardando que o serviço 'QAPP (QAPP)' seja iniciado...
+ATIVACAO OK: readiness/login validos; IDs, usuarios e hashes de senha preservados.
+Tarefa criada: QAPP - Backup diario, diariamente as 02:00
+Monitoramento de saude registrado a cada 5 minutos.
+Inventario operacional salvo na pasta protegida. Valores de ambiente nao exibidos.
+QAPP live/ready OK
+CONTROLES LOCAIS ATIVADOS. Segunda copia externa ainda requer destino e credenciais da conta do backup.
+**********************
+Fim da transcrição do Windows PowerShell
+Hora de término: 20261008101954
+**********************

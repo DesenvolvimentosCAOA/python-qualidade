@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block title %}Banco de Dados{% endblock %}
+
+{% block content %}
+{% set db_sections = [] %}
+{% for sec in (NAV_CONFIG.get('banco-dados') or []) %}
+  {% set db_items = [] %}
+  {% for it in (sec.get('items') or []) %}
+    {% if it.get('endpoint') %}{% set _ = db_items.append({'text': it.get('text'), 'url': url_for(it.get('endpoint'))}) %}{% endif %}
+  {% endfor %}
+  {% set _ = db_sections.append({'title': sec.get('title'), 'items': db_items}) %}
+{% endfor %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/banco_dados/home_monitor.css', v='20261016a') }}">
+<div class="dbm" id="dbm-root">
+  <div class="dbm-head">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.16em]">QAPP · Sistema</p>
+      <h1 class="page-title">Banco de Dados</h1>
+      <p>JOBs, DMS de fornecedores, dados SGQ e controle do sistema.</p>
+    </div>
+    <div class="dbm-toolbar" role="toolbar" aria-label="Canais do monitor">
+      <button type="button" class="dbm-btn" data-mode="modules" aria-pressed="true">01 Módulos</button>
+      <button type="button" class="dbm-btn" data-mode="panel" aria-pressed="false">02 Painel</button>
+      <button type="button" class="dbm-btn" data-mode="sections" aria-pressed="false">03 Seções</button>
+      <span class="dbm-sep" aria-hidden="true"></span>
+      <button type="button" class="dbm-btn" id="dbm-pause" aria-pressed="false">Pausar</button>
+      <button type="button" class="dbm-btn" id="dbm-full">Tela cheia</button>
+      <div class="dbm-fx">
+        <button type="button" class="dbm-btn" id="dbm-fx-toggle" aria-expanded="false" aria-controls="dbm-fx-panel">Efeitos</button>
+        <div class="dbm-fx-panel" id="dbm-fx-panel" hidden>
+          <h2>// EFEITOS</h2>
+          <label>CRT / FÓSFORO <input type="checkbox" id="dbm-fx-crt"></label>
+          <label>VARREDURA <input type="checkbox" id="dbm-fx-sweep"></label>
+          <label>INTERFERÊNCIA <input type="checkbox" id="dbm-fx-glitch"></label>
+          <label>MOVIMENTO HEXAGONAL <input type="checkbox" id="dbm-fx-hex"></label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dbm-stage" id="dbm-stage">
+    <div class="dbm-monitor crt sweeping hex-motion" id="dbm-monitor" data-mode="modules">
+      <svg id="dbm-svg" viewBox="0 0 1440 810" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Monitor do Banco de Dados com atalhos para as páginas do módulo" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="dbm-hazard" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="skewX(-28)"><rect width="48" height="48" fill="#f0a02f"/><rect width="24" height="48" fill="#070301"/></pattern>
+          <pattern id="dbm-hazard-red" width="43" height="43" patternUnits="userSpaceOnUse" patternTransform="skewX(25)"><rect width="43" height="43" fill="#dd1410"/><rect width="21.5" height="43" fill="#080000"/></pattern>
+          <pattern id="dbm-dots" patternUnits="userSpaceOnUse" width="13" height="13"><circle cx="2" cy="2" r="1.3" fill="#ff190b" opacity=".26"/></pattern>
+          <pattern id="dbm-grid" patternUnits="userSpaceOnUse" width="40" height="40"><path d="M40 0H0V40" fill="none" stroke="#9c0808" stroke-width=".6" opacity=".18"/></pattern>
+          <linearGradient id="dbm-back" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#520000"/><stop offset=".25" stop-color="#130000"/><stop offset=".63" stop-color="#760505"/><stop offset="1" stop-color="#110000"/></linearGradient>
+          <filter id="dbm-blur"><feGaussianBlur stdDeviation="16"/></filter>
+        </defs>
+        <g id="dbm-scene-modules" class="screen active"></g>
+        <g id="dbm-scene-panel" class="screen"></g>
+        <g id="dbm-scene-sections" class="screen"></g>
+      </svg>
+      <div class="scanlines"></div><div class="phosphor"></div><div class="sweep"></div>
+      <div class="dbm-toast" id="dbm-toast" aria-live="polite"></div>
+      <div class="dbm-readout" id="dbm-readout" aria-hidden="true">QAPP / BANCO DE DADOS</div>
+    </div>
+  </div>
+
+  <nav class="mt-4" aria-label="Acesso rápido ao Banco de Dados">
+    <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      {% for sec in db_sections %}
+      <li class="rounded-lg border border-base-300 bg-base-100 p-3">
+        <p class="m-0 text-xs font-bold uppercase tracking-[0.14em] text-base-content/60">{{ sec.title }}</p>
+        <ul class="menu menu-sm p-0 mt-1">
+          {% for it in sec['items'] %}<li><a href="{{ it.url }}">{{ it.text }}</a></li>{% endfor %}
+        </ul>
+      </li>
+      {% else %}
+      <li class="text-sm text-base-content/60">Nenhuma página do Banco de Dados liberada para o seu perfil.</li>
+      {% endfor %}
+    </ul>
+  </nav>
+</div>
+<script type="application/json" id="dbm-data">{{ {'sections': db_sections, 'user': (USER_PROFILE.get('nome') or session.username or '')}|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/banco_dados/home_monitor.js', v='20261016a') }}"></script>
+{% endblock %}

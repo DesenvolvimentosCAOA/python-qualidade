@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}Banco de Dados - Controle-Sistema{% endblock %}
+
+{% block content %}
+<div
+  id="controle-sistema-root"
+  class="space-y-5"
+  data-list-url="{{ url_for('main.bd_controle_sistema_data') }}"
+  data-update-url="{{ url_for('main.bd_controle_sistema_update') }}"
+>
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-5 xl:flex-row xl:items-end xl:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+        <span class="material-icons text-2xl">display_settings</span>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Banco de Dados · Sistema</p>
+        <h1 class="page-title m-0 mt-1">Controle-Sistema</h1>
+        <p class="mt-1 text-sm text-base-content/65">Defina o que cada página do QAPP apresenta durante manutenções ou indisponibilidades.</p>
+      </div>
+    </div>
+    <button id="control-refresh" type="button" class="btn btn-outline">
+      <span class="material-icons text-lg">refresh</span>
+      Atualizar
+    </button>
+  </header>
+
+  <section class="grid overflow-hidden rounded-lg border border-base-300 bg-base-100 sm:grid-cols-3" aria-label="Resumo do controle">
+    <div class="border-b border-base-300 px-5 py-4 sm:border-b-0 sm:border-r">
+      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Páginas catalogadas</p>
+      <p id="control-total" class="mt-1 text-2xl font-black tabular-nums">0</p>
+      <p class="text-xs text-base-content/55">Rotas navegáveis do QAPP</p>
+    </div>
+    <div class="border-b border-base-300 px-5 py-4 sm:border-b-0 sm:border-r">
+      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">HTML original</p>
+      <p id="control-original" class="mt-1 text-2xl font-black tabular-nums text-success">0</p>
+      <p class="text-xs text-base-content/55">Páginas operando normalmente</p>
+    </div>
+    <div class="px-5 py-4">
+      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Exibição controlada</p>
+      <p id="control-restricted" class="mt-1 text-2xl font-black tabular-nums text-warning">0</p>
+      <p class="text-xs text-base-content/55">Avisos ativos neste momento</p>
+    </div>
+  </section>
+
+  <div id="control-feedback" class="hidden alert" role="status"></div>
+
+  <section class="space-y-3" aria-label="Páginas controladas">
+    <div class="grid gap-3 lg:grid-cols-[minmax(18rem,1fr)_15rem_15rem_auto]">
+      <label class="input input-bordered flex items-center gap-2">
+        <span class="material-icons text-lg text-base-content/45">search</span>
+        <input id="control-search" type="search" class="grow" placeholder="Buscar página, menu ou endpoint..." autocomplete="off">
+      </label>
+      <select id="control-system-filter" class="select select-bordered" aria-label="Filtrar por sistema">
+        <option value="">Todos os sistemas</option>
+      </select>
+      <select id="control-mode-filter" class="select select-bordered" aria-label="Filtrar por modo">
+        <option value="">Todos os modos</option>
+      </select>
+      <button id="control-clear-filters" type="button" class="btn btn-ghost">
+        <span class="material-icons text-lg">filter_alt_off</span>
+        Limpar
+      </button>
+    </div>
+
+    <div class="max-h-[68vh] min-h-[28rem] overflow-auto rounded-lg border border-base-300 bg-base-100">
+      <table class="table table-pin-rows table-zebra w-full">
+        <thead>
+          <tr>
+            <th class="min-w-60">Página</th>
+            <th class="min-w-56">Endpoint</th>
+            <th class="min-w-56">Exibição</th>
+            <th class="min-w-72">Mensagem no aviso</th>
+            <th class="min-w-48">Última alteração</th>
+            <th class="w-28 text-right">Ação</th>
+          </tr>
+        </thead>
+        <tbody id="control-system-body">
+          <tr><td colspan="6" class="h-52 text-center"><span class="loading loading-spinner loading-lg text-primary"></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p id="control-table-meta" class="text-sm text-base-content/60">Carregando páginas...</p>
+  </section>
+</div>
+
+<dialog id="control-confirm-modal" class="modal">
+  <div class="modal-box max-w-lg rounded-lg">
+    <div class="flex items-start gap-3">
+      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-warning/15 text-warning">
+        <span class="material-icons">warning_amber</span>
+      </span>
+      <div>
+        <h2 class="text-lg font-black">Confirmar alteração</h2>
+        <p id="control-confirm-message" class="mt-2 text-sm leading-relaxed text-base-content/65"></p>
+      </div>
+    </div>
+    <div class="modal-action border-t border-base-300 pt-4">
+      <button id="control-confirm-cancel" type="button" class="btn btn-ghost">Cancelar</button>
+      <button id="control-confirm-accept" type="button" class="btn btn-primary">
+        <span class="material-icons text-lg">check</span>
+        Confirmar
+      </button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>Cancelar</button></form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/banco_dados/controle_sistema.js', v='20260803-1') }}"></script>
+{% endblock %}

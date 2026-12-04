@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+
+{% block title %}Cancelamento{% endblock %}
+
+{% block content %}
+<div
+  id="sqe-cancelamento-root"
+  class="px-4 w-full"
+  data-list-url="{{ url_for('main.sq_reclamacoes_cancelamento_data') }}"
+  data-cancel-url="{{ url_for('main.sq_reclamacoes_cancelamento_cancel') }}"
+  data-can-manage-all="{{ 1 if can_manage_all else 0 }}"
+  data-allow-cancel-after-report="{{ 1 if allow_cancel_after_report else 0 }}"
+>
+  <div class="flex flex-col gap-4">
+    <div>
+      <p class="text-sm text-base-content/60">SQE · Reclamações</p>
+      <h1 class="page-title m-0">Cancelamento</h1>
+      <p class="text-sm text-base-content/70 mt-1">
+        {% if allow_cancel_after_report %}
+          Você pode cancelar qualquer ID. Como usuário de nível ADMINISTRADOR, o cancelamento também é permitido após a geração do relatório.
+        {% elif can_manage_all %}
+          Você pode cancelar qualquer ID atual. O registro será marcado como cancelado e terá os dados operacionais zerados.
+        {% else %}
+          Você pode cancelar apenas IDs atuais emitidos por você.
+        {% endif %}
+      </p>
+      <p class="text-xs text-base-content/60 mt-1">
+        {% if allow_cancel_after_report %}
+          Retornar a Produção e Retrabalho podem ser aplicados a qualquer momento e alteram somente Descrição e Diferença OK e NG.
+        {% else %}
+          Cancelar é permitido apenas antes da geração do relatório. Retornar a Produção e Retrabalho podem ser aplicados a qualquer momento e alteram somente Descrição e Diferença OK e NG.
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="card bg-base-100 border border-base-300 shadow-sm">
+      <div class="card-body gap-4">
+        <div class="grid grid-cols-1 gap-3 lg:grid-cols-4">
+          <label class="input input-bordered flex items-center gap-2 w-full">
+            <span class="material-icons text-base-content/60">search</span>
+            <input id="cancelamento-search" type="text" class="grow" placeholder="Buscar por BQR, PN, peça, versão ou colaborador" />
+          </label>
+          <select id="cancelamento-filter-tipo" class="select select-bordered w-full">
+            <option value="">Todos os tipos</option>
+          </select>
+          <select id="cancelamento-filter-marca" class="select select-bordered w-full">
+            <option value="">Todas as marcas</option>
+          </select>
+          <input id="cancelamento-filter-data" type="date" class="input input-bordered w-full" />
+        </div>
+
+        <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div id="cancelamento-summary" class="text-sm text-base-content/70"></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="text-xs text-base-content/60">Por página</label>
+            <select id="cancelamento-per-page" class="select select-bordered select-sm w-20">
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+            <button id="cancelamento-page-prev" type="button" class="btn btn-sm btn-outline">Anterior</button>
+            <span id="cancelamento-page-info" class="text-sm text-base-content/70 min-w-28 text-center">Página 1 de 1</span>
+            <button id="cancelamento-page-next" type="button" class="btn btn-sm btn-outline">Próxima</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-base-300">
+          <table class="table w-full">
+            <thead class="bg-base-200">
+              <tr>
+                <th class="w-32">Ação</th>
+                <th class="w-44">BQR</th>
+                <th class="w-28">Tipo</th>
+                <th class="w-32">Status</th>
+                <th class="w-32">Data</th>
+                <th class="w-40">Colaborador</th>
+                <th class="w-40">Versão</th>
+                <th class="w-36">PN</th>
+                <th class="w-20 text-right">Qtde</th>
+                <th>Peça</th>
+              </tr>
+            </thead>
+            <tbody id="cancelamento-tbody">
+              <tr>
+                <td colspan="10" class="py-10 text-center text-base-content/60">
+                  <span class="loading loading-spinner loading-sm"></span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="cancelamento-options-modal" class="modal">
+  <div class="modal-box max-w-2xl">
+    <h3 class="text-xl font-semibold">Escolha a ação</h3>
+    <p id="cancelamento-options-text" class="text-sm text-base-content/70 mt-2"></p>
+    <div id="cancelamento-options-cards" class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4"></div>
+    <div class="modal-action">
+      <button id="cancelamento-options-close" type="button" class="btn">Fechar</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button>close</button>
+  </form>
+</dialog>
+
+<dialog id="cancelamento-confirm-modal" class="modal">
+  <div class="modal-box max-w-lg">
+    <h3 class="text-xl font-semibold">Confirmar ação</h3>
+    <p id="cancelamento-confirm-text" class="text-sm text-base-content/70 mt-3"></p>
+    <div class="modal-action">
+      <button id="cancelamento-confirm-yes" type="button" class="btn btn-error">Confirmar</button>
+      <button id="cancelamento-confirm-no" type="button" class="btn">Fechar</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button>close</button>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/sqe/reclamacao/cancelamento.js') }}"></script>
+{% endblock %}

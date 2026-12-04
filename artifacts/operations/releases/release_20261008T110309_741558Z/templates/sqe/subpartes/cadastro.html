@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block title %}SQE - Sub-Partes - Cadastro{% endblock %}
+
+{% block content %}
+<div
+  id="subpartes-cadastro-root"
+  class="container mx-auto px-4 py-6 max-w-screen-xl space-y-4"
+  data-modelos-url="{{ url_for('main.sq_subpartes_cadastro_modelos') }}"
+  data-versoes-url="{{ url_for('main.sq_subpartes_cadastro_versoes') }}"
+  data-pecas-url="{{ url_for('main.sq_subpartes_cadastro_pecas') }}"
+  data-save-url="{{ url_for('main.sq_subpartes_cadastro_salvar') }}"
+>
+  <script id="subpartes-brand-options" type="application/json">{{ brand_options | tojson }}</script>
+
+  <section class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm">
+    <h1 class="text-3xl font-black">Sub-Partes - Cadastro</h1>
+    <p class="text-sm text-base-content/70 mt-2">Fluxo: Marca -> Veículo -> Versão -> Peça -> Dados da sub-parte.</p>
+  </section>
+
+  <section class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm">
+    <ul class="steps steps-horizontal w-full text-xs md:text-sm">
+      <li id="sp-step-marca" class="step step-primary">Marca</li>
+      <li id="sp-step-veiculo" class="step">Veículo</li>
+      <li id="sp-step-versao" class="step">Versão</li>
+      <li id="sp-step-peca" class="step">Peça</li>
+      <li id="sp-step-form" class="step">Sub-Parte</li>
+    </ul>
+  </section>
+
+  <section id="sp-screen-marca" class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm">
+    <h2 class="text-xl font-bold">Seleção de Marca</h2>
+    <div id="sp-marca-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-4"></div>
+  </section>
+
+  <section id="sp-screen-veiculo" class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm hidden">
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <h2 class="text-xl font-bold">Seleção de Veículo</h2>
+      <button id="sp-back-veiculo" type="button" class="btn btn-ghost btn-sm">Voltar</button>
+    </div>
+    <div id="sp-veiculo-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    <div id="sp-veiculo-empty" class="alert alert-warning hidden mt-3">Nenhum veículo encontrado para a marca selecionada.</div>
+  </section>
+
+  <section id="sp-screen-versao" class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm hidden">
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <h2 class="text-xl font-bold">Seleção de Versão</h2>
+      <button id="sp-back-versao" type="button" class="btn btn-ghost btn-sm">Voltar</button>
+    </div>
+    <div id="sp-versao-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    <div id="sp-versao-empty" class="alert alert-warning hidden mt-3">Nenhuma versão encontrada para o veículo selecionado.</div>
+  </section>
+
+  <section id="sp-screen-peca" class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm hidden">
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <h2 class="text-xl font-bold">Seleção de Peça</h2>
+      <button id="sp-back-peca" type="button" class="btn btn-ghost btn-sm">Voltar</button>
+    </div>
+
+    <label class="form-control mb-3">
+      <span class="label-text mb-1">Pesquisar peça</span>
+      <input id="sp-peca-search" type="text" class="input input-bordered" placeholder="Part number ou part name" />
+    </label>
+
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <button id="sp-peca-prev" type="button" class="btn btn-outline btn-sm">Anterior</button>
+      <span id="sp-peca-page-info" class="text-sm text-base-content/70">Página 1</span>
+      <button id="sp-peca-next" type="button" class="btn btn-outline btn-sm">Próxima</button>
+    </div>
+
+    <div id="sp-peca-list" class="grid gap-3"></div>
+    <div id="sp-peca-empty" class="alert alert-warning hidden mt-3">Nenhuma peça encontrada para a versão selecionada.</div>
+  </section>
+
+  <section id="sp-screen-form" class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm hidden">
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <h2 class="text-xl font-bold">Cadastro da Sub-Parte</h2>
+      <button id="sp-back-form" type="button" class="btn btn-ghost btn-sm">Voltar</button>
+    </div>
+
+    <div class="flex flex-wrap gap-2 mb-4">
+      <span id="sp-summary-brand" class="badge">Marca</span>
+      <span id="sp-summary-model" class="badge">Veículo</span>
+      <span id="sp-summary-version" class="badge">Versão</span>
+      <span id="sp-summary-part" class="badge">Part Number</span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <label class="form-control">
+        <span class="label-text mb-1">Part Number</span>
+        <input id="sp-part-number" type="text" class="input input-bordered" readonly />
+      </label>
+      <label class="form-control">
+        <span class="label-text mb-1">Part Name</span>
+        <input id="sp-part-name" type="text" class="input input-bordered" readonly />
+      </label>
+
+      <div class="md:col-span-2 rounded-xl border border-base-300 bg-base-200/40 p-3 text-sm text-base-content/75">
+        Sub Number é gerado automaticamente pelo sistema no formato: <strong>Part Number + sequência</strong>.
+      </div>
+
+      <label class="form-control md:col-span-2">
+        <span class="label-text mb-1">Sub Name</span>
+        <input id="sp-sub-name" type="text" class="input input-bordered" placeholder="Digite o nome da sub-parte" />
+      </label>
+
+      <label class="form-control md:col-span-2">
+        <span class="label-text mb-1">Foto da Sub-Parte</span>
+        <input id="sp-foto" type="file" class="file-input file-input-bordered w-full" accept="image/*" />
+        <span class="text-xs text-base-content/70 mt-1">A imagem será salva em D:\Cadastros\Componente\&lt;Marca&gt; com nome do sub_number.</span>
+      </label>
+    </div>
+
+    <div id="sp-form-error" class="alert alert-error hidden mt-4"></div>
+    <div id="sp-form-success" class="alert alert-success hidden mt-4"></div>
+
+    <div class="mt-4">
+      <button id="sp-save-btn" type="button" class="btn btn-primary">Salvar Sub-Parte</button>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/sqe/subpartes/cadastro.js') }}?v=20260723-version-status"></script>
+{% endblock %}

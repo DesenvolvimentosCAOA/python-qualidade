@@ -1,0 +1,322 @@
+{% extends 'base.html' %}
+
+{% block title %}Registros{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reclamacoes/fila.css', v='20261014a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/registros_relatorios.css', v='20261014a') }}">
+<div
+  id="sqe-registros-root"
+  class="rq"
+  data-api-url="{{ url_for('main.sq_registros_data') }}"
+  data-api-export-url="{{ url_for('main.sq_registros_export') }}"
+  data-api-import-url="{{ url_for('main.sq_registros_import') }}"
+  data-api-clear-url="{{ url_for('main.sq_registros_clear_table') }}"
+  data-api-arquivo-url="{{ url_for('main.sq_registros_arquivo_data') }}"
+  data-api-arquivo-export="{{ url_for('main.sq_registros_arquivo_export') }}"
+  data-api-arquivo-import="{{ url_for('main.sq_registros_arquivo_import') }}"
+  data-api-arquivo-clear-url="{{ url_for('main.sq_registros_arquivo_clear_table') }}"
+  data-api-bulk-archive-url="{{ url_for('main.sq_registros_archive_bulk') }}"
+  data-pend-get-url="{{ url_for('main.sq_reclamacoes_pendencias_get') }}"
+  data-pend-save-url="{{ url_for('main.sq_reclamacoes_pendencias_save') }}"
+  data-username="{{ session.username or '' }}"
+  data-is-admin="{{ 'true' if USER_PROFILE and USER_PROFILE.is_admin else 'false' }}"
+>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-archive"></i></span>
+      <div>
+        <p class="rq-eyebrow">SQE · Administrativo</p>
+        <h1>Registros de IDs</h1>
+      </div>
+    </div>
+    <div class="rq-head-actions">
+      <div role="tablist" aria-label="Tabela" class="rq-seg-tabs">
+        <a role="tab" href="#" class="tab tab-active" id="tab-atual" data-tab="atual" aria-selected="true">Atual</a>
+        <a role="tab" href="#" class="tab" id="tab-arquivo" data-tab="arquivo" aria-selected="false">Arquivo</a>
+      </div>
+      <button id="btn-archive-mode" class="btn btn-sm btn-outline btn-warning" type="button"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> <span>Arquivar</span></button>
+      <button id="btn-admin-tools" class="btn btn-sm btn-outline" type="button"><i class="bi bi-tools" aria-hidden="true"></i> Ferramentas</button>
+    </div>
+  </header>
+
+  <section class="rq-panel" aria-label="Registros">
+    <div class="rq-toolbar is-wide">
+      <label class="input input-bordered input-sm rq-search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="reg-busca" type="search" class="grow" placeholder="ID, BQR, PN, nome, colaborador, marca, modelo..." aria-label="Buscar" autocomplete="off" />
+      </label>
+      <select id="reg-tipo" class="select select-bordered select-sm" aria-label="Tipo"><option value="">Todos os tipos</option></select>
+      <select id="reg-marca" class="select select-bordered select-sm" aria-label="Marca"><option value="">Todas as marcas</option></select>
+      <select id="reg-status" class="select select-bordered select-sm" aria-label="Status"><option value="">Todos os status</option></select>
+      <button id="btn-toggle-filters" class="btn btn-sm btn-ghost gap-1" type="button" aria-expanded="false" aria-controls="reg-filters-panel">
+        <i class="bi bi-sliders" aria-hidden="true"></i><span id="reg-filters-button-label">Mais filtros</span>
+      </button>
+      <button id="btn-clear-filters" class="btn btn-sm btn-ghost hidden" type="button"><i class="bi bi-x-circle" aria-hidden="true"></i> Limpar</button>
+    </div>
+
+    <div id="reg-filters-panel" class="rq-more hidden">
+      <label>Colaborador
+        <select id="reg-colaborador" class="select select-bordered select-sm"><option value="">Todos</option></select>
+      </label>
+      <label>De
+        <input id="reg-date-from" type="date" class="input input-bordered input-sm" />
+      </label>
+      <label>Até
+        <input id="reg-date-to" type="date" class="input input-bordered input-sm" />
+      </label>
+      <label>Ordenar por
+        <select id="reg-sort" class="select select-bordered select-sm">
+          <option value="id">ID</option>
+          <option value="id_ano">ID/Ano</option>
+          <option value="bqr">BQR</option>
+          <option value="tipo_id">Tipo</option>
+          <option value="data">Data</option>
+          <option value="colaborador">Colaborador</option>
+          <option value="marca">Marca</option>
+          <option value="modelo">Modelo</option>
+          <option value="part_number">Part Number</option>
+          <option value="part_name">Part Name</option>
+          <option value="qtde">Qtde</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="reg-selection-bar" class="rq-selection hidden" role="region" aria-label="Arquivamento em lote">
+      <span><i class="bi bi-check2-square" aria-hidden="true"></i> <strong>Arquivamento em lote:</strong> marque os IDs da tabela Atual. <span id="reg-selected-badge" class="badge badge-sm badge-warning hidden">0 selecionados</span></span>
+      <div class="flex gap-2">
+        <button id="btn-clear-selection" class="btn btn-ghost btn-xs" type="button">Cancelar</button>
+        <button id="btn-archive-selection-inline" class="btn btn-warning btn-xs" type="button"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> Arquivar selecionados</button>
+      </div>
+    </div>
+
+    <div class="rq-table-wrap">
+      <table class="table table-sm rq-table">
+        <thead>
+          <tr>
+            <th id="reg-select-col-head" class="rq-col-select hidden">
+              <input id="reg-select-all" type="checkbox" class="checkbox checkbox-sm" aria-label="Selecionar todos da página" />
+            </th>
+            <th data-sort="id" class="rq-col-num" aria-sort="descending"><button type="button" class="rq-sort">ID <span class="material-icons" aria-hidden="true">arrow_downward</span></button></th>
+            <th data-sort="bqr" aria-sort="none"><button type="button" class="rq-sort">BQR <span class="material-icons" aria-hidden="true">unfold_more</span></button></th>
+            <th data-sort="data" aria-sort="none"><button type="button" class="rq-sort">Emissão <span class="material-icons" aria-hidden="true">unfold_more</span></button></th>
+            <th data-sort="modelo" aria-sort="none"><button type="button" class="rq-sort">Veículo <span class="material-icons" aria-hidden="true">unfold_more</span></button></th>
+            <th data-sort="part_number" aria-sort="none"><button type="button" class="rq-sort">Peça <span class="material-icons" aria-hidden="true">unfold_more</span></button></th>
+            <th data-sort="qtde" class="rq-col-num" aria-sort="none"><button type="button" class="rq-sort">Qtde <span class="material-icons" aria-hidden="true">unfold_more</span></button></th>
+            <th class="text-right"><span class="sr-only">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody id="reg-tbody" aria-live="polite" aria-busy="true">
+          <tr><td colspan="8" class="rq-empty"><span class="loading loading-spinner loading-sm"></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="rq-foot">
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="reg-tab-badge" class="badge badge-sm badge-primary">Atual</span>
+        <span id="reg-page-label">Mostrando 0–0 de 0</span>
+        <span id="reg-total-badge" class="sr-only">0 resultados</span>
+      </div>
+      <div class="rq-pager">
+        <label class="flex items-center gap-2">Por página
+          <select id="reg-page-size" class="select select-bordered select-xs">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+        <button id="reg-prev" class="btn btn-sm btn-ghost btn-square" type="button" aria-label="Página anterior" title="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <span id="reg-page-info" class="rq-page-info">Página 1</span>
+        <button id="reg-next" class="btn btn-sm btn-ghost btn-square" type="button" aria-label="Próxima página" title="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+    </footer>
+  </section>
+</div>
+
+<dialog id="modal-view" class="modal rq-modal" aria-labelledby="view-title">
+  <div id="modal-view-box" class="modal-box max-w-5xl">
+    <div class="rq-modal-head">
+      <div class="min-w-0">
+        <p class="rq-eyebrow" id="view-eyebrow">Detalhes do ID</p>
+        <h3 id="view-title" class="rq-mono">Detalhes do ID</h3>
+        <p id="view-subtitle" class="rq-sub"></p>
+        <div id="view-chips" class="rd-chips"></div>
+      </div>
+      <button id="btn-view-close" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Fechar" title="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </div>
+    <div id="view-scroll" class="rq-modal-body">
+      <div id="view-content"></div>
+    </div>
+    <div class="rq-modal-foot">
+      <button id="btn-open-pendencia" class="btn btn-sm btn-outline btn-warning" type="button"><i class="bi bi-flag" aria-hidden="true"></i> Pendência</button>
+      <div class="flex gap-2 ml-auto">
+        <button id="btn-view-close-footer" type="button" class="btn btn-sm">Fechar</button>
+        {% if USER_PROFILE and USER_PROFILE.is_admin %}
+        <button id="btn-edit-record" class="btn btn-sm btn-primary" type="button"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">close</button></form>
+</dialog>
+
+<dialog id="modal-edit-record" class="modal rq-modal" aria-labelledby="edit-record-title">
+  <div class="modal-box max-w-5xl">
+    <div class="rq-modal-head">
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Editar informações</p>
+        <h3 id="edit-record-title" class="rq-mono"><span id="edit-bqr-label"></span></h3>
+        <p class="rq-sub">O número do BQR não muda. O que for salvo é sincronizado onde o mesmo BQR existir.</p>
+      </div>
+      <form method="dialog"><button class="btn btn-ghost btn-sm btn-square" type="submit" aria-label="Fechar edição" title="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button></form>
+    </div>
+    <div class="rq-modal-body">
+      <form id="edit-record-form" class="rd-form"></form>
+    </div>
+    <div class="rq-modal-foot">
+      <span class="rq-hint">Somente Administrador.</span>
+      <div class="flex gap-2">
+        <form method="dialog"><button class="btn btn-sm" type="submit">Cancelar</button></form>
+        <button id="btn-save-edit-record" class="btn btn-sm btn-primary" type="button"><i class="bi bi-check2" aria-hidden="true"></i> Salvar alterações</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="modal-pendencia" class="modal rq-modal" aria-labelledby="pend-title">
+  <div class="modal-box max-w-3xl">
+    <div class="rq-modal-head">
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Pendência do ID</p>
+        <h3 id="pend-title" class="rq-mono">—</h3>
+        <input id="pend-bqr" type="hidden" />
+      </div>
+      <form method="dialog"><button class="btn btn-ghost btn-sm btn-square" type="submit" aria-label="Fechar" title="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button></form>
+    </div>
+    <div class="rq-modal-body">
+      <div class="rq-edit">
+        <div>
+          <span class="rq-label">O que precisa ser corrigido</span>
+          <div id="pend-groups" class="rq-groups"></div>
+        </div>
+        <div class="rq-side">
+          <fieldset>
+            <legend class="rq-label">Status</legend>
+            <div class="rq-seg">
+              <label class="is-open"><input type="radio" name="pend-status" value="ABERTA" checked /><span><i class="bi bi-hourglass-split" aria-hidden="true"></i>Aberta</span></label>
+              <label class="is-closed"><input type="radio" name="pend-status" value="FECHADA" /><span><i class="bi bi-check2-circle" aria-hidden="true"></i>Fechada</span></label>
+            </div>
+          </fieldset>
+          <label>
+            <span class="rq-label">Comentário</span>
+            <textarea id="pend-coment" class="textarea textarea-bordered" rows="5" placeholder="Descreva a pendência"></textarea>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="rq-modal-foot">
+      <p id="pend-hint" class="rq-hint">Marque os itens que o emissor precisa corrigir.</p>
+      <div class="flex gap-2">
+        <form method="dialog"><button class="btn btn-sm" type="submit">Cancelar</button></form>
+        <button id="btn-save-pendencia" class="btn btn-sm btn-primary" type="button"><i class="bi bi-check2" aria-hidden="true"></i> Salvar</button>
+      </div>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">close</button></form>
+</dialog>
+
+<dialog id="modal-admin-tools" class="modal rq-modal" aria-labelledby="admin-tools-title">
+  <div class="modal-box max-w-lg">
+    <div class="rq-modal-head">
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Ferramentas</p>
+        <h3 id="admin-tools-title">Tabela <span id="admin-tools-tab-name">Atual</span></h3>
+      </div>
+      <form method="dialog"><button class="btn btn-ghost btn-sm btn-square" type="submit" aria-label="Fechar ferramentas" title="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button></form>
+    </div>
+    <div class="rq-modal-body">
+      <div class="rq-actions">
+        <button id="btn-admin-tools-export" class="rq-tool" type="button">
+          <i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i>
+          <span><strong>Exportar</strong><small>XLSX com todos os registros dos filtros atuais.</small></span>
+        </button>
+        <button id="btn-admin-tools-import" class="rq-tool" type="button">
+          <i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i>
+          <span><strong>Importar</strong><small>Planilha XLSX incremental: BQR existente é ignorado.</small></span>
+        </button>
+        {% if USER_PROFILE and USER_PROFILE.is_admin %}
+        <button id="btn-admin-tools-clear" class="rq-tool tone-error" type="button">
+          <i class="bi bi-trash3" aria-hidden="true"></i>
+          <span><strong>Deletar tabela</strong><small id="admin-tools-copy">A exclusão limpa todos os registros da aba atual e remove as evidências e pendências associadas.</small></span>
+        </button>
+        {% endif %}
+      </div>
+      <div id="tools-progress-wrap" class="rr-progress hidden mt-4" aria-live="polite">
+        <progress id="tools-progress-bar" class="progress progress-primary w-40" value="0" max="100"></progress>
+        <span id="tools-progress-label" class="rq-hint">0%</span>
+      </div>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">close</button></form>
+</dialog>
+
+<dialog id="modal-import" class="modal rq-modal" aria-labelledby="import-modal-title">
+  <div class="modal-box max-w-xl">
+    <div class="rq-modal-head">
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Importação</p>
+        <h3 id="import-modal-title">Importar registros</h3>
+      </div>
+      <form method="dialog"><button class="btn btn-ghost btn-sm btn-square" type="submit" aria-label="Fechar" title="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button></form>
+    </div>
+    <div class="rq-modal-body space-y-3">
+      <p id="import-modal-copy" class="text-sm text-base-content/75">
+        A importação é incremental: BQR novo é inserido e BQR já existente é ignorado. IDs fora do padrão são adaptados automaticamente para o formato atual de BQR.
+      </p>
+      <p class="rq-rules m-0"><i class="bi bi-arrow-left-right" aria-hidden="true"></i> Exemplo: <strong>ID11/21 de Reposição Chery</strong> vira <strong class="rq-mono">CH-BQRC-11-21</strong>.</p>
+      <label class="block">
+        <span class="rq-label">Planilha XLSX</span>
+        <input id="file-import" type="file" accept=".xlsx" class="file-input file-input-bordered file-input-sm w-full" />
+      </label>
+      <p class="rq-sub">Cabeçalhos aceitos: BQR, Tipo, Marca, Modelo, PN, Part Name, Qtde e demais campos do schema.</p>
+    </div>
+    <div class="rq-modal-foot">
+      <div id="import-progress-wrap" class="rr-progress hidden" aria-live="polite">
+        <progress id="import-progress-bar" class="progress progress-primary w-32" value="0" max="100"></progress>
+        <span id="import-progress-label" class="rq-hint">0%</span>
+      </div>
+      <div class="flex gap-2 ml-auto">
+        <form method="dialog"><button class="btn btn-sm" type="submit">Fechar</button></form>
+        <button id="btn-import-submit" class="btn btn-sm btn-primary" type="button"><i class="bi bi-upload" aria-hidden="true"></i> Importar</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="modal-confirm" class="modal rq-modal" aria-labelledby="confirm-title">
+  <div class="modal-box max-w-md">
+    <div class="rq-modal-body">
+      <div class="rq-confirm">
+        <span class="rq-head-icon tone-error" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>
+        <div class="min-w-0">
+          <h3 id="confirm-title" class="text-lg font-bold">Confirmação</h3>
+          <p id="confirm-message" class="rq-confirm-msg text-sm text-base-content/80 mt-1"></p>
+        </div>
+      </div>
+    </div>
+    <div class="rq-modal-foot">
+      <span></span>
+      <div class="flex gap-2">
+        <form method="dialog"><button class="btn btn-sm" type="submit">Cancelar</button></form>
+        <button id="btn-confirm-yes" class="btn btn-sm btn-error" type="button">Confirmar</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/sqe/administrativo/registros.js', v='20261014a') }}"></script>
+{% endblock %}

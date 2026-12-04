@@ -1,0 +1,575 @@
+{% extends 'base.html' %}
+{% set username = request.cookies.get('username', '') or (session.username or '') %}
+{% set perfil = request.cookies.get('perfil', '') or (session.perfil or '') %}
+{% set perfil_lower = (perfil or '')|lower %}
+{% set is_admin = username in ['0000000', 'admin'] or perfil_lower == 'administrador' %}
+{% set is_avancado = perfil_lower == 'avancado' %}
+{% set can_delete = is_admin or is_avancado %}
+{% set can_archive = true %}
+{% set predio_options = ['BODY SHOP', 'PAINT SHOP', 'TRIM SHOP', 'SMALL PARTS', 'FAI', 'PDI', 'WH01', 'WH180', 'PRÉDIO 11', 'DOOWON', 'RG LOG'] %}
+
+{% block title %}Registros - Cadastro - Atividades{% endblock %}
+
+{% block content %}
+<style>
+  .tt-page { width: min(1560px, 100%); margin: 0 auto; }
+  .tt-panel { border: 1px solid oklch(var(--b3) / .85); border-radius: 8px; background: oklch(var(--b1)); }
+  .tt-nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .tt-nav-group { display: flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; border-radius: 8px; background: oklch(var(--b2)); }
+  .tt-nav-btn { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.25rem; padding: 0 .85rem; border-radius: 6px; font-size: .875rem; font-weight: 600; color: oklch(var(--bc) / .7); transition: background-color .15s ease, color .15s ease; }
+  .tt-nav-btn:hover { color: oklch(var(--bc)); background: oklch(var(--b1) / .7); }
+  .tt-nav-btn.is-active { background: oklch(var(--b1)); color: oklch(var(--p)); box-shadow: 0 1px 2px oklch(var(--bc) / .12); }
+  .tt-nav-btn:focus-visible { outline: 2px solid oklch(var(--p)); outline-offset: 2px; }
+  .tt-table th { white-space: nowrap; font-size: .7rem; letter-spacing: .04em; text-transform: uppercase; }
+  .tt-table td { vertical-align: middle; }
+  .tt-text-cell { min-width: 14rem; max-width: 28rem; white-space: normal; }
+  /* O JS alterna btn-primary/btn-outline nas escolhas: as regras abaixo têm prioridade sobre o DaisyUI. */
+  .tt-page .tt-choice { display: flex; align-items: center; gap: .9rem; width: 100%; min-height: 5.5rem; padding: 1rem; border: 1px solid oklch(var(--b3)); border-radius: 8px; background: oklch(var(--b1)); color: oklch(var(--bc)); text-align: left; transition: border-color .15s ease, background-color .15s ease; }
+  .tt-page .tt-choice:hover, .tt-page .tt-choice:focus-visible { border-color: oklch(var(--p)); background: oklch(var(--p) / .06); color: oklch(var(--bc)); outline: none; }
+  .tt-page .tt-choice.btn-primary { border-color: oklch(var(--p)); background: oklch(var(--p) / .12); color: oklch(var(--bc)); box-shadow: inset 0 0 0 1px oklch(var(--p)); }
+  .tt-choice .tt-choice-icon { display: grid; place-items: center; width: 3rem; height: 3rem; flex-shrink: 0; border-radius: 8px; background: oklch(var(--b2)); }
+  .tt-choice .tt-choice-icon img { max-width: 2.6rem; max-height: 2.6rem; object-fit: contain; }
+  .tt-steps .step { font-size: .75rem; }
+  .tt-toolbar { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); }
+  .tt-toolbar .tt-toolbar-search { grid-column: span 2; }
+  @media (max-width: 640px) { .tt-toolbar .tt-toolbar-search { grid-column: 1 / -1; } }
+</style>
+
+<section
+  id="tt-root"
+  class="tt-page space-y-4"
+  data-is-admin="{{ 'true' if is_admin else 'false' }}"
+  data-can-delete="{{ 'true' if can_delete else 'false' }}"
+  data-can-archive="{{ 'true' if can_archive else 'false' }}"
+  data-melhoria-bqrs-url="{{ url_for('main.sq_registros_cadastro_melhoria_bqrs') }}"
+  data-operational-assets-url="{{ url_for('main.sq_adm_instrucoes_trabalho_assets') }}"
+  data-operational-asset-upload-url="{{ url_for('main.sq_adm_instrucoes_trabalho_upload_asset') }}"
+  data-operational-library-url="{{ url_for('main.sq_adm_instrucoes_trabalho') }}"
+>
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+        <span class="material-icons text-2xl">fact_check</span>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">SQE · Registros</p>
+        <h1 class="page-title m-0 mt-1">Cadastro - Atividades</h1>
+        <p class="mt-1 text-sm text-base-content/60">IDs de retrabalho e inspeção usados no Lançamento, e os códigos de tempo por peça.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      {% if is_admin %}
+      <span class="badge badge-outline badge-sm">Administrador</span>
+      <button id="tt-upload-toggle" type="button" class="btn btn-outline btn-sm gap-2" aria-label="Ferramenta de importação de códigos" title="Importar/exportar códigos (XLSX)">
+        <span class="material-icons text-base">upload_file</span>Importar códigos
+      </button>
+      {% else %}
+      <button id="tt-export" type="button" class="btn btn-outline btn-sm gap-2">
+        <span class="material-icons text-base">download</span>Exportar códigos
+      </button>
+      {% endif %}
+    </div>
+  </header>
+
+  <nav class="tt-nav" aria-label="Seções do cadastro">
+    <div class="tt-nav-group" role="group" aria-label="Consultar">
+      <button type="button" class="tt-nav-btn" data-nav="activities"><span class="material-icons text-base">view_list</span>Atividades</button>
+      <button type="button" class="tt-nav-btn" data-nav="codes"><span class="material-icons text-base">timer</span>Códigos e tempos</button>
+    </div>
+    <div class="tt-nav-group" role="group" aria-label="Cadastrar">
+      <button type="button" class="tt-nav-btn" data-nav="atividade"><span class="material-icons text-base">playlist_add</span>Nova atividade</button>
+      <button type="button" class="tt-nav-btn" data-nav="codigo"><span class="material-icons text-base">add_circle_outline</span>Novo código</button>
+    </div>
+  </nav>
+
+  <!-- Consultar: listas de atividades e de códigos -->
+  <div class="tab-panel space-y-4" data-tab-panel="ver">
+    {% if is_admin %}
+    <div id="tt-upload-card" class="tt-panel space-y-3 p-4" hidden>
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="font-semibold">Importar códigos (administrador)</p>
+          <p class="text-sm text-base-content/65">Planilha XLSX com as colunas: code, tipo, item, conteudo, atividade, atividade_eng, tempo.</p>
+        </div>
+        <label class="flex items-center gap-2 text-sm">
+          <input id="tt-upload-replace" type="checkbox" class="checkbox checkbox-sm checkbox-warning">
+          <span>Substituir todos os códigos</span>
+        </label>
+      </div>
+      <div class="flex flex-col gap-3 md:flex-row md:items-center">
+        <input id="tt-upload-file" type="file" accept=".xlsx" class="file-input file-input-bordered file-input-sm w-full md:w-auto">
+        <button id="tt-upload-submit" class="btn btn-primary btn-sm" disabled>Importar XLSX</button>
+        <span id="tt-upload-status" class="text-sm text-base-content/70"></span>
+        <button id="tt-export-admin" type="button" class="btn btn-ghost btn-sm gap-2 md:ml-auto" title="Exportar CSV">
+          <span class="material-icons text-base">download</span>Exportar
+        </button>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="tt-panel overflow-hidden" data-list-panel="activities">
+      <div class="space-y-3 border-b border-base-300 px-4 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-black">Atividades cadastradas</h2>
+          <div id="tt-activities-pagination" class="flex flex-wrap items-center gap-2 text-sm"></div>
+        </div>
+        <div class="tt-toolbar">
+          <label class="input input-bordered input-sm tt-toolbar-search flex items-center gap-2">
+            <span class="material-icons text-base text-base-content/40">search</span>
+            <input id="tt-search-activities" type="search" class="min-w-0 grow" placeholder="ID, peça, problema, código..." aria-label="Buscar atividades">
+          </label>
+          <select id="tt-filter-activities-status" class="select select-bordered select-sm" aria-label="Situação">
+            <option value="ativos" selected>Ativas</option>
+            <option value="arquivados">Arquivadas</option>
+            <option value="">Todas</option>
+          </select>
+          <select id="tt-filter-activities-tipo" class="select select-bordered select-sm" aria-label="Tipo">
+            <option value="">Tipo (todos)</option>
+            <option value="retrabalho">Retrabalho</option>
+            <option value="inspecao">Inspeção</option>
+          </select>
+          <select id="tt-filter-activities-marca" class="select select-bordered select-sm" aria-label="Marca">
+            <option value="">Marca (todas)</option>
+            <option value="CHERY">CHERY</option>
+            <option value="CHANGAN">CHANGAN</option>
+            <option value="HYUNDAI">HYUNDAI</option>
+            <option value="NACIONAL">NACIONAL</option>
+          </select>
+          <select id="tt-filter-activities-predio" class="select select-bordered select-sm" aria-label="Prédio">
+            <option value="">Prédio (todos)</option>
+          </select>
+          <select id="tt-filter-activities-code" class="select select-bordered select-sm" aria-label="Código">
+            <option value="">Código (todos)</option>
+          </select>
+          <select id="tt-filter-activities-asset" class="select select-bordered select-sm" aria-label="IT e vídeo">
+            <option value="">IT/Vídeo (todos)</option>
+            <option value="it">Com IT</option>
+            <option value="no-it">Sem IT</option>
+            <option value="video">Com vídeo</option>
+            <option value="no-video">Sem vídeo</option>
+            <option value="both">Com IT e vídeo</option>
+            <option value="none">Sem IT e vídeo</option>
+          </select>
+          <button id="tt-refresh-activities" type="button" class="btn btn-outline btn-sm gap-1" title="Atualizar listas" aria-label="Atualizar listas">
+            <span class="material-icons text-base">refresh</span>Atualizar
+          </button>
+        </div>
+      </div>
+      <div class="max-h-[66vh] overflow-auto">
+        <table class="tt-table table table-sm min-w-[1400px]" id="tt-table-activities">
+          <thead class="sticky top-0 z-10 bg-base-200">
+            <tr>
+              <th>ID</th><th>Marca</th><th>Modelo</th><th>Part Number</th><th>Part Name</th><th>Problema</th>
+              <th>Prédio</th><th>Code</th><th>BQRI</th><th>BP</th><th>IT</th><th>Vídeo Rep.</th><th class="text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="13" class="py-10 text-center text-base-content/55"><span class="loading loading-spinner loading-sm"></span> Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="tt-activity-edit-card" class="space-y-4 p-4" hidden>
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="font-semibold">Atividade <span id="tt-activity-edit-title" class="font-mono text-primary"></span></p>
+            <p class="text-sm text-base-content/70" id="tt-activity-edit-subtitle"></p>
+          </div>
+          <button id="tt-activity-edit-close" type="button" class="btn btn-ghost btn-sm">Fechar</button>
+        </div>
+        <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+          <label class="form-control">
+            <div class="label"><span class="label-text font-semibold">Problema</span></div>
+            <textarea id="tt-activity-edit-problem" class="textarea textarea-bordered min-h-24" placeholder="Atualize o problema"></textarea>
+          </label>
+          <div class="space-y-3">
+            <label class="form-control">
+              <div class="label"><span class="label-text font-semibold">Prédio</span></div>
+              <select id="tt-activity-edit-predio" class="select select-bordered">
+                <option value="">Selecione</option>
+                {% for predio in predio_options %}<option>{{ predio }}</option>{% endfor %}
+              </select>
+            </label>
+            {% if is_admin %}
+            <label class="form-control">
+              <div class="label"><span class="label-text font-semibold">Modelo (se conhecido)</span></div>
+              <input id="tt-activity-edit-modelo" class="input input-bordered" placeholder="Editar modelo" />
+            </label>
+            {% endif %}
+          </div>
+        </div>
+        <label class="form-control">
+          <div class="label"><span class="label-text font-semibold">BQRI</span></div>
+          <select id="tt-activity-edit-bqri" class="select select-bordered">
+            <option value="">Selecione</option>
+          </select>
+        </label>
+        <div id="tt-activity-edit-melhoria-card" class="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-3 hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="font-semibold">Melhorias correspondentes</p>
+              <p class="text-sm text-base-content/70">Escolha o BQR de melhoria correspondente ao part number desta atividade.</p>
+            </div>
+            <span id="tt-activity-edit-melhoria-count" class="badge badge-outline"></span>
+          </div>
+          <div id="tt-activity-edit-melhoria-items" class="grid grid-cols-1 gap-3"></div>
+        </div>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div class="rounded-xl border border-base-300 bg-base-200/40 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="font-semibold">IT</p>
+                <p class="text-xs text-base-content/70">Selecione uma IT existente ou envie Excel/PPTX.</p>
+              </div>
+              <a href="{{ url_for('main.sq_adm_instrucoes_trabalho') }}" target="_blank" rel="noopener" class="link link-primary text-sm">Biblioteca</a>
+            </div>
+            <label class="form-control">
+              <div class="label"><span class="label-text">Selecionar existente</span></div>
+              <select id="tt-activity-edit-it-select" class="select select-bordered select-sm">
+                <option value="">Sem IT vinculada</option>
+              </select>
+            </label>
+            <div id="tt-activity-edit-it-preview" class="text-sm text-base-content/70">Nenhuma IT vinculada.</div>
+            <label class="form-control">
+              <div class="label"><span class="label-text">Título opcional do upload</span></div>
+              <input id="tt-activity-edit-it-title" class="input input-bordered input-sm" placeholder="Ex.: IT Montagem Chery" />
+            </label>
+            <label class="form-control">
+              <div class="label"><span class="label-text">Upload</span></div>
+              <input id="tt-activity-edit-it-upload" type="file" class="file-input file-input-bordered file-input-sm w-full" accept=".xlsx,.xls,.xlsm,.ppt,.pptx" />
+            </label>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="tt-activity-edit-it-upload-btn" type="button" class="btn btn-sm btn-outline">Upload IT</button>
+              <span id="tt-activity-edit-it-status" class="text-xs text-base-content/70"></span>
+            </div>
+          </div>
+          <div class="rounded-xl border border-base-300 bg-base-200/40 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="font-semibold">Vídeo Rep.</p>
+                <p class="text-xs text-base-content/70">Selecione um vídeo existente ou envie um novo vídeo de retrabalho.</p>
+              </div>
+              <a href="{{ url_for('main.sq_adm_instrucoes_trabalho') }}" target="_blank" rel="noopener" class="link link-primary text-sm">Biblioteca</a>
+            </div>
+            <label class="form-control">
+              <div class="label"><span class="label-text">Selecionar existente</span></div>
+              <select id="tt-activity-edit-video-select" class="select select-bordered select-sm">
+                <option value="">Sem vídeo vinculado</option>
+              </select>
+            </label>
+            <div id="tt-activity-edit-video-preview" class="text-sm text-base-content/70">Nenhum vídeo vinculado.</div>
+            <label class="form-control">
+              <div class="label"><span class="label-text">Título opcional do upload</span></div>
+              <input id="tt-activity-edit-video-title" class="input input-bordered input-sm" placeholder="Ex.: Vídeo Retrabalho Porta Dianteira" />
+            </label>
+            <label class="form-control">
+              <div class="label"><span class="label-text">Upload</span></div>
+              <input id="tt-activity-edit-video-upload" type="file" class="file-input file-input-bordered file-input-sm w-full" accept=".mp4,.mov,.webm,.avi,.mkv,.m4v,.3gp" />
+            </label>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="tt-activity-edit-video-upload-btn" type="button" class="btn btn-sm btn-outline">Upload Vídeo</button>
+              <span id="tt-activity-edit-video-status" class="text-xs text-base-content/70"></span>
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-base-300 pt-3">
+          <span id="tt-activity-edit-status" class="mr-auto text-sm text-base-content/70"></span>
+          <button id="tt-activity-edit-cancel" type="button" class="btn btn-ghost btn-sm">Cancelar</button>
+          <button id="tt-activity-edit-save" type="button" class="btn btn-primary btn-sm gap-1"><span class="material-icons text-base">save</span>Salvar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tt-panel overflow-hidden" data-list-panel="codes" hidden>
+      <div class="space-y-3 border-b border-base-300 px-4 py-3">
+        <h2 class="text-lg font-black">Códigos e tempos</h2>
+        <div class="tt-toolbar">
+          <label class="input input-bordered input-sm tt-toolbar-search flex items-center gap-2">
+            <span class="material-icons text-base text-base-content/40">search</span>
+            <input id="tt-search-codes" type="search" class="min-w-0 grow" placeholder="Código, atividade ou conteúdo..." aria-label="Buscar códigos">
+          </label>
+          <select id="tt-filter-codes-tipo" class="select select-bordered select-sm" aria-label="Tipo">
+            <option value="">Tipo (todos)</option>
+            <option value="retrabalho">Retrabalho</option>
+            <option value="inspecao">Inspeção</option>
+          </select>
+          <select id="tt-filter-codes-item" class="select select-bordered select-sm" aria-label="Item">
+            <option value="">Item (todos)</option>
+          </select>
+          <button id="tt-refresh-codes" type="button" class="btn btn-outline btn-sm gap-1" title="Atualizar listas" aria-label="Atualizar listas">
+            <span class="material-icons text-base">refresh</span>Atualizar
+          </button>
+        </div>
+      </div>
+      <div class="max-h-[66vh] overflow-auto">
+        <table class="tt-table table table-sm min-w-[1100px]" id="tt-table-codes">
+          <thead class="sticky top-0 z-10 bg-base-200">
+            <tr>
+              <th>Code</th><th>Tipo</th><th>Item</th><th>Conteúdo</th><th>Atividade</th><th>Atividade (EN)</th><th>Tempo</th><th class="text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="8" class="py-10 text-center text-base-content/55"><span class="loading loading-spinner loading-sm"></span> Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cadastrar atividade: assistente em etapas -->
+  <div class="tab-panel" data-tab-panel="atividade" hidden>
+    <div class="tt-panel">
+      <div class="flex flex-col gap-3 border-b border-base-300 px-5 py-4 xl:flex-row xl:items-center xl:justify-between">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.15em] text-primary">Nova atividade</p>
+          <h2 class="mt-1 text-xl font-black">Cadastrar retrabalho ou inspeção</h2>
+          <p class="sr-only" id="tt-act-step-label" aria-live="polite">Passo 1 de 5</p>
+        </div>
+        <ul class="tt-steps steps steps-horizontal w-full xl:w-auto" aria-label="Etapas">
+          <li class="step" data-act-step-indicator="type">Tipo</li>
+          <li class="step" data-act-step-indicator="brand">Marca</li>
+          <li class="step" data-act-step-indicator="parts">Peça</li>
+          <li class="step" data-act-step-indicator="problem">Problema</li>
+          <li class="step" data-act-step-indicator="code">Código</li>
+        </ul>
+      </div>
+      <div class="flex min-h-11 flex-wrap items-center gap-2 border-b border-base-300 bg-base-200/50 px-5 py-2 text-sm">
+        <span class="text-xs font-bold uppercase tracking-widest text-base-content/45">Seleção</span>
+        <span id="tt-act-summary" class="hidden font-semibold"></span>
+      </div>
+
+      <div class="p-5">
+        <div id="tt-act-step-type" class="space-y-4" data-act-step="type">
+          <h3 class="font-semibold">Qual tipo de atividade?</h3>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button type="button" class="tt-choice btn-outline" data-act-type="retrabalho">
+              <span class="tt-choice-icon text-primary"><span class="material-icons">construction</span></span>
+              <span><strong class="block">Retrabalho</strong><span class="text-sm text-base-content/60">ID REP · tempo de retrabalho por peça.</span></span>
+            </button>
+            <button type="button" class="tt-choice btn-outline" data-act-type="inspecao">
+              <span class="tt-choice-icon text-primary"><span class="material-icons">assignment_turned_in</span></span>
+              <span><strong class="block">Inspeção</strong><span class="text-sm text-base-content/60">ID INSP · tempo de inspeção por peça.</span></span>
+            </button>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" class="btn btn-primary btn-sm gap-1" id="tt-act-next-type" disabled>Continuar<span class="material-icons text-base">arrow_forward</span></button>
+          </div>
+        </div>
+
+        <div id="tt-act-step-brand" class="space-y-4" data-act-step="brand" hidden>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" class="btn btn-outline btn-sm gap-1" id="tt-act-back-brand"><span class="material-icons text-base">arrow_back</span>Voltar</button>
+            <h3 class="font-semibold">Selecione a marca</h3>
+          </div>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <button type="button" class="tt-choice btn-outline" data-act-brand="chery">
+              <span class="tt-choice-icon"><img src="{{ url_for('static', filename='img/brands/chery.png') }}" alt="" onerror="this.replaceWith(document.createTextNode('CH'))"></span>
+              <strong>Chery</strong>
+            </button>
+            <button type="button" class="tt-choice btn-outline" data-act-brand="changan">
+              <span class="tt-choice-icon"><img src="{{ url_for('static', filename='img/brands/changan.png') }}" alt="" onerror="this.replaceWith(document.createTextNode('CG'))"></span>
+              <strong>Changan</strong>
+            </button>
+            <button type="button" class="tt-choice btn-outline" data-act-brand="hyundai">
+              <span class="tt-choice-icon"><img src="{{ url_for('static', filename='img/brands/hyundai.png') }}" alt="" onerror="this.replaceWith(document.createTextNode('HY'))"></span>
+              <strong>Hyundai</strong>
+            </button>
+            <button type="button" class="tt-choice btn-outline" data-act-brand="nacional">
+              <span class="tt-choice-icon bg-success text-success-content text-sm font-bold tracking-[0.15em]">BR</span>
+              <strong>Nacional</strong>
+            </button>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" class="btn btn-primary btn-sm gap-1" id="tt-act-next-brand" disabled>Continuar<span class="material-icons text-base">arrow_forward</span></button>
+          </div>
+        </div>
+
+        <div id="tt-act-step-parts" class="space-y-4" data-act-step="parts" hidden>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" class="btn btn-outline btn-sm gap-1" id="tt-act-back-parts"><span class="material-icons text-base">arrow_back</span>Voltar</button>
+            <h3 class="font-semibold">Selecione a peça</h3>
+          </div>
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <label class="input input-bordered input-sm flex items-center gap-2 sm:w-96">
+              <span class="material-icons text-base text-base-content/40">search</span>
+              <input type="search" id="tt-activity-search" class="min-w-0 grow" placeholder="Part Number ou nome da peça" aria-label="Buscar peça">
+            </label>
+            <div class="flex flex-wrap items-center gap-2" id="tt-activity-pagination"></div>
+          </div>
+          <div class="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3" id="tt-activity-list">
+            <div class="rounded-lg border border-dashed border-base-300 p-6 text-center text-sm text-base-content/60">Selecione um tipo e marca para carregar peças.</div>
+          </div>
+        </div>
+
+        <div id="tt-act-step-problem" class="space-y-4" data-act-step="problem" hidden>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" class="btn btn-outline btn-sm gap-1" id="tt-act-back-problem"><span class="material-icons text-base">arrow_back</span>Voltar</button>
+            <h3 class="font-semibold">Descreva o problema</h3>
+          </div>
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_16rem]">
+            <label class="form-control">
+              <div class="label"><span class="label-text font-semibold">Problema <span class="text-error">*</span></span></div>
+              <textarea id="tt-act-problem" class="textarea textarea-bordered min-h-32" placeholder="Descreva o problema encontrado na peça selecionada..."></textarea>
+            </label>
+            <label class="form-control">
+              <div class="label"><span class="label-text font-semibold">Prédio <span class="text-error">*</span></span></div>
+              <select id="tt-act-predio" class="select select-bordered">
+                <option value="">Selecione</option>
+                {% for predio in predio_options %}<option>{{ predio }}</option>{% endfor %}
+              </select>
+            </label>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" class="btn btn-primary btn-sm gap-1" id="tt-act-next-problem" disabled>Continuar<span class="material-icons text-base">arrow_forward</span></button>
+          </div>
+        </div>
+
+        <div id="tt-act-step-code" class="space-y-4" data-act-step="code" hidden>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" class="btn btn-outline btn-sm gap-1" id="tt-act-back-code"><span class="material-icons text-base">arrow_back</span>Voltar</button>
+            <div>
+              <h3 class="font-semibold">Selecione o código</h3>
+              <p class="text-xs text-base-content/60">Somente códigos do tipo escolhido (Retrabalho ou Inspeção).</p>
+            </div>
+          </div>
+          <label class="input input-bordered input-sm flex items-center gap-2 sm:w-96">
+            <span class="material-icons text-base text-base-content/40">search</span>
+            <input type="search" id="tt-act-code-search" class="min-w-0 grow" placeholder="Código, item ou atividade" aria-label="Buscar código">
+          </label>
+          <div class="grid max-h-[46vh] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2 2xl:grid-cols-3" id="tt-act-code-list">
+            <div class="rounded-lg border border-dashed border-base-300 p-6 text-center text-sm text-base-content/60">Escolha um código.</div>
+          </div>
+
+          <details class="rounded-lg border border-base-300 bg-base-200/40">
+            <summary class="cursor-pointer select-none px-4 py-3 text-sm font-semibold">Documentos da atividade (opcional): IT e Vídeo Rep.</summary>
+            <div class="grid grid-cols-1 gap-4 px-4 pb-4 xl:grid-cols-2">
+              <div class="rounded-xl border border-base-300 bg-base-100 p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <p class="font-semibold">IT</p>
+                    <p class="text-xs text-base-content/70">Selecione uma IT existente ou envie Excel/PPTX.</p>
+                  </div>
+                  <a href="{{ url_for('main.sq_adm_instrucoes_trabalho') }}" target="_blank" rel="noopener" class="link link-primary text-sm">Biblioteca</a>
+                </div>
+                <label class="form-control">
+                  <div class="label"><span class="label-text">Selecionar existente</span></div>
+                  <select id="tt-act-it-select" class="select select-bordered select-sm">
+                    <option value="">Sem IT vinculada</option>
+                  </select>
+                </label>
+                <div id="tt-act-it-preview" class="text-sm text-base-content/70">Nenhuma IT selecionada.</div>
+                <label class="form-control">
+                  <div class="label"><span class="label-text">Título opcional do upload</span></div>
+                  <input id="tt-act-it-title" class="input input-bordered input-sm" placeholder="Ex.: IT Solda Changan" />
+                </label>
+                <label class="form-control">
+                  <div class="label"><span class="label-text">Upload</span></div>
+                  <input id="tt-act-it-upload" type="file" class="file-input file-input-bordered file-input-sm w-full" accept=".xlsx,.xls,.xlsm,.ppt,.pptx" />
+                </label>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="tt-act-it-upload-btn" type="button" class="btn btn-sm btn-outline">Upload IT</button>
+                  <span id="tt-act-it-status" class="text-xs text-base-content/70"></span>
+                </div>
+              </div>
+              <div class="rounded-xl border border-base-300 bg-base-100 p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <p class="font-semibold">Vídeo Rep.</p>
+                    <p class="text-xs text-base-content/70">Selecione um vídeo existente ou envie o vídeo de retrabalho.</p>
+                  </div>
+                  <a href="{{ url_for('main.sq_adm_instrucoes_trabalho') }}" target="_blank" rel="noopener" class="link link-primary text-sm">Biblioteca</a>
+                </div>
+                <label class="form-control">
+                  <div class="label"><span class="label-text">Selecionar existente</span></div>
+                  <select id="tt-act-video-select" class="select select-bordered select-sm">
+                    <option value="">Sem vídeo vinculado</option>
+                  </select>
+                </label>
+                <div id="tt-act-video-preview" class="text-sm text-base-content/70">Nenhum vídeo selecionado.</div>
+                <label class="form-control">
+                  <div class="label"><span class="label-text">Título opcional do upload</span></div>
+                  <input id="tt-act-video-title" class="input input-bordered input-sm" placeholder="Ex.: Vídeo Rep. Tampa Traseira" />
+                </label>
+                <label class="form-control">
+                  <div class="label"><span class="label-text">Upload</span></div>
+                  <input id="tt-act-video-upload" type="file" class="file-input file-input-bordered file-input-sm w-full" accept=".mp4,.mov,.webm,.avi,.mkv,.m4v,.3gp" />
+                </label>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="tt-act-video-upload-btn" type="button" class="btn btn-sm btn-outline">Upload Vídeo</button>
+                  <span id="tt-act-video-status" class="text-xs text-base-content/70"></span>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <div class="flex justify-end border-t border-base-300 pt-4">
+            <button type="button" class="btn btn-primary gap-2" id="tt-act-save" disabled><span class="material-icons text-base">save</span>Salvar atividade</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cadastrar / editar código -->
+  <div class="tab-panel" data-tab-panel="codigo" hidden>
+    <div class="tt-panel">
+      <div class="border-b border-base-300 px-5 py-4">
+        <p class="text-xs font-bold uppercase tracking-[0.15em] text-primary">Código de atividade</p>
+        <h2 class="mt-1 text-xl font-black">Código e tempo por peça</h2>
+        <p class="mt-1 text-sm text-base-content/60">Novo código é gerado ao salvar. Para alterar um existente, use Editar em Códigos e tempos.</p>
+      </div>
+      <div class="space-y-4 p-5">
+        <div id="tt-alert" class="alert hidden" role="alert"></div>
+        <form id="tt-form" class="tt-form space-y-4">
+          <input type="hidden" id="tt-code" name="code">
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <label class="form-control">
+              <div class="label"><span class="label-text font-semibold">Tipo <span class="text-error">*</span></span></div>
+              <select id="tt-tipo" name="tipo" class="select select-bordered" required>
+                <option value="retrabalho">Retrabalho</option>
+                <option value="inspecao">Inspeção</option>
+              </select>
+            </label>
+            <label class="form-control">
+              <div class="label"><span class="label-text font-semibold">Item <span class="text-error">*</span></span></div>
+              <select id="tt-item" name="item" class="select select-bordered" required>
+                <option value="">Selecione</option>
+              </select>
+            </label>
+            <label class="form-control">
+              <div class="label"><span class="label-text font-semibold">Tempo por peça <span class="text-error">*</span></span><span class="label-text-alt">hh:mm:ss</span></div>
+              <input id="tt-tempo" name="tempo" type="text" inputmode="numeric" placeholder="00:00:00" class="input input-bordered font-mono" required>
+            </label>
+          </div>
+          <label class="form-control">
+            <div class="label"><span class="label-text font-semibold">Atividade <span class="text-error">*</span></span></div>
+            <input id="tt-atividade" name="atividade" type="text" placeholder="Descreva a atividade" class="input input-bordered" required>
+          </label>
+          <label class="form-control">
+            <div class="label"><span class="label-text font-semibold">Conteúdo</span></div>
+            <input id="tt-conteudo" name="conteudo" type="text" placeholder="Descreva o conteúdo" class="input input-bordered">
+          </label>
+          <div class="flex flex-wrap items-center justify-end gap-3 border-t border-base-300 pt-4">
+            <span id="tt-status" class="mr-auto text-sm text-base-content/70"></span>
+            <button id="tt-submit" type="submit" class="btn btn-primary gap-2"><span class="material-icons text-base">save</span>Cadastrar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="tt-confirm-backdrop" class="fixed inset-0 bg-base-300/60 flex items-center justify-center z-50 hidden" hidden style="display:none; pointer-events:none;">
+    <div class="bg-base-100 p-4 rounded-xl shadow-xl max-w-sm w-full space-y-3 border border-base-300">
+      <p id="tt-confirm-message" class="text-sm"></p>
+      <div class="flex justify-end gap-2">
+        <button id="tt-confirm-cancel" type="button" class="btn btn-ghost btn-sm">Cancelar</button>
+        <button id="tt-confirm-ok" type="button" class="btn btn-primary btn-sm">Confirmar</button>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/sqe/registros/cadastro.js') }}?v=20261130-nac"></script>
+{% endblock %}

@@ -1,0 +1,214 @@
+{% extends 'base.html' %}
+
+{% block title %}Banco de Dados - DMS Fornecedores{% endblock %}
+
+{% block content %}
+<div
+  id="dms-fornecedores-root"
+  class="space-y-5"
+  data-is-admin="{{ 'true' if is_admin else 'false' }}"
+  data-can-import="{{ 'true' if can_import else 'false' }}"
+  data-system-key="{{ system_key }}"
+  data-table-name="{{ table_name }}"
+  data-supplier="{{ supplier }}"
+  data-unique-column="{{ unique_column }}"
+  data-rows-url="{{ url_for('main.bd_registro_geral_rows', system_key=system_key, table_name=table_name) }}"
+  data-delete-url-template="{{ url_for('main.bd_registro_geral_delete_row', system_key=system_key, table_name=table_name, row_id=0) }}"
+  data-bulk-delete-url="{{ url_for('main.bd_registro_geral_delete_bulk', system_key=system_key, table_name=table_name) }}"
+  data-export-url="{{ url_for('main.bd_registro_geral_export', system_key=system_key, table_name=table_name) }}"
+  data-import-url="{{ url_for('main.bd_registro_geral_import', system_key=system_key, table_name=table_name) }}"
+  data-clear-url="{{ url_for('main.bd_registro_geral_clear_table', system_key=system_key, table_name=table_name) }}"
+>
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-5 xl:flex-row xl:items-end xl:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+        <span class="material-icons text-2xl">fact_check</span>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Banco de dados · Fornecedores</p>
+        <h1 class="page-title m-0 mt-1">DMS Fornecedores</h1>
+        <p class="mt-1 text-sm text-base-content/65">
+          Acompanhamento e sincronização dos registros de requisição da {{ supplier_label }}.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      {% if can_import %}
+      <button id="dmsf-import" type="button" class="btn btn-primary">
+        <span class="material-icons text-lg">upload_file</span>
+        Importar tabela
+      </button>
+      {% endif %}
+      <button id="dmsf-refresh" type="button" class="btn btn-outline" title="Atualizar tabela">
+        <span class="material-icons text-lg">refresh</span>
+        Atualizar
+      </button>
+      {% if is_admin %}
+      <div class="dropdown dropdown-end">
+        <button type="button" class="btn btn-outline" tabindex="0">
+          <span class="material-icons text-lg">more_vert</span>
+          Ferramentas
+        </button>
+        <ul tabindex="0" class="dropdown-content menu z-[40] mt-2 w-64 rounded-lg border border-base-300 bg-base-100 p-2 shadow-xl">
+          <li>
+            <button id="dmsf-export" type="button">
+              <span class="material-icons text-lg">download</span>
+              Exportar XLSX
+            </button>
+          </li>
+          <li class="mt-1 border-t border-base-300 pt-1">
+            <button id="dmsf-clear-all" type="button" class="text-error">
+              <span class="material-icons text-lg">delete_sweep</span>
+              Limpar todos os registros
+            </button>
+          </li>
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+
+  <nav class="tabs tabs-boxed w-fit" aria-label="Selecionar fornecedor">
+    {% for option in supplier_options %}
+    <a
+      href="{{ url_for('main.bd_dms_fornecedores', supplier=option.key) }}"
+      class="tab gap-2 font-semibold{% if option.active %} tab-active{% endif %}"
+      {% if option.active %}aria-current="page"{% endif %}
+    >
+      <span class="material-icons text-base">{% if option.key == 'changan' %}directions_car{% else %}fact_check{% endif %}</span>
+      {{ option.label }}
+    </a>
+    {% endfor %}
+  </nav>
+
+  <section class="grid grid-cols-2 overflow-hidden rounded-lg border border-base-300 bg-base-100 lg:grid-cols-4" aria-label="Resumo da tabela">
+    <div class="border-b border-r border-base-300 px-4 py-3 lg:border-b-0">
+      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Registros</p>
+      <p id="dmsf-total" class="mt-1 text-2xl font-black tabular-nums">0</p>
+      <p class="text-xs text-base-content/55">Total encontrado</p>
+    </div>
+    <div class="border-b border-base-300 px-4 py-3 lg:border-b-0 lg:border-r">
+      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Página atual</p>
+      <p id="dmsf-visible" class="mt-1 text-2xl font-black tabular-nums">0</p>
+      <p class="text-xs text-base-content/55">Linhas visíveis</p>
+    </div>
+    <div class="border-r border-base-300 px-4 py-3">
+      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Sincronização</p>
+      <p class="mt-1 truncate text-base font-bold">{{ unique_column }}</p>
+      <p class="text-xs text-base-content/55">Chave de atualização</p>
+    </div>
+    <div class="px-4 py-3">
+      {% if is_admin %}
+      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Selecionadas</p>
+      <p id="dmsf-selected" class="mt-1 text-2xl font-black tabular-nums">0</p>
+      <p class="text-xs text-base-content/55">Ações administrativas</p>
+      {% else %}
+      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Permissão</p>
+      <p class="mt-1 text-base font-bold text-success">Upload habilitado</p>
+      <p class="text-xs text-base-content/55">Sem ações de limpeza</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <div id="dmsf-feedback" class="hidden alert" role="status"></div>
+
+  <section class="space-y-3" aria-label="Registros DMS">
+    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <label class="input input-bordered flex w-full items-center gap-2 lg:max-w-2xl">
+        <span class="material-icons text-lg text-base-content/45">search</span>
+        <input id="dmsf-search" type="search" class="grow" placeholder="Buscar requisição, modelo, PN, status ou fornecedor..." autocomplete="off">
+        <kbd class="kbd kbd-sm hidden text-base-content/45 sm:inline-flex">Ctrl K</kbd>
+      </label>
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="flex items-center gap-2 text-sm text-base-content/60">
+          <span>Linhas</span>
+          <select id="dmsf-limit" class="select select-bordered select-sm w-24" aria-label="Linhas por página">
+            <option value="25">25</option>
+            <option value="50" selected>50</option>
+            <option value="100">100</option>
+            <option value="200">200</option>
+          </select>
+        </label>
+        {% if is_admin %}
+        <button id="dmsf-delete-selected" type="button" class="btn btn-error btn-outline btn-sm" disabled>
+          <span class="material-icons text-base">delete</span>
+          Excluir selecionadas
+        </button>
+        {% endif %}
+      </div>
+    </div>
+
+    <div id="dmsf-table-container" class="min-h-[30rem] max-h-[68vh] overflow-auto rounded-lg border border-base-300 bg-base-100"></div>
+
+    <footer class="flex flex-col gap-3 border-t border-base-300 pt-3 sm:flex-row sm:items-center sm:justify-between">
+      <p id="dmsf-page-meta" class="text-sm text-base-content/60">0 registros</p>
+      <div class="flex items-center gap-2 self-end sm:self-auto">
+        <button id="dmsf-prev" type="button" class="btn btn-sm btn-outline btn-square" title="Página anterior" aria-label="Página anterior">
+          <span class="material-icons text-lg">chevron_left</span>
+        </button>
+        <span id="dmsf-page-number" class="min-w-28 text-center text-sm font-semibold tabular-nums">Página 1 de 1</span>
+        <button id="dmsf-next" type="button" class="btn btn-sm btn-outline btn-square" title="Próxima página" aria-label="Próxima página">
+          <span class="material-icons text-lg">chevron_right</span>
+        </button>
+      </div>
+    </footer>
+  </section>
+</div>
+
+{% if can_import %}
+<dialog id="dmsf-import-modal" class="modal">
+  <div class="modal-box w-11/12 max-w-2xl rounded-lg p-0">
+    <div class="flex items-start justify-between border-b border-base-300 px-6 py-5">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-[0.14em] text-primary">Sincronização DMS · {{ supplier_label }}</p>
+        <h2 class="mt-1 text-xl font-black">Importar tabela da {{ supplier_label }}</h2>
+        <p class="mt-1 text-sm text-base-content/60">Novos registros serão incluídos e itens alterados serão atualizados por {{ unique_column }}.</p>
+      </div>
+      <button id="dmsf-import-close" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Fechar">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <div class="space-y-4 px-6 py-5">
+      <div class="grid gap-3 text-sm sm:grid-cols-3">
+        <div class="rounded-md border border-base-300 px-3 py-2">
+          <p class="font-bold">Novas</p>
+          <p class="text-xs text-base-content/60">Serão inseridas</p>
+        </div>
+        <div class="rounded-md border border-base-300 px-3 py-2">
+          <p class="font-bold">Alteradas</p>
+          <p class="text-xs text-base-content/60">Serão atualizadas</p>
+        </div>
+        <div class="rounded-md border border-base-300 px-3 py-2">
+          <p class="font-bold">Idênticas</p>
+          <p class="text-xs text-base-content/60">Serão ignoradas</p>
+        </div>
+      </div>
+
+      <label class="block cursor-pointer rounded-lg border border-dashed border-primary/45 bg-primary/5 px-5 py-7 text-center transition hover:border-primary hover:bg-primary/10">
+        <input id="dmsf-import-file" type="file" accept=".xlsx,.xlsm" class="hidden">
+        <span class="material-icons text-4xl text-primary">cloud_upload</span>
+        <span id="dmsf-import-file-name" class="mt-2 block font-bold">Selecionar planilha</span>
+        <span id="dmsf-import-file-meta" class="mt-1 block text-xs text-base-content/55">Arquivos XLSX ou XLSM · a coluna {{ unique_column }} é obrigatória</span>
+      </label>
+
+      <div id="dmsf-import-status" class="hidden alert" role="status"></div>
+    </div>
+
+    <div class="flex items-center justify-end gap-2 border-t border-base-300 bg-base-200/40 px-6 py-4">
+      <button id="dmsf-import-cancel" type="button" class="btn btn-ghost">Cancelar</button>
+      <button id="dmsf-import-submit" type="button" class="btn btn-primary" disabled>
+        <span class="material-icons text-lg">sync</span>
+        Sincronizar dados
+      </button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>Fechar</button></form>
+</dialog>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/banco_dados/dms_fornecedores.js', v='20260923-changan') }}"></script>
+{% endblock %}

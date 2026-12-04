@@ -1,0 +1,237 @@
+/* Dashboards › SQE › Estoque do galpão. Cores do tema DaisyUI ativo (oklch). */
+#sqe-estoque-dashboard-root {
+  --stock-blue: oklch(var(--p));
+  --stock-red: oklch(var(--er));
+  --stock-line: oklch(var(--b3));
+  --stock-muted: oklch(var(--bc) / .62);
+  --stock-soft: oklch(var(--b2) / .6);
+  --stock-surface: oklch(var(--b1));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 1720px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 4px 4px 32px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#sqe-estoque-dashboard-root * { box-sizing: border-box; letter-spacing: 0; }
+#sqe-estoque-dashboard-root [hidden] { display: none !important; }
+#sqe-estoque-dashboard-root h1 { margin: 0; font-size: 20px; font-weight: 750; line-height: 1.25; }
+#sqe-estoque-dashboard-root h2 { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.4; }
+#sqe-estoque-dashboard-root h3 { margin: 0; font-size: 13px; font-weight: 700; }
+#sqe-estoque-dashboard-root .stock-muted { color: var(--stock-muted); font-size: 12px; line-height: 1.5; }
+#sqe-estoque-dashboard-root .stock-eyebrow { color: var(--stock-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+#sqe-estoque-dashboard-root .btn { border-radius: 6px; box-shadow: none; font-weight: 600; gap: 6px; }
+#sqe-estoque-dashboard-root .btn-sm { min-height: 34px; height: auto; padding-block: 6px; }
+#sqe-estoque-dashboard-root .btn-square { width: 34px; flex-shrink: 0; }
+#sqe-estoque-dashboard-root :is(.btn, .tab, .stock-pill, .stock-chip):focus-visible { outline: 2px solid var(--stock-blue); outline-offset: 2px; }
+#sqe-estoque-dashboard-root :is(.input, .select) { width: 100%; min-width: 0; height: 34px; min-height: 34px; border-radius: 6px; }
+#sqe-estoque-dashboard-root input { min-width: 0; width: 100%; }
+#sqe-estoque-dashboard-root .form-control { min-width: 0; gap: 4px; }
+#sqe-estoque-dashboard-root .form-control > span { color: var(--stock-muted); font-size: 11px; font-weight: 700; }
+
+/* Cabeçalho */
+#sqe-estoque-dashboard-root .stock-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+#sqe-estoque-dashboard-root .stock-header-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#sqe-estoque-dashboard-root .stock-header-icon { display: grid; place-items: center; flex: 0 0 auto; width: 36px; height: 36px; border-radius: 8px; background: oklch(var(--p) / .1); color: var(--stock-blue); font-size: 17px; }
+#sqe-estoque-dashboard-root .stock-header-meta { margin: 1px 0 0; color: var(--stock-muted); font-size: 12px; }
+#sqe-estoque-dashboard-root .stock-header-actions { display: flex; align-items: center; gap: 6px; }
+#sqe-estoque-dashboard-root .stock-status { color: inherit; font-size: inherit; }
+#sqe-estoque-dashboard-root[data-load-state="error"] .stock-status { color: var(--stock-red); font-weight: 700; }
+
+/* Filtros */
+#sqe-estoque-dashboard-root .stock-toolbar { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--stock-line); border-radius: 8px; background: var(--stock-surface); }
+#sqe-estoque-dashboard-root .stock-filter-bar { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(150px, 230px) auto auto; align-items: end; gap: 10px; }
+#sqe-estoque-dashboard-root .stock-search { display: flex; align-items: center; gap: 8px; }
+#sqe-estoque-dashboard-root .stock-search .bi { color: var(--stock-muted); }
+#sqe-estoque-dashboard-root .stock-filter-panel:not(.hidden) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding-top: 8px; border-top: 1px dashed var(--stock-line); }
+#sqe-estoque-dashboard-root .stock-filter-panel.hidden { display: none; }
+#sqe-estoque-dashboard-root .stock-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#sqe-estoque-dashboard-root .stock-filter-chips:empty { display: none; }
+#sqe-estoque-dashboard-root .stock-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px 0 10px; border: 1px solid oklch(var(--p) / .3); border-radius: 999px; background: oklch(var(--p) / .08); font-size: 12px; font-weight: 600; }
+#sqe-estoque-dashboard-root .stock-chip.is-quick { border-color: oklch(var(--wa) / .45); background: oklch(var(--wa) / .12); }
+#sqe-estoque-dashboard-root .stock-chip:hover { border-color: oklch(var(--p) / .6); }
+
+/* Indicadores */
+#sqe-estoque-dashboard-root .stock-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+#sqe-estoque-dashboard-root .stock-metric { --metric-accent: var(--stock-blue); position: relative; min-width: 0; padding: 12px 14px 12px 16px; overflow: hidden; border: 1px solid var(--stock-line); border-radius: 8px; background: var(--stock-surface); }
+#sqe-estoque-dashboard-root .stock-metric::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--metric-accent); }
+#sqe-estoque-dashboard-root .stock-metric-info { --metric-accent: oklch(var(--in)); }
+#sqe-estoque-dashboard-root .stock-metric-warning { --metric-accent: oklch(var(--wa)); }
+#sqe-estoque-dashboard-root .stock-metric-risk { --metric-accent: var(--stock-red); }
+#sqe-estoque-dashboard-root .stock-metric-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--stock-muted); font-size: 12px; font-weight: 700; }
+#sqe-estoque-dashboard-root .stock-metric-label i { color: var(--metric-accent); font-size: 16px; }
+#sqe-estoque-dashboard-root .stock-metric-value { margin: 4px 0 0; font-size: 26px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+#sqe-estoque-dashboard-root .stock-metric-primary .stock-metric-value { color: var(--stock-blue); }
+#sqe-estoque-dashboard-root .stock-metric-risk .stock-metric-value { color: var(--stock-red); }
+
+/* Atenção */
+#sqe-estoque-dashboard-root .stock-attention { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#sqe-estoque-dashboard-root .stock-attention-label { display: inline-flex; align-items: center; gap: 5px; margin-right: 4px; color: var(--stock-muted); font-size: 12px; font-weight: 700; }
+#sqe-estoque-dashboard-root .stock-pill { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 10px; border: 1px solid var(--stock-line); border-radius: 999px; background: var(--stock-surface); font-size: 12px; font-weight: 600; cursor: pointer; }
+#sqe-estoque-dashboard-root .stock-pill:hover { border-color: oklch(var(--p) / .45); }
+#sqe-estoque-dashboard-root .stock-pill.is-active { border-color: var(--stock-blue); background: oklch(var(--p) / .1); color: var(--stock-blue); }
+#sqe-estoque-dashboard-root .stock-pill-count { min-width: 22px; padding: 1px 6px; border-radius: 999px; background: oklch(var(--b2)); color: oklch(var(--bc)); font-size: 11px; font-weight: 800; text-align: center; }
+#sqe-estoque-dashboard-root .stock-pill.is-active .stock-pill-count { background: var(--stock-blue); color: oklch(var(--pc)); }
+
+/* Abas */
+#sqe-estoque-dashboard-root .stock-navigation { position: sticky; top: var(--nav-height); z-index: 20; padding: 4px 0; background: oklch(var(--b1) / .94); backdrop-filter: blur(6px); }
+#sqe-estoque-dashboard-root .tabs { display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%; padding: 4px; border-radius: 9px; background: oklch(var(--b2)); }
+#sqe-estoque-dashboard-root .tab { display: inline-flex; align-items: center; gap: 6px; height: 34px; min-height: 34px; padding: 0 14px; border: 0; border-radius: 6px; color: var(--stock-muted); font-size: 13px; font-weight: 600; }
+#sqe-estoque-dashboard-root .tab:hover { color: oklch(var(--bc)); }
+#sqe-estoque-dashboard-root .tab[aria-selected="true"] { background: var(--stock-surface); color: var(--stock-blue); box-shadow: 0 1px 3px oklch(var(--bc) / .12); }
+
+/* Painéis */
+#sqe-estoque-dashboard-root .stock-analytic-slide { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+#sqe-estoque-dashboard-root .stock-panel { min-width: 0; padding: 14px 16px; border: 1px solid var(--stock-line); border-radius: 8px; background: var(--stock-surface); }
+#sqe-estoque-dashboard-root .stock-panel-heading { margin-bottom: 10px; }
+#sqe-estoque-dashboard-root .stock-panel-heading p { margin-top: 2px; }
+#sqe-estoque-dashboard-root .stock-section-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--stock-line); }
+#sqe-estoque-dashboard-root .stock-section-header .form-control { width: 220px; }
+#sqe-estoque-dashboard-root .stock-chart { position: relative; height: 280px; min-width: 0; }
+#sqe-estoque-dashboard-root .stock-chart--area { height: 320px; }
+#sqe-estoque-dashboard-root .stock-pareto .stock-chart { height: 340px; }
+#sqe-estoque-dashboard-root .stock-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#sqe-estoque-dashboard-root .stock-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 330px); gap: 12px; align-items: start; }
+#sqe-estoque-dashboard-root .stock-overview-charts { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+#sqe-estoque-dashboard-root .stock-empty { padding: 24px 0; color: var(--stock-muted); font-size: 13px; text-align: center; }
+#sqe-estoque-dashboard-root .stock-footnote { margin: 0; padding: 0 2px; }
+
+/* Prioridade */
+#sqe-estoque-dashboard-root .stock-priority { position: sticky; top: calc(var(--nav-height) + 60px); }
+#sqe-estoque-dashboard-root .stock-priority .progress { display: block; width: 100%; height: 6px; }
+#sqe-estoque-dashboard-root .stock-critical-list { margin: 6px 0 12px; }
+#sqe-estoque-dashboard-root .stock-critical-item { padding: 10px 0; border-bottom: 1px solid var(--stock-line); overflow-wrap: anywhere; }
+#sqe-estoque-dashboard-root .stock-critical-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 3px; }
+#sqe-estoque-dashboard-root .stock-critical-title strong { color: var(--stock-red); font-size: 16px; white-space: nowrap; }
+#sqe-estoque-dashboard-root .stock-critical-item > p { font-size: 12px; line-height: 1.45; }
+
+/* Mapa de calor */
+#sqe-estoque-dashboard-root .stock-heatmap { display: grid; grid-template-columns: minmax(110px, 1.3fr) repeat(var(--heat-cols, 5), minmax(64px, 1fr)) minmax(54px, .6fr); gap: 4px; overflow-x: auto; }
+#sqe-estoque-dashboard-root :is(.stock-heatmap-head, .stock-heatmap-corner) { padding: 4px 6px; color: var(--stock-muted); font-size: 11px; font-weight: 700; text-align: center; white-space: nowrap; }
+#sqe-estoque-dashboard-root .stock-heatmap-corner { text-align: left; }
+#sqe-estoque-dashboard-root .stock-heatmap-row-label { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 4px; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+#sqe-estoque-dashboard-root .stock-heatmap-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; }
+#sqe-estoque-dashboard-root .stock-heatmap-cell { display: grid; place-items: center; align-content: center; gap: 1px; min-height: 46px; padding: 4px; border: 1px solid transparent; border-radius: 6px; background: var(--heat); color: oklch(var(--bc)); cursor: pointer; transition: transform .12s ease, border-color .12s ease; }
+#sqe-estoque-dashboard-root .stock-heatmap-cell strong { font-size: 14px; font-weight: 800; }
+#sqe-estoque-dashboard-root .stock-heatmap-cell small { font-size: 10px; opacity: .8; }
+#sqe-estoque-dashboard-root .stock-heatmap-cell:hover { border-color: oklch(var(--bc) / .45); transform: translateY(-1px); }
+#sqe-estoque-dashboard-root .stock-heatmap-cell:focus-visible { outline: 2px solid var(--stock-blue); outline-offset: 1px; }
+#sqe-estoque-dashboard-root .stock-heatmap-cell.is-empty { background: var(--stock-soft); color: var(--stock-muted); cursor: default; }
+#sqe-estoque-dashboard-root .stock-heatmap-total { display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+#sqe-estoque-dashboard-root .stock-heatmap-foot { padding-top: 6px; border-top: 1px solid var(--stock-line); color: var(--stock-muted); }
+
+/* Distribuição */
+#sqe-estoque-dashboard-root .stock-mini-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+#sqe-estoque-dashboard-root .stock-mini-kpis > div { display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--stock-line); border-radius: 8px; background: var(--stock-surface); }
+#sqe-estoque-dashboard-root .stock-mini-kpis span { color: var(--stock-muted); font-size: 11px; font-weight: 700; }
+#sqe-estoque-dashboard-root .stock-mini-kpis strong { font-size: 20px; font-weight: 800; }
+#sqe-estoque-dashboard-root .stock-pareto-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); gap: 12px; }
+#sqe-estoque-dashboard-root .stock-rank { width: 28px; color: var(--stock-muted); font-weight: 700; }
+#sqe-estoque-dashboard-root .stock-top-parts tbody tr[data-part-number] { cursor: pointer; }
+#sqe-estoque-dashboard-root .stock-top-parts tbody tr[data-part-number]:focus-visible { outline: 2px solid var(--stock-blue); outline-offset: -2px; }
+
+/* Controle mensal */
+#sqe-estoque-dashboard-root .stock-month-nav { display: flex; align-items: flex-end; gap: 4px; }
+#sqe-estoque-dashboard-root .stock-month-nav .form-control { width: 180px; }
+#sqe-estoque-dashboard-root .stock-monthly-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+#sqe-estoque-dashboard-root .stock-monthly-control { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid var(--stock-line); border-top: 3px solid var(--control-accent); border-radius: 8px; background: var(--stock-surface); }
+#sqe-estoque-dashboard-root .stock-control-head { display: flex; align-items: flex-start; gap: 10px; }
+#sqe-estoque-dashboard-root .stock-control-icon { display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; border-radius: 6px; background: color-mix(in oklch, var(--control-accent) 14%, transparent); color: var(--control-accent); font-size: 16px; }
+#sqe-estoque-dashboard-root .stock-control-brand { color: var(--stock-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+#sqe-estoque-dashboard-root .stock-control-head h3 { margin-top: 1px; line-height: 1.3; }
+#sqe-estoque-dashboard-root .stock-control-models { display: flex; flex-wrap: wrap; gap: 4px; }
+#sqe-estoque-dashboard-root .stock-control-model { padding: 1px 7px; border: 1px solid var(--stock-line); border-radius: 999px; background: var(--stock-soft); font-size: 10px; font-weight: 700; }
+#sqe-estoque-dashboard-root .stock-control-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-block: 1px solid var(--stock-line); }
+#sqe-estoque-dashboard-root .stock-control-metrics > div { min-width: 0; padding: 8px 6px; }
+#sqe-estoque-dashboard-root .stock-control-metrics > div + div { border-left: 1px solid var(--stock-line); }
+#sqe-estoque-dashboard-root .stock-control-metrics dt { color: var(--stock-muted); font-size: 10px; font-weight: 700; text-transform: uppercase; line-height: 1.2; }
+#sqe-estoque-dashboard-root .stock-control-metrics dd { margin: 3px 0 0; font-size: 18px; font-weight: 800; }
+#sqe-estoque-dashboard-root .stock-control-metrics dd.is-input { color: oklch(var(--su)); }
+#sqe-estoque-dashboard-root .stock-control-metrics dd.is-risk { color: var(--stock-red); }
+#sqe-estoque-dashboard-root .stock-control-share { height: 5px; overflow: hidden; border-radius: 999px; background: oklch(var(--b2)); }
+#sqe-estoque-dashboard-root .stock-control-share > span { display: block; height: 100%; border-radius: inherit; background: var(--stock-red); }
+#sqe-estoque-dashboard-root .stock-control-foot { color: var(--stock-muted); font-size: 11px; }
+
+/* Tabelas */
+#sqe-estoque-dashboard-root .stock-table { font-size: 12px; }
+#sqe-estoque-dashboard-root .stock-table th { padding: 9px 10px; white-space: nowrap; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; color: var(--stock-muted); }
+#sqe-estoque-dashboard-root .stock-table td { padding: 8px 10px; border-bottom: 1px solid oklch(var(--b3) / .7); }
+#sqe-estoque-dashboard-root .stock-table tbody tr:hover td { background: oklch(var(--p) / .05); }
+#sqe-estoque-dashboard-root .stock-table-scroll { max-height: 640px; overflow: auto; border: 1px solid var(--stock-line); border-radius: 6px; scrollbar-width: thin; }
+#sqe-estoque-dashboard-root .stock-table-scroll--short { max-height: 360px; }
+#sqe-estoque-dashboard-root .stock-table-scroll thead th { position: sticky; top: 0; z-index: 2; background: oklch(var(--b2)); }
+#sqe-estoque-dashboard-root .stock-table-model { margin-top: 2px; color: var(--stock-muted); font-size: 11px; }
+#sqe-estoque-dashboard-root .stock-empty-cell { padding: 32px 12px !important; color: var(--stock-muted); text-align: center; }
+#sqe-estoque-dashboard-root .stock-aging { display: inline-flex; padding: 1px 7px; border-radius: 999px; background: color-mix(in oklch, var(--aging-tone) 16%, transparent); color: oklch(var(--bc)); font-size: 11px; font-weight: 800; white-space: nowrap; }
+#sqe-estoque-dashboard-root .stock-aging.tone-neutral { --aging-tone: oklch(var(--bc) / .4); }
+#sqe-estoque-dashboard-root .stock-aging.tone-info { --aging-tone: oklch(var(--in)); }
+#sqe-estoque-dashboard-root .stock-aging.tone-warning { --aging-tone: oklch(var(--wa)); }
+#sqe-estoque-dashboard-root .stock-aging.tone-error { --aging-tone: oklch(var(--er)); }
+#sqe-estoque-dashboard-root .stock-records-table { min-width: 1450px; }
+#sqe-estoque-dashboard-root .stock-records-table tbody tr.is-critical td:first-child { box-shadow: inset 3px 0 0 oklch(var(--er)); }
+#sqe-estoque-dashboard-root .stock-records-table tbody tr.is-cancelled td { color: oklch(var(--bc) / .55); }
+#sqe-estoque-dashboard-root .stock-records-table tbody tr.is-cancelled td:first-child { box-shadow: inset 3px 0 0 oklch(var(--bc) / .35); }
+#sqe-estoque-dashboard-root .stock-records-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 300px) 190px 130px; align-items: end; gap: 10px; margin-bottom: 10px; }
+#sqe-estoque-dashboard-root .stock-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+#sqe-estoque-dashboard-root .stock-pagination-controls { display: flex; align-items: center; gap: 10px; }
+#sqe-estoque-dashboard-root #estoque-page-info { font-size: 12px; font-weight: 700; }
+
+/* Descarte */
+#sqe-estoque-dashboard-root .stock-disposal-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+#sqe-estoque-dashboard-root .stock-disposal-stat { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px; border: 1px solid var(--stock-line); border-radius: 8px; background: var(--stock-surface); }
+#sqe-estoque-dashboard-root .stock-disposal-stat > span { display: inline-flex; align-items: center; gap: 6px; color: var(--stock-muted); font-size: 12px; font-weight: 700; }
+#sqe-estoque-dashboard-root .stock-disposal-stat strong { font-size: 26px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+#sqe-estoque-dashboard-root .stock-disposal-stat small { color: var(--stock-muted); font-size: 11px; }
+#sqe-estoque-dashboard-root .stock-disposal-stat[data-tone="blue"] strong { color: oklch(var(--p)); }
+#sqe-estoque-dashboard-root .stock-disposal-stat[data-tone="green"] strong { color: oklch(var(--su)); }
+#sqe-estoque-dashboard-root .stock-disposal-stat[data-tone="red"] strong { color: oklch(var(--er)); }
+#sqe-estoque-dashboard-root .stock-disposal-stat progress { width: 100%; height: 5px; margin-top: auto; }
+#sqe-estoque-dashboard-root .stock-disposal-tables { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; }
+#sqe-estoque-dashboard-root .stock-disposal-table-scroll { max-height: 460px; overflow: auto; border: 1px solid var(--stock-line); border-radius: 6px; background: var(--stock-surface); }
+#sqe-estoque-dashboard-root .stock-disposal-table-scroll thead th { position: sticky; top: 0; z-index: 1; background: oklch(var(--b2)); white-space: normal; }
+#sqe-estoque-dashboard-root .stock-disposal-table-scroll tbody th { padding: 8px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+#sqe-estoque-dashboard-root .stock-disposal-table-scroll td { white-space: nowrap; }
+#sqe-estoque-dashboard-root .stock-disposal-table-scroll tbody tr[data-month] { cursor: pointer; }
+#sqe-estoque-dashboard-root .stock-disposal-table-scroll tr.is-selected :is(td, th) { background: oklch(var(--p) / .08); font-weight: 700; }
+#sqe-estoque-dashboard-root .stock-disposal-table-scroll tbody tr[data-month]:focus-visible { outline: 2px solid var(--stock-blue); outline-offset: -2px; }
+#sqe-estoque-dashboard-root .stock-disposal-review { color: oklch(var(--wa)); font-weight: 800; }
+
+@media (prefers-reduced-motion: reduce) { #sqe-estoque-dashboard-root .stock-heatmap-cell { transition: none; } }
+@media (max-width: 1400px) {
+  #sqe-estoque-dashboard-root .stock-monthly-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #sqe-estoque-dashboard-root .stock-disposal-tables { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1100px) {
+  #sqe-estoque-dashboard-root .stock-overview { grid-template-columns: minmax(0, 1fr); }
+  #sqe-estoque-dashboard-root .stock-priority { position: static; }
+  #sqe-estoque-dashboard-root .stock-critical-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+  #sqe-estoque-dashboard-root .stock-pareto-layout { grid-template-columns: minmax(0, 1fr); }
+  #sqe-estoque-dashboard-root .stock-records-toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #sqe-estoque-dashboard-root .stock-records-toolbar > div:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 900px) {
+  #sqe-estoque-dashboard-root .stock-metrics, #sqe-estoque-dashboard-root .stock-mini-kpis, #sqe-estoque-dashboard-root .stock-disposal-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #sqe-estoque-dashboard-root .stock-grid-2 { grid-template-columns: minmax(0, 1fr); }
+  #sqe-estoque-dashboard-root .stock-filter-panel:not(.hidden) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  #sqe-estoque-dashboard-root { padding: 0 0 24px; }
+  #sqe-estoque-dashboard-root h1 { font-size: 18px; }
+  #sqe-estoque-dashboard-root .stock-filter-bar { grid-template-columns: minmax(0, 1fr) auto; }
+  #sqe-estoque-dashboard-root .stock-search { grid-column: 1 / -1; }
+  #sqe-estoque-dashboard-root .stock-metric-value { font-size: 22px; }
+  #sqe-estoque-dashboard-root .stock-attention-label { flex-basis: 100%; }
+  #sqe-estoque-dashboard-root .stock-navigation { position: static; padding: 0; background: transparent; backdrop-filter: none; }
+  #sqe-estoque-dashboard-root .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  #sqe-estoque-dashboard-root .tab { justify-content: center; padding: 0 8px; font-size: 12px; }
+  #sqe-estoque-dashboard-root .stock-monthly-grid { grid-template-columns: minmax(0, 1fr); }
+  #sqe-estoque-dashboard-root .stock-critical-list { display: block; }
+  #sqe-estoque-dashboard-root .stock-records-toolbar { grid-template-columns: minmax(0, 1fr); }
+  #sqe-estoque-dashboard-root .stock-section-header .form-control, #sqe-estoque-dashboard-root .stock-month-nav .form-control { width: 100%; }
+  #sqe-estoque-dashboard-root .stock-month-nav { width: 100%; }
+  #sqe-estoque-dashboard-root .stock-panel { padding: 12px; }
+  #sqe-estoque-dashboard-root .stock-pareto .stock-chart { height: 300px; }
+}

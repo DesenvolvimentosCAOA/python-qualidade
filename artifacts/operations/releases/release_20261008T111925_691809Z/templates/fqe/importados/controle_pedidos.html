@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}FQE - Controle de Pedidos{% endblock %}
+
+{% block content %}
+<div
+  id="fqe-order-control"
+  class="w-full space-y-5"
+  data-url="{{ url_for('main.fqe_importados_controle_pedidos_data') }}"
+  data-update-url="{{ url_for('main.fqe_importados_controle_pedidos_update', row_id=0) }}"
+>
+  <header class="border-b border-base-300 pb-5">
+    <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-base-content/55">FQE · Importados</p>
+        <h1 class="page-title m-0 mt-1">Controle de Pedidos</h1>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="{{ url_for('main.fqe_importados_solicitacoes_realizadas') }}" class="btn btn-outline"><span class="material-icons text-base">list_alt</span>Solicitações</a>
+        <a href="{{ url_for('main.fqe_importados_controle_pedidos_export') }}" class="btn btn-primary gap-2"><span class="material-icons text-base">download</span>Exportar XLSX</a>
+        <button id="fqe-order-refresh" type="button" class="btn btn-outline btn-square" title="Atualizar" aria-label="Atualizar"><span class="material-icons text-base">sync</span></button>
+      </div>
+    </div>
+  </header>
+
+  <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumo dos pedidos">
+    <article class="rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm"><p class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/50">Solicitações</p><div class="mt-2 flex items-end justify-between"><p id="fqe-order-total" class="text-3xl font-black">0</p><span class="material-icons text-3xl text-primary/70">assignment</span></div></article>
+    <article class="rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm"><p class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/50">Com pedido</p><div class="mt-2 flex items-end justify-between"><p id="fqe-order-issued" class="text-3xl font-black">0</p><span class="material-icons text-3xl text-info/70">receipt_long</span></div></article>
+    <article class="rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm"><p class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/50">Com nota fiscal</p><div class="mt-2 flex items-end justify-between"><p id="fqe-order-invoiced" class="text-3xl font-black">0</p><span class="material-icons text-3xl text-warning/70">description</span></div></article>
+    <article class="rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm"><p class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/50">Recebidos</p><div class="mt-2 flex items-end justify-between"><p id="fqe-order-received" class="text-3xl font-black">0</p><span class="material-icons text-3xl text-success/70">task_alt</span></div></article>
+  </section>
+
+  <div id="fqe-order-feedback" class="hidden alert"></div>
+
+  <section class="rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm">
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-6">
+      <label class="form-control md:col-span-2 xl:col-span-2"><span class="label-text mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-base-content/55">Pesquisar</span><span class="input input-bordered input-sm flex items-center gap-2"><span class="material-icons text-base text-base-content/45">search</span><input id="fqe-order-search" type="search" class="grow" placeholder="VIN, PN, pedido, NF ou peça"></span></label>
+      <label class="form-control"><span class="label-text mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-base-content/55">Data inicial</span><input id="fqe-order-date-start" type="date" class="input input-bordered input-sm"></label>
+      <label class="form-control"><span class="label-text mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-base-content/55">Data final</span><input id="fqe-order-date-end" type="date" class="input input-bordered input-sm"></label>
+      <label class="form-control"><span class="label-text mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-base-content/55">Versão</span><select id="fqe-order-version" class="select select-bordered select-sm"><option value="">Todas</option></select></label>
+      <label class="form-control"><span class="label-text mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-base-content/55">Status</span><select id="fqe-order-status" class="select select-bordered select-sm"><option value="">Todos</option></select></label>
+    </div>
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-base-300 pt-3">
+      <button id="fqe-order-clear" type="button" class="btn btn-sm btn-ghost"><span class="material-icons text-base">filter_alt_off</span>Limpar filtros</button>
+      <label class="flex items-center gap-2 text-sm"><span class="text-base-content/60">Linhas</span><select id="fqe-order-per-page" class="select select-bordered select-sm"><option value="25" selected>25</option><option value="50">50</option><option value="100">100</option></select></label>
+    </div>
+  </section>
+
+  <section class="overflow-hidden rounded-lg border border-base-300 bg-base-100 shadow-sm">
+    <div class="flex items-center justify-between gap-3 border-b border-base-300 px-4 py-3"><div><h2 class="m-0 text-lg font-black">Pedidos CBU</h2><p id="fqe-order-meta" class="text-sm text-base-content/60">0 registros</p></div><span class="badge badge-outline gap-1"><span class="material-icons text-sm">edit</span>Edição por solicitação</span></div>
+    <div id="fqe-order-table" class="min-h-[30rem] overflow-auto"></div>
+    <div class="flex flex-col gap-3 border-t border-base-300 p-4 sm:flex-row sm:items-center sm:justify-between"><span id="fqe-order-page-label" class="text-sm text-base-content/60">Página 1 / 1</span><div class="join"><button id="fqe-order-prev" type="button" class="btn btn-sm btn-outline join-item">Anterior</button><button id="fqe-order-next" type="button" class="btn btn-sm btn-outline join-item">Próxima</button></div></div>
+  </section>
+</div>
+
+<dialog id="fqe-order-modal" class="modal">
+  <div class="modal-box max-w-3xl">
+    <div class="flex items-start justify-between gap-3 border-b border-base-300 pb-4">
+      <div><p class="text-xs font-semibold uppercase tracking-[0.18em] text-base-content/55">Atualizar pedido</p><h3 id="fqe-order-modal-title" class="mt-1 text-xl font-black">Solicitação</h3><p id="fqe-order-modal-subtitle" class="mt-1 text-sm text-base-content/60"></p></div>
+      <form method="dialog"><button class="btn btn-ghost btn-sm btn-square" type="submit" aria-label="Fechar"><span class="material-icons">close</span></button></form>
+    </div>
+    <form id="fqe-order-form" class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+      <input id="fqe-order-row-id" type="hidden">
+      <label class="form-control"><span class="label-text mb-1 font-semibold">Número do pedido</span><input id="fqe-order-number" type="text" class="input input-bordered" maxlength="120" placeholder="Informe o pedido"></label>
+      <label class="form-control"><span class="label-text mb-1 font-semibold">Nota fiscal</span><input id="fqe-order-invoice" type="text" class="input input-bordered" maxlength="120" placeholder="Informe a NF"></label>
+      <label class="form-control"><span class="label-text mb-1 font-semibold">Data de chegada</span><input id="fqe-order-arrival" type="date" class="input input-bordered"></label>
+      <label class="form-control"><span class="label-text mb-1 font-semibold">Status do pedido</span><select id="fqe-order-edit-status" class="select select-bordered"><option value="Solicitado">Solicitado</option><option value="Pedido Emitido">Pedido Emitido</option><option value="Em Trânsito">Em Trânsito</option><option value="Recebido">Recebido</option><option value="Cancelado">Cancelado</option></select></label>
+      <label class="form-control md:col-span-2"><span class="label-text mb-1 font-semibold">Observações</span><textarea id="fqe-order-notes" class="textarea textarea-bordered min-h-28" maxlength="2000" placeholder="Registre informações relevantes do pedido"></textarea></label>
+      <div class="flex justify-end gap-2 border-t border-base-300 pt-4 md:col-span-2"><button type="button" class="btn btn-ghost" data-close-order-modal>Cancelar</button><button id="fqe-order-save" type="submit" class="btn btn-primary"><span class="material-icons text-base">save</span>Salvar alterações</button></div>
+    </form>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>Fechar</button></form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/fqe/importados/controle_pedidos.js') }}?v=20260716a"></script>
+{% endblock %}

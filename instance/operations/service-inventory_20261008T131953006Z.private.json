@@ -1,0 +1,25 @@
+﻿{
+    "nssm":  {
+                 "AppRotateFiles":  1,
+                 "AppEnvironmentExtra":  [
+                                             "HOST=0.0.0.0",
+                                             "PORT=8000",
+                                             "FLASK_ENV=production",
+                                             "QAPP_SECRET_KEY=5fBe/XebJTr6vtY84EzgTE9Yir3HpRNcXYygr/lCDs2OkxzIk2d4TZGFV53rbzT/"
+                                         ],
+                 "AppDirectory":  "C:\\QAPP",
+                 "AppParameters":  "run.py",
+                 "AppRotateOnline":  1,
+                 "AppRotateBytes":  10485760,
+                 "AppStdout":  "C:\\QAPP\\logs\\out.log",
+                 "Application":  "C:\\QAPP\\.venv\\Scripts\\python.exe",
+                 "AppStderr":  "C:\\QAPP\\logs\\err.log"
+             },
+    "captured_at":  "2026-10-08T13:19:52.9660776Z",
+    "service":  {
+                    "start_mode":  "Auto",
+                    "account":  "LocalSystem",
+                    "name":  "QAPP",
+                    "executable":  "C:\\nssm\\win64\\nssm.exe"
+                }
+}

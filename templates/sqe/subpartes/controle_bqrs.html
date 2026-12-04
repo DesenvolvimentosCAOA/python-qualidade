@@ -1,0 +1,281 @@
+{% extends 'base.html' %}
+
+{% block title %}SQE - Controle de BQRs de Subparte{% endblock %}
+
+{% block content %}
+<style>
+  #subpart-bqr-root {
+    --bqr-navy: #132238;
+    --bqr-muted: color-mix(in srgb, currentColor 58%, transparent);
+  }
+  .bqr-kpi {
+    min-height: 104px;
+    border: 1px solid color-mix(in srgb, currentColor 13%, transparent);
+    border-radius: 8px;
+    background: var(--fallback-b1, oklch(var(--b1)));
+  }
+  .bqr-kpi-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .bqr-panel {
+    border: 1px solid color-mix(in srgb, currentColor 13%, transparent);
+    border-radius: 8px;
+    background: var(--fallback-b1, oklch(var(--b1)));
+  }
+  .bqr-table thead th {
+    white-space: nowrap;
+    color: color-mix(in srgb, currentColor 64%, transparent);
+    font-size: 0.72rem;
+    letter-spacing: 0;
+    text-transform: uppercase;
+  }
+  .bqr-table tbody tr { cursor: pointer; }
+  .bqr-table tbody tr:hover { background: color-mix(in srgb, #5b21ff 5%, transparent); }
+  .bqr-problem {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    max-width: 320px;
+  }
+  .bqr-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 5px 9px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .bqr-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .bqr-status-active { color: #067647; background: #ecfdf3; }
+  .bqr-status-cancelled { color: #b42318; background: #fef3f2; }
+  .bqr-status-pending { color: #b54708; background: #fffaeb; }
+  .bqr-status-clear { color: #475467; background: #f2f4f7; }
+  [data-theme='dark'] .bqr-status-active { color: #75e0a7; background: #053321; }
+  [data-theme='dark'] .bqr-status-cancelled { color: #fda29b; background: #55160c; }
+  [data-theme='dark'] .bqr-status-pending { color: #fec84b; background: #4e1d09; }
+  [data-theme='dark'] .bqr-status-clear { color: #d0d5dd; background: #344054; }
+  .bqr-detail-tab[aria-selected='true'] {
+    color: #4c1dff;
+    border-color: #4c1dff;
+    background: color-mix(in srgb, #5b21ff 7%, transparent);
+  }
+  .bqr-evidence-thumb {
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    object-fit: cover;
+    border-radius: 6px;
+    background: color-mix(in srgb, currentColor 5%, transparent);
+  }
+  @media (max-width: 720px) {
+    .bqr-kpi { min-height: 92px; }
+    .bqr-filter-grid { grid-template-columns: 1fr !important; }
+  }
+</style>
+
+<div id="subpart-bqr-root"
+     class="mx-auto max-w-[1680px] px-3 py-5 sm:px-5 lg:px-7 space-y-4"
+     data-data-url="{{ url_for('main.sq_subpartes_controle_bqrs_data') }}"
+     data-export-url="{{ url_for('main.sq_subpartes_controle_bqrs_exportar') }}"
+     data-detail-url="{{ url_for('main.sq_subpartes_controle_bqrs_detail', record_id=0) }}">
+
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-5 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+      <div class="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-base-content/55">
+        <i class="bi bi-diagram-3"></i>
+        <span>Sub-Partes</span>
+      </div>
+      <h1 class="text-2xl font-black text-base-content sm:text-3xl">Controle de BQRs</h1>
+      <p class="mt-1 text-sm text-base-content/60">Emissões, quantidades, pendências e evidências.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button id="bqr-refresh" type="button" class="btn btn-ghost btn-sm" title="Atualizar dados">
+        <i class="bi bi-arrow-clockwise text-base"></i>
+        <span>Atualizar</span>
+      </button>
+      <button id="bqr-export" type="button" class="btn btn-primary btn-sm">
+        <i class="bi bi-file-earmark-excel"></i>
+        <span>Exportar XLSX</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="Indicadores">
+    <article class="bqr-kpi flex items-center gap-3 p-4">
+      <span class="bqr-kpi-icon bg-primary/10 text-primary"><i class="bi bi-upc-scan text-lg"></i></span>
+      <div><p class="text-xs font-bold uppercase text-base-content/50">BQRs</p><strong id="kpi-total" class="mt-1 block text-2xl font-black">-</strong></div>
+    </article>
+    <article class="bqr-kpi flex items-center gap-3 p-4">
+      <span class="bqr-kpi-icon bg-success/10 text-success"><i class="bi bi-box-seam text-lg"></i></span>
+      <div><p class="text-xs font-bold uppercase text-base-content/50">Peças</p><strong id="kpi-quantity" class="mt-1 block text-2xl font-black">-</strong></div>
+    </article>
+    <article class="bqr-kpi flex items-center gap-3 p-4">
+      <span class="bqr-kpi-icon bg-emerald-500/10 text-emerald-600"><i class="bi bi-check-circle text-lg"></i></span>
+      <div><p class="text-xs font-bold uppercase text-base-content/50">Ativos</p><strong id="kpi-active" class="mt-1 block text-2xl font-black">-</strong></div>
+    </article>
+    <article class="bqr-kpi flex items-center gap-3 p-4">
+      <span class="bqr-kpi-icon bg-warning/10 text-warning"><i class="bi bi-exclamation-diamond text-lg"></i></span>
+      <div><p class="text-xs font-bold uppercase text-base-content/50">Pendências</p><strong id="kpi-pending" class="mt-1 block text-2xl font-black">-</strong></div>
+    </article>
+    <article class="bqr-kpi col-span-2 flex items-center gap-3 p-4 lg:col-span-1">
+      <span class="bqr-kpi-icon bg-error/10 text-error"><i class="bi bi-x-circle text-lg"></i></span>
+      <div><p class="text-xs font-bold uppercase text-base-content/50">Cancelados</p><strong id="kpi-cancelled" class="mt-1 block text-2xl font-black">-</strong></div>
+    </article>
+  </section>
+
+  <section class="bqr-panel p-3 sm:p-4">
+    <div class="flex flex-col gap-3 xl:flex-row xl:items-center">
+      <label class="input input-bordered input-sm flex flex-1 items-center gap-2 xl:max-w-xl">
+        <i class="bi bi-search text-base-content/45"></i>
+        <input id="bqr-search" type="search" class="grow" placeholder="Buscar BQR, peça, subcomponente, lote ou problema">
+      </label>
+      <div class="flex flex-wrap items-center gap-2 xl:ml-auto">
+        <button id="bqr-filter-toggle" type="button" class="btn btn-outline btn-sm" aria-expanded="false" aria-controls="bqr-filter-panel">
+          <i class="bi bi-funnel"></i>
+          <span>Filtros</span>
+          <span id="bqr-filter-count" class="badge badge-primary badge-sm hidden">0</span>
+        </button>
+        <button id="bqr-clear" type="button" class="btn btn-ghost btn-sm text-error" disabled>
+          <i class="bi bi-x-lg"></i>
+          <span>Limpar</span>
+        </button>
+        <select id="bqr-per-page" class="select select-bordered select-sm" aria-label="Itens por página">
+          <option value="25">25 por página</option>
+          <option value="50">50 por página</option>
+          <option value="100">100 por página</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="bqr-filter-panel" class="hidden border-t border-base-300 pt-4 mt-4">
+      <div class="bqr-filter-grid grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+        <label class="form-control">
+          <span class="label-text mb-1 text-xs font-bold">Marca</span>
+          <select id="filter-brand" class="select select-bordered select-sm"><option value="">Todas</option></select>
+        </label>
+        <label class="form-control">
+          <span class="label-text mb-1 text-xs font-bold">Modelo</span>
+          <select id="filter-model" class="select select-bordered select-sm"><option value="">Todos</option></select>
+        </label>
+        <label class="form-control">
+          <span class="label-text mb-1 text-xs font-bold">Ano</span>
+          <select id="filter-year" class="select select-bordered select-sm"><option value="">Todos</option></select>
+        </label>
+        <label class="form-control">
+          <span class="label-text mb-1 text-xs font-bold">Status</span>
+          <select id="filter-status" class="select select-bordered select-sm">
+            <option value="">Todos</option><option value="ATIVO">Ativo</option><option value="CANCELADO">Cancelado</option>
+          </select>
+        </label>
+        <label class="form-control">
+          <span class="label-text mb-1 text-xs font-bold">Pendência</span>
+          <select id="filter-pending" class="select select-bordered select-sm">
+            <option value="">Todas</option><option value="ABERTA">Em aberto</option><option value="SEM_PENDENCIA">Sem pendência aberta</option>
+          </select>
+        </label>
+        <label class="form-control">
+          <span class="label-text mb-1 text-xs font-bold">Data inicial</span>
+          <input id="filter-date-from" type="date" class="input input-bordered input-sm">
+        </label>
+        <label class="form-control">
+          <span class="label-text mb-1 text-xs font-bold">Data final</span>
+          <input id="filter-date-to" type="date" class="input input-bordered input-sm">
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <section class="bqr-panel overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 px-4 py-3">
+      <div>
+        <h2 class="font-extrabold">BQRs de Subparte</h2>
+        <p id="bqr-range" class="mt-0.5 text-xs text-base-content/55">Carregando registros...</p>
+      </div>
+      <span id="bqr-loading" class="loading loading-spinner loading-sm text-primary"></span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="table table-sm bqr-table w-full">
+        <thead class="bg-base-200/75">
+          <tr>
+            <th>BQR / Emissão</th>
+            <th>Status</th>
+            <th>Marca / Modelo</th>
+            <th>Peça principal</th>
+            <th>Subcomponente</th>
+            <th class="text-center">Qtd.</th>
+            <th>Lote</th>
+            <th>Problema</th>
+            <th>Pendência</th>
+            <th class="sticky right-0 bg-base-200 text-center">Ação</th>
+          </tr>
+        </thead>
+        <tbody id="bqr-table-body">
+          <tr><td colspan="10" class="py-12 text-center"><span class="loading loading-spinner loading-md text-primary"></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="flex flex-col gap-3 border-t border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <span id="bqr-page-summary" class="text-xs text-base-content/55"></span>
+      <div class="join" aria-label="Paginação">
+        <button id="page-first" type="button" class="btn btn-sm join-item" title="Primeira página"><i class="bi bi-chevron-double-left"></i></button>
+        <button id="page-prev" type="button" class="btn btn-sm join-item" title="Página anterior"><i class="bi bi-chevron-left"></i></button>
+        <span id="page-label" class="btn btn-sm join-item pointer-events-none min-w-24">1 / 1</span>
+        <button id="page-next" type="button" class="btn btn-sm join-item" title="Próxima página"><i class="bi bi-chevron-right"></i></button>
+        <button id="page-last" type="button" class="btn btn-sm join-item" title="Última página"><i class="bi bi-chevron-double-right"></i></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<dialog id="bqr-detail-modal" class="modal">
+  <div class="modal-box max-w-5xl p-0 overflow-hidden rounded-lg">
+    <header class="flex items-start justify-between gap-4 border-b border-base-300 px-5 py-4 sm:px-6">
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase text-base-content/50">BQR de Subparte</p>
+        <div class="mt-1 flex flex-wrap items-center gap-2">
+          <h3 id="detail-title" class="truncate text-xl font-black">-</h3>
+          <span id="detail-status"></span>
+        </div>
+        <p id="detail-subtitle" class="mt-1 truncate text-sm text-base-content/60"></p>
+      </div>
+      <form method="dialog"><button class="btn btn-ghost btn-sm btn-square" title="Fechar"><i class="bi bi-x-lg text-lg"></i></button></form>
+    </header>
+
+    <nav class="flex gap-2 overflow-x-auto border-b border-base-300 px-5 pt-3 sm:px-6" aria-label="Detalhes do BQR">
+      <button type="button" class="bqr-detail-tab btn btn-ghost btn-sm rounded-b-none border-b-2 border-transparent" data-detail-tab="dados" aria-selected="true"><i class="bi bi-card-text"></i>Dados</button>
+      <button type="button" class="bqr-detail-tab btn btn-ghost btn-sm rounded-b-none border-b-2 border-transparent" data-detail-tab="evidencias" aria-selected="false"><i class="bi bi-images"></i>Evidências <span id="detail-evidence-count" class="badge badge-sm">0</span></button>
+      <button type="button" class="bqr-detail-tab btn btn-ghost btn-sm rounded-b-none border-b-2 border-transparent" data-detail-tab="pendencia" aria-selected="false"><i class="bi bi-exclamation-diamond"></i>Pendência</button>
+    </nav>
+
+    <div id="detail-loading" class="grid min-h-72 place-items-center"><span class="loading loading-spinner loading-lg text-primary"></span></div>
+    <div id="detail-content" class="hidden max-h-[66vh] overflow-y-auto p-5 sm:p-6">
+      <section data-detail-panel="dados" class="space-y-5">
+        <div id="detail-fields" class="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+        <div class="border-t border-base-300 pt-4">
+          <p class="text-xs font-bold uppercase text-base-content/50">Descrição do problema</p>
+          <p id="detail-problem" class="mt-2 whitespace-pre-wrap text-sm leading-6"></p>
+        </div>
+      </section>
+      <section data-detail-panel="evidencias" class="hidden"><div id="detail-evidence"></div></section>
+      <section data-detail-panel="pendencia" class="hidden"><div id="detail-pending"></div></section>
+    </div>
+
+    <footer class="flex flex-wrap justify-end gap-2 border-t border-base-300 px-5 py-4 sm:px-6">
+      <a id="detail-open-claims" class="btn btn-outline btn-sm" href="{{ url_for('main.sq_reclamacoes_enviadas') }}"><i class="bi bi-box-arrow-up-right"></i>Abrir em enviados</a>
+      <form method="dialog"><button class="btn btn-primary btn-sm">Fechar</button></form>
+    </footer>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>Fechar</button></form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/sqe/subpartes/controle_bqrs.js') }}?v=20260723b"></script>
+{% endblock %}

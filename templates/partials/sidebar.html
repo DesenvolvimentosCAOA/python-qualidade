@@ -1,0 +1,54 @@
+{% import 'partials/_nav_builder.html' as nb with context %}
+{% set sidebar_sections = NAV_CONFIG.get(system_name, []) %}
+{% set sidebar_system = system_meta(system_name) %}
+{% set sidebar_title = SYSTEM_TITLES.get(system_name, sidebar_system.label) %}
+{% set sidebar_pages = namespace(total=0) %}
+{% for section in sidebar_sections %}{% set sidebar_pages.total = sidebar_pages.total + (section['items'] | length) %}{% endfor %}
+
+<div class="fixed inset-0 z-40 hidden bg-black/40 lg:hidden js-sidenav-overlay"></div>
+
+<aside id="tw-sidenav" data-system="{{ system_name }}" data-user="{{ session.username or '' }}" class="qapp-sidebar fixed left-0 z-50 -translate-x-full border-r border-base-300 bg-base-200 text-base-content transition-transform lg:translate-x-0"
+  style="top: var(--nav-height); height: calc(100vh - var(--nav-height)); width: var(--sidenav-width);">
+  <div class="sidebar-header">
+    <a href="{{ url_for('main.system_home', name=system_name) if system_name in SYSTEM_TITLES else url_for('main.select_system') }}" class="sidebar-system" aria-label="Início de {{ sidebar_title }}" title="{{ sidebar_title }}">
+      <span class="sidebar-system-icon" aria-hidden="true"><i class="bi {{ sidebar_system.icon }}"></i></span>
+      <span class="sidebar-system-copy">
+        <strong>{{ sidebar_title }}</strong>
+        <small>{{ sidebar_system.abbr }} · {{ sidebar_pages.total }} {{ 'página' if sidebar_pages.total == 1 else 'páginas' }}</small>
+      </span>
+    </a>
+    <div class="sidebar-header-actions">
+      <a href="{{ url_for('main.select_system') }}" class="sidebar-icon-button" title="Trocar sistema" aria-label="Trocar sistema">
+        <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+      </a>
+      <button type="button" class="sidebar-icon-button js-sb-toggle-all" title="Expandir tudo" aria-label="Expandir tudo" aria-pressed="false">
+        <i class="bi bi-arrows-expand" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="sidebar-icon-button js-close-sidenav" title="Fechar menu" aria-label="Fechar menu">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="sidebar-search-region">
+    <label class="sidebar-search" for="sidebar-search">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input id="sidebar-search" type="search" placeholder="Buscar no menu" autocomplete="off" spellcheck="false" aria-label="Buscar página ou menu" aria-keyshortcuts="/">
+      <kbd class="sidebar-search-kbd" aria-hidden="true">/</kbd>
+    </label>
+    <p id="sidebar-search-empty" class="sidebar-search-empty hidden">Nenhum menu encontrado.</p>
+  </div>
+
+  <nav class="sidebar-navigation" aria-label="Navegação do sistema">
+    <div class="sidebar-favorites" data-sidebar-favorites hidden>
+      <button type="button" class="sidebar-section-summary sidebar-favorites-head" aria-expanded="true" aria-controls="sidebar-favorites-list" data-rail-trigger>
+        <i class="bi bi-star-fill sidebar-section-icon" aria-hidden="true"></i>
+        <span class="sidebar-section-title">Favoritos</span>
+        <span class="sidebar-section-count" data-favorites-count>0</span>
+        <i class="bi bi-chevron-down sidebar-section-chevron" aria-hidden="true"></i>
+      </button>
+      <ul class="sidebar-submenu sidebar-favorites-list" id="sidebar-favorites-list" role="list"></ul>
+    </div>
+    {{ nb.render_sidebar(system_name) }}
+  </nav>
+</aside>

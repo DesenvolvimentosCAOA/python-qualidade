@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}Nacionais{% endblock %}
+
+{% block content %}
+<div class="mt-1 space-y-4">
+  <header>
+    <p class="text-xs font-bold uppercase tracking-widest text-base-content/60">Qualidade</p>
+    <h1 class="page-title m-0">Nacionais</h1>
+    <p class="text-sm text-base-content/70 mt-1">O módulo está sendo reformulado. Disponíveis: a base de peças nacionais, a consulta dos BQRs nacionais (NBR) e as bases do fechamento IDF.</p>
+  </header>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+    <a class="card bg-base-100 border border-base-300 hover:border-primary transition-colors" href="{{ url_for('main.nacionais_job_allotment') }}">
+      <div class="card-body p-4 gap-2">
+        <div class="flex items-center gap-3">
+          <span class="grid place-items-center w-10 h-10 rounded-lg bg-primary/10 text-primary text-lg" aria-hidden="true"><i class="bi bi-table"></i></span>
+          <div class="min-w-0">
+            <h2 class="font-bold">Job Allotment Nacional</h2>
+            <p class="text-xs text-base-content/60">Banco de Dados</p>
+          </div>
+          <i class="bi bi-arrow-right ml-auto text-base-content/50" aria-hidden="true"></i>
+        </div>
+        <p class="text-sm text-base-content/70">Cadastro das peças nacionais usado para identificar PNs nacionais nas reclamações.</p>
+      </div>
+    </a>
+    <a class="card bg-base-100 border border-base-300 hover:border-primary transition-colors" href="{{ url_for('main.nacionais_controle_registros_bqr') }}">
+      <div class="card-body p-4 gap-2">
+        <div class="flex items-center gap-3">
+          <span class="grid place-items-center w-10 h-10 rounded-lg bg-primary/10 text-primary text-lg" aria-hidden="true"><i class="bi bi-flag"></i></span>
+          <div class="min-w-0">
+            <h2 class="font-bold">Registros de BQR</h2>
+            <p class="text-xs text-base-content/60">Controle</p>
+          </div>
+          <i class="bi bi-arrow-right ml-auto text-base-content/50" aria-hidden="true"></i>
+        </div>
+        <p class="text-sm text-base-content/70">Todos os BQRs nacionais (NBR) lançados, com filtros e exportação em XLSX.</p>
+      </div>
+    </a>
+    <a class="card bg-base-100 border border-base-300 hover:border-primary transition-colors" href="{{ url_for('main.nacionais_idf_bases') }}">
+      <div class="card-body p-4 gap-2">
+        <div class="flex items-center gap-3">
+          <span class="grid place-items-center w-10 h-10 rounded-lg bg-primary/10 text-primary text-lg" aria-hidden="true"><i class="bi bi-database-up"></i></span>
+          <div class="min-w-0">
+            <h2 class="font-bold">Bases IDF</h2>
+            <p class="text-xs text-base-content/60">Fechamento IDF</p>
+          </div>
+          <i class="bi bi-arrow-right ml-auto text-base-content/50" aria-hidden="true"></i>
+        </div>
+        <p class="text-sm text-base-content/70">Importação e conferência das bases do IDF nacional: RNC/AQ, frequência, veículos produzidos, BOM e carteira.</p>
+      </div>
+    </a>
+    <a class="card bg-base-100 border border-base-300 hover:border-primary transition-colors" href="{{ url_for('main.nacionais_idf_pre_fechamento') }}">
+      <div class="card-body p-4 gap-2">
+        <div class="flex items-center gap-3">
+          <span class="grid place-items-center w-10 h-10 rounded-lg bg-primary/10 text-primary text-lg" aria-hidden="true"><i class="bi bi-calculator"></i></span>
+          <div class="min-w-0">
+            <h2 class="font-bold">Pré-fechamento IDF</h2>
+            <p class="text-xs text-base-content/60">Fechamento IDF</p>
+          </div>
+          <i class="bi bi-arrow-right ml-auto text-base-content/50" aria-hidden="true"></i>
+        </div>
+        <p class="text-sm text-base-content/70">Cálculo do mês por fornecedor (RNC, peças produzidas, peças com NC, ISG), com memória de cálculo e exportação.</p>
+      </div>
+    </a>
+  </div>
+</div>
+{% endblock %}

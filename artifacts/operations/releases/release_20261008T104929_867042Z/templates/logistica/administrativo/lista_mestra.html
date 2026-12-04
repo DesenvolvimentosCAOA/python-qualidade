@@ -1,0 +1,418 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div
+  id="log-lista-mestra-root"
+  class="{% if system_name == 'sqe' %}lm-sqe-page mx-auto w-full min-w-0 max-w-[1680px] px-3 py-5 sm:px-5 lg:px-7 space-y-4{% else %}px-4 w-full{% endif %}"
+  data-page-title="{{ page_title }}"
+  data-system-name="{{ system_name or '' }}"
+  data-kind="{{ kind }}"
+  data-read-only="{{ 'true' if read_only else 'false' }}"
+  data-is-admin="{{ 'true' if is_admin else 'false' }}"
+  data-data-url="{{ data_url }}"
+  data-save-url="{{ save_url }}"
+  data-delete-url-template="{{ delete_url_template }}"
+  data-export-url="{{ export_url }}"
+  data-import-url="{{ import_url }}"
+  data-bi-url="{{ url_for('main.api_bi_sqe_lista_mestra', kind=kind) }}"
+  data-bi-token="{{ bi_copy_token or '' }}"
+  data-detail-url="{{ detail_url }}"
+  data-dms-preview-url="{{ dms_preview_url }}"
+  data-use-improvement-filters="{{ 'true' if use_improvement_filters else 'false' }}"
+  data-default-filter-year="{{ default_filter_year or '' }}"
+>
+  <script id="log-lista-mestra-fields" type="application/json">{{ fields | tojson }}</script>
+  <script id="log-lista-mestra-table-fields" type="application/json">{{ table_fields | default([]) | tojson }}</script>
+  <script id="log-lista-mestra-brands" type="application/json">{{ brands | tojson }}</script>
+
+  <header class="lm-page-header navbar min-h-0 gap-4 rounded-box border border-base-300 bg-base-100 px-4 py-3 shadow-sm lg:px-5">
+    <div class="flex min-w-0 flex-1 items-center gap-3">
+      <div class="lm-page-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-box bg-primary/10 text-primary">
+        <i class="bi {{ 'bi-arrow-repeat' if kind == 'reposicao' else 'bi-lightbulb' }} text-xl" aria-hidden="true"></i>
+      </div>
+      <div class="min-w-0">
+        <p class="lm-page-eyebrow text-xs font-bold uppercase tracking-wider text-base-content/55">{{ section_label or 'Logística · Administrativo' }}</p>
+        <h1 class="lm-page-title truncate text-2xl font-black leading-tight">{{ page_title }}</h1>
+        <p class="lm-page-description mt-0.5 text-sm text-base-content/60">{{ brand_description or 'Gestão por marca para Chery e Changan.' }}</p>
+      </div>
+    </div>
+    <div class="lm-header-actions flex w-full flex-wrap items-center justify-end gap-2 lg:w-auto">
+          {% if switch_view_url %}
+          <a href="{{ switch_view_url }}" class="btn btn-outline btn-sm gap-2">
+            <i class="bi bi-archive" aria-hidden="true"></i>
+            {{ switch_view_label or 'Arquivo' }}
+          </a>
+          {% endif %}
+          {% if is_admin %}
+          <button id="lm-btn-copy-bi" type="button" class="btn btn-outline btn-sm gap-2">
+            <i class="bi bi-link-45deg" aria-hidden="true"></i>
+            Copiar link BI
+          </button>
+          {% endif %}
+          <button id="lm-btn-export" type="button" class="btn btn-outline btn-sm gap-2">
+            <i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i>
+            Exportar XLSX
+          </button>
+          {% if is_admin %}
+          <div class="dropdown dropdown-end">
+            <button id="lm-btn-options" tabindex="0" type="button" class="btn btn-outline btn-sm gap-2">
+              <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+              Opções
+            </button>
+            <ul tabindex="0" class="dropdown-content menu z-30 mt-2 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-xl">
+              <li><button id="lm-btn-import" type="button">
+                <i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i>
+                Importar planilha
+              </button></li>
+            </ul>
+          </div>
+          {% endif %}
+          <button id="lm-btn-refresh" type="button" class="btn btn-primary btn-sm gap-2">
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            Atualizar
+          </button>
+    </div>
+  </header>
+
+  <section class="lm-filter-shell rounded-box border border-base-300 bg-base-100 p-3 shadow-sm sm:p-4">
+    <div class="lm-brand-row flex flex-col gap-2 border-b border-base-300 pb-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-base-content/50">Marca ativa</p>
+        <div class="tabs tabs-boxed mt-2 w-fit" id="lm-brand-tabs" role="tablist" aria-label="Selecionar marca"></div>
+      </div>
+      {% if read_only %}<span class="badge badge-neutral badge-outline">Somente leitura</span>{% endif %}
+    </div>
+
+    <div class="lm-filter-toolbar mt-3 flex flex-col gap-3 xl:flex-row xl:items-end">
+      <div class="form-control min-w-0 flex-1">
+        <label class="label py-0 pb-1" for="lm-search-input"><span class="label-text text-xs font-semibold">Buscar na lista</span></label>
+        <div class="relative">
+          <i class="bi bi-search pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-base-content/45" aria-hidden="true"></i>
+          <input id="lm-search-input" type="search" class="input input-bordered input-sm w-full pl-9 pr-10" placeholder="BQR, Part Number, peça ou conteúdo da lista" autocomplete="off" />
+          <button id="lm-search-clear" type="button" class="btn btn-ghost btn-xs btn-circle absolute right-1.5 top-1/2 hidden -translate-y-1/2" aria-label="Limpar busca"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+      </div>
+
+      {% if use_improvement_filters %}
+      <div class="lm-improvement-filters grid w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:w-auto">
+        <div class="form-control w-full sm:w-40">
+          <label class="label py-0 pb-1" for="lm-year-filter"><span class="label-text text-xs font-semibold">Ano</span></label>
+          <select id="lm-year-filter" class="select select-sm w-full">
+            <option value="{{ default_filter_year }}">{{ default_filter_year }}</option>
+          </select>
+        </div>
+        <div class="form-control w-full sm:w-56">
+          <label class="label py-0 pb-1" for="lm-status-filter"><span class="label-text text-xs font-semibold">Status da melhoria</span></label>
+          <select id="lm-status-filter" class="select select-sm w-full">
+            <option value="">Todos</option>
+          </select>
+        </div>
+      </div>
+      {% else %}
+      <div class="dropdown dropdown-end self-start xl:self-end">
+        <button id="lm-filter-toggle" tabindex="0" type="button" class="btn btn-outline btn-sm gap-2">
+          <i class="bi bi-funnel" aria-hidden="true"></i>
+          Filtros
+          <span id="lm-filter-badge" class="badge badge-primary badge-sm hidden">1</span>
+        </button>
+        <div id="lm-filter-panel" tabindex="0" class="dropdown-content z-30 mt-2 hidden w-[22rem] max-w-[90vw] rounded-box border border-base-300 bg-base-100 p-4 shadow-xl">
+          <div class="form-control">
+            <label class="label py-0 pb-1" for="lm-filter-field"><span class="label-text text-xs font-semibold">Campo</span></label>
+            <select id="lm-filter-field" class="select select-sm w-full">
+              <option value="">Selecione um campo</option>
+            </select>
+          </div>
+          <div class="form-control mt-2">
+            <label class="label py-0 pb-1" for="lm-filter-value"><span class="label-text text-xs font-semibold">Valor</span></label>
+            <select id="lm-filter-value" class="select select-sm w-full" disabled>
+              <option value="">Selecione uma opção</option>
+            </select>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-2">
+            <button id="lm-filter-clear" type="button" class="btn btn-ghost btn-sm">Limpar</button>
+            <button id="lm-filter-close" type="button" class="btn btn-primary btn-sm">Aplicar</button>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+      <div class="form-control lm-page-size-control w-full sm:w-32">
+        <label class="label py-0 pb-1" for="lm-page-size"><span class="label-text text-xs font-semibold">Itens por página</span></label>
+        <select id="lm-page-size" class="select select-sm w-full" aria-label="Itens por página">
+          <option value="25">25</option>
+          <option value="50" selected>50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="lm-table-frame overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-sm" aria-label="Tabela da lista mestra">
+    <div class="lm-table-meta flex flex-col gap-2 border-b border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h2 class="lm-table-title text-sm font-extrabold">Lista Mestra de {{ 'Reposição' if kind == 'reposicao' else 'Melhoria' }}</h2>
+        <div class="mt-0.5 text-xs text-base-content/65" id="lm-results-count"></div>
+      </div>
+      <span class="badge badge-ghost gap-2"><span class="inline-block h-2 w-2 rounded-full bg-primary"></span>{{ 'Atual' if not read_only else 'Arquivo' }}</span>
+    </div>
+
+    <div class="lm-table-scroll overflow-auto">
+      <table class="lm-master-table table table-sm table-zebra w-full {% if system_name == 'nacionais' %}table-fixed min-w-[1680px] text-[13px]{% endif %}">
+        <thead>
+          <tr id="lm-table-head"></tr>
+        </thead>
+        <tbody id="lm-table-body"></tbody>
+      </table>
+    </div>
+
+    <nav id="lm-pagination" class="lm-table-pagination hidden items-center justify-between gap-3 border-t border-base-300 bg-base-200/35 px-4 py-3" aria-label="Paginação da lista mestra">
+      <p id="lm-page-info" class="text-xs text-base-content/65"></p>
+      <div class="join">
+        <button id="lm-page-prev" type="button" class="btn btn-sm join-item" aria-label="Página anterior" title="Página anterior">
+          <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
+        <span id="lm-page-current" class="btn btn-sm join-item pointer-events-none min-w-24 font-semibold" aria-live="polite"></span>
+        <button id="lm-page-next" type="button" class="btn btn-sm join-item" aria-label="Próxima página" title="Próxima página">
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </nav>
+
+    <div id="lm-loading" class="lm-table-loading hidden px-6 py-10 text-center">
+      <span class="loading loading-spinner loading-md text-primary"></span>
+      <p class="mt-3 text-sm text-base-content/70">Carregando dados...</p>
+    </div>
+  </section>
+</div>
+
+{% if not read_only %}
+<dialog id="lm-modal" class="modal">
+  <div class="modal-box max-w-5xl rounded-box">
+    <div class="mb-5 flex items-start justify-between gap-4 border-b border-base-300 pb-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-primary">Lista Mestra</p>
+        <h3 id="lm-modal-title" class="mt-1 text-xl font-black">Registro</h3>
+        <p id="lm-modal-subtitle" class="text-sm text-base-content/65 mt-1"></p>
+      </div>
+      <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost" aria-label="Fechar">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button></form>
+    </div>
+    <div id="lm-form-validation" class="alert alert-error hidden mb-4">
+      <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+      <span id="lm-form-validation-text"></span>
+    </div>
+    <div id="lm-form-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+    <div class="modal-action">
+      <button id="lm-btn-save" type="button" class="btn btn-primary gap-2">
+        <i class="bi bi-check2" aria-hidden="true"></i>
+        Salvar
+      </button>
+      <form method="dialog"><button class="btn btn-ghost">Cancelar</button></form>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+{% endif %}
+
+<dialog id="lm-detail-modal" class="modal">
+  <div class="modal-box max-w-5xl rounded-box">
+    <div class="mb-4 flex items-start justify-between gap-4 border-b border-base-300 pb-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-primary">Visualização</p>
+        <h3 id="lm-detail-title" class="mt-1 text-xl font-black">Detalhes do BQR</h3>
+        <p id="lm-detail-subtitle" class="text-sm text-base-content/65 mt-1"></p>
+      </div>
+      <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost" aria-label="Fechar">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button></form>
+    </div>
+    <div id="lm-detail-tabs" class="tabs tabs-bordered mb-4 hidden" role="tablist">
+      <button type="button" role="tab" class="tab tab-active gap-2" data-lm-detail-tab="dados"><i class="bi bi-file-text" aria-hidden="true"></i>Dados do BQR</button>
+      <button type="button" role="tab" class="tab gap-2" data-lm-detail-tab="evidencias"><i class="bi bi-images" aria-hidden="true"></i>Evidências</button>
+      {% if kind == 'melhoria' %}
+      <button type="button" role="tab" class="tab gap-2" data-lm-detail-tab="respostas"><i class="bi bi-chat-left-text" aria-hidden="true"></i>Respostas</button>
+      {% endif %}
+    </div>
+    <div id="lm-detail-content" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm"></div>
+    <div id="lm-detail-evidence-content" class="hidden text-sm"></div>
+    <div id="lm-detail-response-content" class="hidden text-sm"></div>
+    <div class="modal-action">
+      <form method="dialog"><button class="btn">Fechar</button></form>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+<input id="lm-import-file" type="file" accept=".xlsx,.xlsm" class="hidden" />
+{% endblock %}
+
+{% block scripts %}
+{% if system_name == 'sqe' %}
+<style>
+  .lm-sqe-page .lm-page-header{margin:0;overflow:visible;border:0;border-bottom:1px solid hsl(var(--b3));border-radius:0;background:transparent;box-shadow:none}
+  .lm-sqe-page .lm-page-header-inner{padding:0 0 1.25rem}
+  .lm-sqe-page .lm-page-eyebrow{margin-bottom:.45rem;font-size:.7rem;font-weight:800;letter-spacing:0;color:hsl(var(--bc)/.55)}
+  .lm-sqe-page .lm-page-title{font-size:1.875rem;line-height:1.2}
+  .lm-sqe-page .lm-page-description{margin-top:.25rem;font-size:.875rem;color:hsl(var(--bc)/.62)}
+  .lm-sqe-page .lm-page-header .btn{border-radius:6px}
+  .lm-sqe-page .lm-filter-shell{margin:0;border:1px solid hsl(var(--b3));border-radius:8px;box-shadow:none}
+  .lm-sqe-page .lm-brand-row{padding-bottom:.75rem;border-bottom:1px solid hsl(var(--b3))}
+  .lm-sqe-page .lm-control-label{font-size:.68rem;font-weight:800;text-transform:uppercase;color:hsl(var(--bc)/.5)}
+  .lm-sqe-page #lm-brand-tabs{padding:0;background:transparent}
+  .lm-sqe-page #lm-brand-tabs .btn{min-height:2rem;height:2rem;border-radius:6px;padding-inline:1rem}
+  .lm-sqe-page .lm-filter-toolbar{flex-wrap:wrap;padding-top:.1rem}
+  .lm-sqe-page .lm-filter-toolbar>div:first-child{min-width:18rem;flex:1 1 28rem}
+  .lm-sqe-page .lm-improvement-filters{flex:0 0 auto}
+  .lm-sqe-page .lm-filter-toolbar .input,.lm-sqe-page .lm-filter-toolbar .select{border-radius:6px}
+  .lm-sqe-page .lm-filter-toolbar .label-text{letter-spacing:0;text-transform:none}
+  .lm-sqe-page .lm-page-size-control{margin-left:auto;flex:0 0 auto;white-space:nowrap}
+  .lm-sqe-page #lm-filter-toggle{flex:none;white-space:nowrap}
+  .lm-sqe-page #lm-filter-panel{border-radius:8px}
+  .lm-sqe-page .lm-table-frame{position:relative;overflow:hidden;border:1px solid hsl(var(--b3));border-radius:8px;background:hsl(var(--b1));box-shadow:0 8px 24px rgba(15,23,42,.04)}
+  .lm-sqe-page .lm-table-meta{min-height:58px;margin:0;padding:.75rem 1rem;border-bottom:1px solid hsl(var(--b3));background:hsl(var(--b1))}
+  .lm-sqe-page .lm-table-title{font-size:.95rem;color:hsl(var(--bc)/.9)}
+  .lm-sqe-page #lm-results-count{font-size:.7rem;font-weight:650;color:hsl(var(--bc)/.62)}
+  .lm-sqe-page .lm-table-scroll{max-height:68vh;min-height:360px;overflow:auto;border:0;border-radius:0;box-shadow:none;scrollbar-color:hsl(var(--bc)/.28) transparent;scrollbar-width:thin}
+  .lm-sqe-page .lm-master-table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:.75rem}
+  .lm-sqe-page .lm-master-table thead{position:static}
+  .lm-sqe-page .lm-master-table thead th{position:sticky;top:0;z-index:12;height:44px;padding:.5rem .7rem;white-space:nowrap;border-bottom:1px solid hsl(var(--bc)/.16);background:hsl(var(--b2));color:hsl(var(--bc)/.62);font-size:.67rem;font-weight:800;letter-spacing:0;text-transform:uppercase}
+  .lm-sqe-page .lm-master-table tbody td{height:48px;max-width:310px;padding:.55rem .7rem;border-bottom:1px solid hsl(var(--b3)/.75);vertical-align:middle;color:hsl(var(--bc)/.82)}
+  .lm-sqe-page .lm-master-table tbody tr:nth-child(even) td{background:hsl(var(--b2)/.22)}
+  .lm-sqe-page .lm-master-table tbody tr:hover td{background:hsl(var(--p)/.055)}
+  .lm-sqe-page .lm-master-table th.lm-actions-head{left:0;z-index:16;width:82px;min-width:82px;border-right:1px solid hsl(var(--b3));text-align:center}
+  .lm-sqe-page .lm-master-table td.lm-actions-cell{position:sticky;left:0;z-index:6;width:82px;min-width:82px;border-right:1px solid hsl(var(--b3));background:hsl(var(--b1))!important;box-shadow:3px 0 7px rgba(15,23,42,.025)}
+  .lm-sqe-page .lm-master-table tbody tr:nth-child(even) td.lm-actions-cell{background:hsl(var(--b2))!important}
+  .lm-sqe-page .lm-master-table tbody tr:hover td.lm-actions-cell{background:color-mix(in srgb,hsl(var(--b1)) 94%,hsl(var(--p)) 6%)!important}
+  .lm-sqe-page .lm-row-actions{display:flex;align-items:center;justify-content:center;gap:.1rem}
+  .lm-sqe-page .lm-row-actions .btn{min-height:1.8rem;height:1.8rem;width:1.8rem;border-radius:6px;color:hsl(var(--bc)/.68)}
+  .lm-sqe-page .lm-row-actions .btn:hover{background:hsl(var(--p)/.1);color:hsl(var(--p))}
+  .lm-sqe-page .lm-cell-long{display:-webkit-box;overflow:hidden;max-width:19rem;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.25rem;white-space:normal;overflow-wrap:anywhere}
+  .lm-sqe-page .lm-cell-text{display:block;overflow:hidden;max-width:16rem;text-overflow:ellipsis;white-space:nowrap}
+  .lm-sqe-page .lm-bqr-code,.lm-sqe-page .lm-part-code{display:inline-flex;align-items:center;min-height:1.7rem;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800}
+  .lm-sqe-page .lm-bqr-code{padding:.15rem .42rem;border:1px solid hsl(var(--p)/.18);border-radius:5px;background:hsl(var(--p)/.07);color:hsl(var(--p))}
+  .lm-sqe-page .lm-part-code{color:hsl(var(--bc)/.9)}
+  .lm-sqe-page .lm-qty{display:inline-flex;min-width:2.25rem;justify-content:center;padding:.2rem .45rem;border-radius:5px;background:hsl(var(--b2));font-weight:850;font-variant-numeric:tabular-nums}
+  .lm-sqe-page .lm-date{white-space:nowrap;color:hsl(var(--bc)/.72);font-variant-numeric:tabular-nums}
+  .lm-sqe-page .lm-status{display:inline-flex;align-items:center;min-height:1.55rem;padding:.16rem .48rem;border:1px solid transparent;border-radius:999px;white-space:nowrap;font-size:.65rem;font-weight:800;text-transform:uppercase}
+  .lm-sqe-page .lm-status--success{border-color:#bbf7d0;background:#dcfce7;color:#166534}.lm-sqe-page .lm-status--danger{border-color:#fecaca;background:#fee2e2;color:#991b1b}.lm-sqe-page .lm-status--warning{border-color:#fde68a;background:#fef3c7;color:#92400e}.lm-sqe-page .lm-status--info{border-color:#bfdbfe;background:#dbeafe;color:#1e40af}.lm-sqe-page .lm-status--neutral{border-color:#d1d5db;background:#f3f4f6;color:#4b5563}.lm-sqe-page .lm-status--primary{border-color:#ddd6fe;background:#ede9fe;color:#5b21b6}
+  .lm-sqe-page .lm-master-table [data-field="row_id"]{min-width:74px}.lm-sqe-page .lm-master-table [data-field="bqr"]{min-width:132px}.lm-sqe-page .lm-master-table [data-field="marca"]{min-width:92px}.lm-sqe-page .lm-master-table [data-field="tipo"]{min-width:105px}.lm-sqe-page .lm-master-table [data-field="part_number"]{min-width:145px}.lm-sqe-page .lm-master-table [data-field="part_name"]{min-width:230px}.lm-sqe-page .lm-master-table [data-field="qtde"]{min-width:78px;text-align:center}.lm-sqe-page .lm-master-table [data-field="data"],.lm-sqe-page .lm-master-table [data-field="data_email"],.lm-sqe-page .lm-master-table [data-field="resposta_email"]{min-width:112px}.lm-sqe-page .lm-master-table [data-field="status_melhoria"],.lm-sqe-page .lm-master-table [data-field="status_dms"]{min-width:145px}.lm-sqe-page .lm-master-table [data-field="descricao_problema"],.lm-sqe-page .lm-master-table [data-field="causa_raiz"],.lm-sqe-page .lm-master-table [data-field="acoes_contencao"],.lm-sqe-page .lm-master-table [data-field="acoes_definitivas"]{min-width:250px}
+  .lm-sqe-page .lm-table-pagination{min-height:54px;margin:0;padding:.65rem .9rem;border-top:1px solid hsl(var(--b3));background:hsl(var(--b2)/.32)}
+  .lm-sqe-page .lm-table-pagination .join{gap:.35rem}.lm-sqe-page .lm-table-pagination .join .btn{border:1px solid hsl(var(--b3));border-radius:6px;background:hsl(var(--b1));box-shadow:none}.lm-sqe-page .lm-table-pagination .join span{min-width:110px;color:hsl(var(--bc)/.72);font-variant-numeric:tabular-nums}
+  .lm-sqe-page .lm-table-loading{margin:0;border:0;border-radius:0}.lm-sqe-page .lm-table-loading:not(.hidden){position:absolute;inset:53px 0 0;z-index:30;display:grid;min-height:360px;place-content:center;background:hsl(var(--b1)/.94);backdrop-filter:blur(2px)}
+  .lm-sqe-page{min-width:0;max-width:100%}
+  .lm-sqe-page .lm-page-header{border-bottom-width:1px;border-bottom-style:solid;border-bottom-color:oklch(var(--b3))}
+  .lm-sqe-page .lm-filter-shell,.lm-sqe-page .lm-table-frame{min-width:0;max-width:100%;border-width:1px;border-style:solid;border-color:oklch(var(--b3))}
+  .lm-sqe-page .lm-table-scroll{width:100%;max-width:100%}
+  .lm-sqe-page .lm-brand-row,.lm-sqe-page .lm-table-meta,.lm-sqe-page .lm-table-pagination{border-color:oklch(var(--b3))}
+  .lm-sqe-page .lm-table-meta{background-color:oklch(var(--b1))}
+  .lm-sqe-page .lm-master-table thead th{border-color:oklch(var(--bc)/.16);background-color:oklch(var(--b2));color:oklch(var(--bc)/.62)}
+  .lm-sqe-page .lm-master-table tbody td{border-color:oklch(var(--b3)/.75);color:oklch(var(--bc)/.82)}
+  .lm-sqe-page .lm-master-table tbody tr:nth-child(even) td{background-color:oklch(var(--b2)/.22)}
+  .lm-sqe-page .lm-master-table td.lm-actions-cell{border-color:oklch(var(--b3));background-color:oklch(var(--b1))!important}
+  .lm-sqe-page .lm-master-table tbody tr:nth-child(even) td.lm-actions-cell{background-color:oklch(var(--b2))!important}
+  .lm-sqe-page .lm-table-pagination{background-color:oklch(var(--b2)/.32)}
+  @media(max-width:1399px){.lm-sqe-page .lm-page-size-control>span{display:none}}
+  @media(max-width:1023px){.lm-sqe-page .lm-page-size-control{margin-left:0}.lm-sqe-page .lm-page-header .btn{flex:1 1 auto}}
+  @media(max-width:640px){.lm-sqe-page .lm-page-header-inner{padding-bottom:1rem}.lm-sqe-page .lm-page-title{font-size:1.5rem}.lm-sqe-page .lm-filter-shell{padding:.75rem}.lm-sqe-page .lm-brand-row{align-items:flex-start}.lm-sqe-page #lm-brand-tabs{width:100%}.lm-sqe-page #lm-brand-tabs .btn{flex:1}.lm-sqe-page .lm-filter-toolbar>div:first-child{min-width:0}.lm-sqe-page .lm-page-size-control{justify-content:space-between;width:100%}.lm-sqe-page .lm-table-frame{margin-inline:-.25rem}.lm-sqe-page .lm-table-meta{align-items:flex-start;padding:.65rem .75rem}.lm-sqe-page .lm-table-scroll{max-height:62vh;min-height:340px}.lm-sqe-page .lm-master-table thead th{height:40px;padding:.45rem .6rem}.lm-sqe-page .lm-master-table tbody td{height:46px;padding:.5rem .6rem}.lm-sqe-page .lm-table-pagination{align-items:flex-start;flex-direction:column}.lm-sqe-page .lm-table-pagination .join{align-self:flex-end}.lm-sqe-page .lm-cell-long{max-width:15rem}}
+</style>
+<style>
+  /* Camada DaisyUI das Listas Mestras SQE. */
+  .lm-sqe-page { min-width: 0; max-width: 100%; }
+  .lm-sqe-page .lm-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    overflow: visible;
+    border: 1px solid oklch(var(--b3));
+    border-radius: 8px;
+    background: oklch(var(--b1));
+    box-shadow: 0 4px 16px rgba(15, 23, 42, .05);
+  }
+  .lm-sqe-page .lm-page-eyebrow { margin: 0; letter-spacing: .08em; color: oklch(var(--bc) / .55); }
+  .lm-sqe-page .lm-page-title { margin: .1rem 0 0; font-size: 1.5rem; line-height: 1.2; }
+  .lm-sqe-page .lm-page-description { margin-top: .15rem; font-size: .8rem; color: oklch(var(--bc) / .62); }
+  .lm-sqe-page .lm-page-header .btn,
+  .lm-sqe-page .lm-filter-shell .btn,
+  .lm-sqe-page .lm-table-frame .btn { border-radius: 6px; }
+  .lm-sqe-page .lm-filter-shell {
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    border: 1px solid oklch(var(--b3));
+    border-radius: 8px;
+    background: oklch(var(--b1));
+    box-shadow: 0 2px 10px rgba(15, 23, 42, .035);
+  }
+  .lm-sqe-page .lm-brand-row { border-color: oklch(var(--b3)); }
+  .lm-sqe-page #lm-brand-tabs { width: fit-content; padding: .2rem; border-radius: 7px; background: oklch(var(--b2)); }
+  .lm-sqe-page #lm-brand-tabs .tab { min-width: 6rem; border-radius: 5px; font-size: .75rem; }
+  .lm-sqe-page #lm-brand-tabs .tab-active { background: oklch(var(--b1)); color: oklch(var(--p)); box-shadow: 0 1px 4px rgba(15, 23, 42, .08); }
+  .lm-sqe-page .form-control .label-text { font-size: .68rem; font-weight: 750; color: oklch(var(--bc) / .62); }
+  .lm-sqe-page .input,
+  .lm-sqe-page .select,
+  .lm-sqe-page .textarea { border-radius: 6px; }
+  .lm-sqe-page #lm-filter-panel { border-radius: 8px; }
+  .lm-sqe-page .lm-table-frame {
+    position: relative;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px solid oklch(var(--b3));
+    border-radius: 8px;
+    background: oklch(var(--b1));
+    box-shadow: 0 4px 16px rgba(15, 23, 42, .04);
+  }
+  .lm-sqe-page .lm-table-meta { min-height: 54px; margin: 0; border-color: oklch(var(--b3)); background: oklch(var(--b1)); }
+  .lm-sqe-page .lm-table-scroll { width: 100%; max-width: 100%; min-height: 360px; max-height: 68vh; overflow: auto; border: 0; border-radius: 0; box-shadow: none; }
+  .lm-sqe-page .lm-master-table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: .75rem; }
+  .lm-sqe-page .lm-master-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 12;
+    height: 42px;
+    padding: .5rem .7rem;
+    border-bottom: 1px solid oklch(var(--b3));
+    background: oklch(var(--b2));
+    color: oklch(var(--bc) / .62);
+    font-size: .67rem;
+    font-weight: 800;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .lm-sqe-page .lm-master-table tbody td { height: 46px; max-width: 310px; padding: .5rem .7rem; border-bottom: 1px solid oklch(var(--b3) / .72); vertical-align: middle; color: oklch(var(--bc) / .84); }
+  .lm-sqe-page .lm-master-table tbody tr:hover td { background: oklch(var(--p) / .055); }
+  .lm-sqe-page .lm-master-table th.lm-actions-head { left: 0; z-index: 16; width: 76px; min-width: 76px; border-right: 1px solid oklch(var(--b3)); text-align: center; }
+  .lm-sqe-page .lm-master-table td.lm-actions-cell { position: sticky; left: 0; z-index: 6; width: 76px; min-width: 76px; border-right: 1px solid oklch(var(--b3)); background: oklch(var(--b1)) !important; }
+  .lm-sqe-page .lm-master-table tbody tr:nth-child(even) td.lm-actions-cell { background: oklch(var(--b2)) !important; }
+  .lm-sqe-page .lm-row-actions .btn { min-height: 1.8rem; height: 1.8rem; width: 1.8rem; border-radius: 5px; }
+  .lm-sqe-page .lm-bqr-code { border-color: oklch(var(--p) / .2); background: oklch(var(--p) / .08); color: oklch(var(--p)); }
+  .lm-sqe-page .lm-qty { background: oklch(var(--b2)); }
+  .lm-sqe-page .lm-table-pagination { min-height: 52px; margin: 0; border-color: oklch(var(--b3)); background: oklch(var(--b2) / .35); }
+  .lm-sqe-page .lm-table-loading:not(.hidden) { position: absolute; inset: 54px 0 0; z-index: 30; display: grid; min-height: 360px; place-content: center; background: oklch(var(--b1) / .94); backdrop-filter: blur(2px); }
+  .lm-sqe-page .modal-box { border-radius: 8px; }
+  @media (max-width: 1023px) {
+    .lm-sqe-page .lm-header-actions { justify-content: flex-start; }
+    .lm-sqe-page .lm-page-header .btn { flex: 1 1 auto; }
+  }
+  @media (max-width: 640px) {
+    .lm-sqe-page { padding-inline: .5rem; }
+    .lm-sqe-page .lm-page-header { align-items: flex-start; padding: .85rem; }
+    .lm-sqe-page .lm-page-icon { width: 2.5rem; height: 2.5rem; }
+    .lm-sqe-page .lm-page-title { font-size: 1.25rem; }
+    .lm-sqe-page .lm-page-description { display: none; }
+    .lm-sqe-page .lm-header-actions .btn { min-width: calc(50% - .25rem); }
+    .lm-sqe-page #lm-brand-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+    .lm-sqe-page #lm-brand-tabs .tab { min-width: 0; padding-inline: .45rem; }
+    .lm-sqe-page .lm-filter-shell { padding: .75rem; }
+    .lm-sqe-page .lm-table-frame { margin-inline: 0; }
+    .lm-sqe-page .lm-table-scroll { min-height: 340px; max-height: 62vh; }
+    .lm-sqe-page .lm-table-pagination { align-items: flex-start; flex-direction: column; }
+    .lm-sqe-page .lm-table-pagination .join { align-self: flex-end; }
+  }
+</style>
+{% endif %}
+<script defer src="{{ url_for('static', filename=(script_filename or 'js/logistica/administrativo/lista_mestra.js')) }}?v=20260807-visible-columns"></script>
+{% endblock %}

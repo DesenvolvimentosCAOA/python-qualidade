@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block title %}Salvage{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/salvage/registros_ids.css', v='20261118a') }}">
+<div class="svg-page mx-auto w-full max-w-7xl space-y-5">
+  <header class="flex flex-wrap items-end justify-between gap-3 border-b border-base-300 pb-4">
+    <div class="flex items-center gap-2">
+      <i class="bi bi-tools text-[1.4rem] text-primary" aria-hidden="true"></i>
+      <div>
+        <h1 class="page-title m-0">Salvage</h1>
+        <p class="text-sm text-base-content/60">Registro, validação e destino de peças recuperadas.</p>
+      </div>
+    </div>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('main.salvage_registros_historico') }}"><i class="bi bi-upc-scan" aria-hidden="true"></i> Abrir ID's</a>
+  </header>
+  <div class="svg-home">
+    <a href="{{ url_for('main.salvage_registros_gerar_id') }}">
+      <i class="bi bi-plus-square" aria-hidden="true"></i>
+      <span><strong>Gerar ID</strong><small>Prédio, peça, defeito, colaborador e fotos</small></span>
+    </a>
+    <a href="{{ url_for('main.salvage_registros_validacao') }}">
+      <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+      <span><strong>Validação</strong><small>Validação 1 (reparo) e validação final</small></span>
+    </a>
+    <a href="{{ url_for('main.salvage_registros_historico') }}">
+      <i class="bi bi-clock-history" aria-hidden="true"></i>
+      <span><strong>Histórico</strong><small>Consultar IDs, etapas, fotos e destino</small></span>
+    </a>
+    <a class="is-danger" href="{{ url_for('main.salvage_registros_cancelar_ids') }}">
+      <i class="bi bi-x-circle" aria-hidden="true"></i>
+      <span><strong>Cancelar ID</strong><small>Arquivar um registro ativo</small></span>
+    </a>
+  </div>
+</div>
+{% endblock %}

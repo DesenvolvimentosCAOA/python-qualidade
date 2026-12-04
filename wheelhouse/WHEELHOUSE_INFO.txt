@@ -1,0 +1,10 @@
+﻿GeneratedAt=2026-04-01T10:20:51.0011817-03:00
+RequirementsPath=C:\QAPP\requirements.txt
+PythonExe=python
+TargetPythonVersion=3.14
+TargetPlatform=win_amd64
+TargetAbi=cp314
+PythonVersion=3.11.6
+PythonArch=64bit
+Platform=Microsoft Windows NT 10.0.19045.0
+WheelCount=22

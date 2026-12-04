@@ -1,0 +1,111 @@
+/* Sub-Partes: Cadastro, Subcomponentes e Estoque. Cores sempre via tokens do tema (DaisyUI). */
+.sp-page { width: min(1560px, 100%); margin: 0 auto; }
+.sp-panel {
+  border: 1px solid oklch(var(--b3));
+  border-radius: 8px;
+  background: oklch(var(--b1));
+}
+.sp-kicker {
+  display: flex; align-items: center; gap: .5rem;
+  font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  color: oklch(var(--bc) / .55);
+}
+.sp-title { font-size: 1.6rem; line-height: 1.15; font-weight: 900; }
+@media (min-width: 640px) { .sp-title { font-size: 1.9rem; } }
+
+/* Tabelas operacionais: cabeçalho fixo, rolagem dentro do contêiner. */
+.sp-table-wrap { overflow: auto; max-height: min(68vh, 920px); }
+.sp-table { width: 100%; }
+.sp-table thead th {
+  position: sticky; top: 0; z-index: 2;
+  background: oklch(var(--b2));
+  color: oklch(var(--bc) / .62);
+  font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  white-space: nowrap;
+}
+/* O padrão SQE (ui_standard.css) usa fundo translúcido no cabeçalho; fixo, ele precisa ser sólido. */
+body[data-current-system] .sp-page table.sp-table thead th { background: oklch(var(--b2)); }
+.sp-table td { vertical-align: middle; }
+.sp-table tbody tr.sp-row { cursor: pointer; }
+.sp-table tbody tr.sp-row:hover, .sp-table tbody tr.sp-row:focus-visible { background: oklch(var(--p) / .05); outline: none; }
+.sp-table tbody tr.sp-row[aria-expanded='true'] { background: oklch(var(--p) / .07); }
+.sp-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.sp-clamp-2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+/* Foto com fallback em bloco (sem ícone sobreposto à imagem). */
+.sp-thumb {
+  width: 44px; height: 44px; flex: none;
+  border: 1px solid oklch(var(--b3)); border-radius: 6px;
+  background: oklch(var(--b2)); object-fit: cover;
+}
+.sp-thumb-fallback, .sp-photo-fallback {
+  display: grid; place-items: center; text-align: center;
+  color: oklch(var(--bc) / .45); font-size: .62rem; font-weight: 700; line-height: 1.1;
+  background: oklch(var(--b2));
+}
+.sp-photo { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: oklch(var(--b2)); }
+.sp-photo-fallback { width: 100%; aspect-ratio: 4 / 3; font-size: .8rem; }
+
+.sp-chip {
+  display: inline-flex; align-items: center; gap: .25rem;
+  border: 1px solid oklch(var(--b3)); border-radius: 999px;
+  padding: .1rem .5rem; font-size: .72rem; font-weight: 700; white-space: nowrap;
+  background: oklch(var(--b2) / .6);
+}
+.sp-qty { font-variant-numeric: tabular-nums; font-weight: 800; }
+.sp-stat { padding: .75rem 1rem; min-width: 0; }
+.sp-stat + .sp-stat { border-left: 1px solid oklch(var(--b3)); }
+.sp-stat-label { font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: oklch(var(--bc) / .55); }
+.sp-stat-value { font-size: 1.35rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+/* Seleção progressiva (Cadastro). */
+.sp-tile {
+  position: relative; display: flex; align-items: center; gap: .9rem; width: 100%;
+  min-height: 5.25rem; padding: .9rem 1rem; text-align: left;
+  border: 1px solid oklch(var(--b3)); border-radius: 8px; background: oklch(var(--b1));
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.sp-tile:hover, .sp-tile:focus-visible { border-color: oklch(var(--p)); background: oklch(var(--p) / .05); outline: none; }
+.sp-tile-media {
+  display: grid; place-items: center; flex: none; width: 4rem; height: 3.25rem;
+  border-radius: 6px; background: oklch(var(--b2)); overflow: hidden;
+}
+.sp-tile-media img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.sp-tile-initial { font-size: 1.15rem; font-weight: 900; color: oklch(var(--bc) / .55); }
+
+.sp-step {
+  display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; align-items: center; gap: .6rem;
+  padding: .55rem .25rem; border-bottom: 1px dashed oklch(var(--b3));
+}
+.sp-step:last-child { border-bottom: 0; }
+.sp-step-dot {
+  display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 999px;
+  font-size: .75rem; font-weight: 800; border: 1px solid oklch(var(--b3)); color: oklch(var(--bc) / .55);
+}
+.sp-step[data-state='done'] .sp-step-dot { background: oklch(var(--su)); border-color: oklch(var(--su)); color: oklch(var(--suc)); }
+.sp-step[data-state='current'] .sp-step-dot { background: oklch(var(--p)); border-color: oklch(var(--p)); color: oklch(var(--pc)); }
+.sp-step-label { font-size: .68rem; font-weight: 800; text-transform: uppercase; color: oklch(var(--bc) / .5); }
+.sp-step-value { font-size: .88rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-step[data-state='pending'] .sp-step-value { color: oklch(var(--bc) / .4); font-weight: 500; }
+
+.sp-dropzone {
+  display: flex; align-items: center; gap: 1rem; padding: 1rem;
+  border: 1.5px dashed oklch(var(--b3)); border-radius: 8px; background: oklch(var(--b2) / .45);
+  cursor: pointer; transition: border-color .15s ease, background-color .15s ease;
+}
+.sp-dropzone:hover, .sp-dropzone:focus-within, .sp-dropzone.is-dragover { border-color: oklch(var(--p)); background: oklch(var(--p) / .05); }
+.sp-dropzone-preview { width: 5.5rem; height: 5.5rem; flex: none; border-radius: 6px; object-fit: cover; border: 1px solid oklch(var(--b3)); }
+
+/* Modais: altura limitada ao viewport, conteúdo com rolagem e ações sempre visíveis. */
+.sp-modal-box { display: flex; flex-direction: column; max-height: min(90vh, 860px); padding: 0; }
+.sp-modal-body { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+
+@media (max-width: 640px) {
+  .sp-stat { padding: .6rem .7rem; }
+  .sp-stat-label { font-size: .6rem; }
+  .sp-stat-value { font-size: 1.1rem; }
+}
+/* Celular/tablet: o resumo da seleção mostra só etapas feitas e a atual, para a etapa aparecer logo. */
+@media (max-width: 1023px) {
+  .sp-step[data-state='pending'] { display: none; }
+}

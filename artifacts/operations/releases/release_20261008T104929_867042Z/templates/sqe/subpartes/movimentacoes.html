@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+
+{% block title %}SQE - Sub-Partes - Movimentações{% endblock %}
+
+{% block content %}
+<div
+  id="subpartes-mov-root"
+  class="container mx-auto px-4 py-6 max-w-screen-xl space-y-4"
+  data-subpartes-url="{{ url_for('main.sq_subpartes_movimentacoes_subpartes') }}"
+  data-estoque-url="{{ url_for('main.sq_subpartes_movimentacoes_estoque_data') }}"
+  data-entrada-url="{{ url_for('main.sq_subpartes_movimentacoes_entrada') }}"
+  data-saida-url="{{ url_for('main.sq_subpartes_movimentacoes_saida') }}"
+  data-historico-url="{{ url_for('main.sq_subpartes_movimentacoes_historico') }}"
+>
+  <script id="subpartes-mov-brand-options" type="application/json">{{ brand_options | tojson }}</script>
+
+  <section class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm">
+    <h1 class="text-3xl font-black">Sub-Partes - Movimentações</h1>
+    <p class="text-sm text-base-content/70 mt-2">Entradas, saídas e histórico de movimentação.</p>
+  </section>
+
+  <section id="mov-screen-launcher" class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm">
+    {% if is_basic_user %}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+    {% else %}
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+    {% endif %}
+      <button id="mov-btn-entrada" type="button" class="btn h-24 text-lg">Entradas</button>
+      {% if not is_basic_user %}
+      <button id="mov-btn-saida" type="button" class="btn h-24 text-lg">Saídas</button>
+      {% endif %}
+      {% if not is_basic_user %}
+      <button id="mov-btn-historico" type="button" class="btn h-24 text-lg">Histórico</button>
+      {% endif %}
+    </div>
+  </section>
+
+  <section id="mov-screen-entrada" class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm hidden space-y-4">
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="text-xl font-bold">Entradas</h2>
+      <button id="mov-back-entrada" type="button" class="btn btn-ghost btn-sm">Voltar</button>
+    </div>
+
+    <section id="mov-ent-screen-marca">
+      <div id="mov-ent-brand-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+    <section id="mov-ent-screen-subparte" class="hidden">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h3 class="text-lg font-bold">Seleção de SubParte</h3>
+        <button id="mov-ent-back-subparte" type="button" class="btn btn-ghost btn-xs">Voltar etapa</button>
+      </div>
+      <label class="form-control mb-3">
+        <span class="label-text mb-1">Pesquisar</span>
+        <input id="mov-ent-search" type="text" class="input input-bordered" placeholder="Sub number, sub name, part number" />
+      </label>
+      <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+        <p id="mov-ent-total" class="text-xs text-base-content/70">0 item(ns)</p>
+        <div class="flex items-center gap-2 flex-wrap">
+          <label class="form-control w-24">
+            <span class="label-text text-xs mb-1">Itens</span>
+            <select id="mov-ent-page-size" class="select select-bordered select-sm w-full">
+              <option value="6">6</option>
+              <option value="12" selected>12</option>
+              <option value="24">24</option>
+            </select>
+          </label>
+          <button id="mov-ent-first" type="button" class="btn btn-xs btn-outline btn-square">«</button>
+          <button id="mov-ent-prev" type="button" class="btn btn-xs btn-outline btn-square">‹</button>
+          <span id="mov-ent-page-label" class="px-2 py-1 rounded-lg bg-base-200 text-xs min-w-[80px] text-center">0 / 0</span>
+          <button id="mov-ent-next" type="button" class="btn btn-xs btn-outline btn-square">›</button>
+          <button id="mov-ent-last" type="button" class="btn btn-xs btn-outline btn-square">»</button>
+        </div>
+      </div>
+      <div id="mov-ent-subparte-list" class="grid gap-2"></div>
+      <div id="mov-ent-subparte-empty" class="alert alert-warning hidden mt-3">Nenhuma subparte encontrada.</div>
+    </section>
+
+    <section id="mov-ent-screen-form" class="hidden">
+      <div class="flex flex-wrap gap-2 mb-3">
+        <span id="mov-ent-summary-brand" class="badge">Marca</span>
+        <span id="mov-ent-summary-sub" class="badge">SubParte</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <label class="form-control">
+          <span class="label-text mb-1">Quantidade</span>
+          <input id="mov-ent-qtd" type="number" min="1" class="input input-bordered" />
+        </label>
+        <label class="form-control">
+          <span class="label-text mb-1">Endereço</span>
+          <input id="mov-ent-endereco" type="text" class="input input-bordered" />
+        </label>
+        <label class="form-control md:col-span-2">
+          <span class="label-text mb-1">Origem</span>
+          <select id="mov-ent-origem-select" class="select select-bordered">
+            <option value="Retirado de Peça">Retirado de Peça</option>
+            <option value="Peça NG">Peça NG</option>
+          </select>
+          <input id="mov-ent-origem-manual" type="text" class="input input-bordered mt-2 hidden" placeholder="Digite a origem manual" />
+        </label>
+      </div>
+      <button id="mov-ent-reposicao-btn" type="button" class="btn btn-outline btn-sm mt-3">Reposição China</button>
+      <div id="mov-ent-msg" class="alert hidden mt-3"></div>
+      <button id="mov-ent-save" type="button" class="btn btn-primary mt-3">Salvar Entrada</button>
+    </section>
+  </section>
+
+  <section id="mov-screen-saida" class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm hidden space-y-4">
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="text-xl font-bold">Saídas</h2>
+      <button id="mov-back-saida" type="button" class="btn btn-ghost btn-sm">Voltar</button>
+    </div>
+
+    <section id="mov-sai-screen-marca">
+      <div id="mov-sai-brand-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+    <section id="mov-sai-screen-estoque" class="hidden">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h3 class="text-lg font-bold">Seleção de SubParte no Estoque</h3>
+        <button id="mov-sai-back-estoque" type="button" class="btn btn-ghost btn-xs">Voltar etapa</button>
+      </div>
+      <label class="form-control mb-3">
+        <span class="label-text mb-1">Pesquisar</span>
+        <input id="mov-sai-search" type="text" class="input input-bordered" placeholder="Sub number, sub name, part number, endereço" />
+      </label>
+      <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+        <p id="mov-sai-total" class="text-xs text-base-content/70">0 item(ns)</p>
+        <div class="flex items-center gap-2 flex-wrap">
+          <label class="form-control w-24">
+            <span class="label-text text-xs mb-1">Itens</span>
+            <select id="mov-sai-page-size" class="select select-bordered select-sm w-full">
+              <option value="6">6</option>
+              <option value="12" selected>12</option>
+              <option value="24">24</option>
+            </select>
+          </label>
+          <button id="mov-sai-first" type="button" class="btn btn-xs btn-outline btn-square">«</button>
+          <button id="mov-sai-prev" type="button" class="btn btn-xs btn-outline btn-square">‹</button>
+          <span id="mov-sai-page-label" class="px-2 py-1 rounded-lg bg-base-200 text-xs min-w-[80px] text-center">0 / 0</span>
+          <button id="mov-sai-next" type="button" class="btn btn-xs btn-outline btn-square">›</button>
+          <button id="mov-sai-last" type="button" class="btn btn-xs btn-outline btn-square">»</button>
+        </div>
+      </div>
+      <div id="mov-sai-estoque-list" class="grid gap-2"></div>
+      <div id="mov-sai-estoque-empty" class="alert alert-warning hidden mt-3">Nenhuma subparte em estoque para esta marca.</div>
+    </section>
+
+    <section id="mov-sai-screen-form" class="hidden">
+      <div class="flex flex-wrap gap-2 mb-3">
+        <span id="mov-sai-summary-brand" class="badge">Marca</span>
+        <span id="mov-sai-summary-sub" class="badge">SubParte</span>
+        <span id="mov-sai-summary-qtd" class="badge">Qtd disponível</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <label class="form-control">
+          <span class="label-text mb-1">Quantidade</span>
+          <input id="mov-sai-qtd" type="number" min="1" class="input input-bordered" />
+        </label>
+        <label class="form-control">
+          <span class="label-text mb-1">Motivo</span>
+          <select id="mov-sai-motivo" class="select select-bordered">
+            <option value="Reparo">Reparo</option>
+            <option value="Descarte">Descarte</option>
+            <option value="Entrega">Entrega</option>
+          </select>
+        </label>
+      </div>
+      <div id="mov-sai-msg" class="alert hidden mt-3"></div>
+      <button id="mov-sai-save" type="button" class="btn btn-primary mt-3">Salvar Saída</button>
+    </section>
+  </section>
+
+  {% if not is_basic_user %}
+  <section id="mov-screen-historico" class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm hidden space-y-3">
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="text-xl font-bold">Histórico</h2>
+      <button id="mov-back-historico" type="button" class="btn btn-ghost btn-sm">Voltar</button>
+    </div>
+    <div class="flex flex-col md:flex-row gap-3 items-end">
+      <label class="form-control flex-1">
+        <span class="label-text mb-1">Pesquisar histórico</span>
+        <input id="mov-his-search" type="text" class="input input-bordered" placeholder="Part/Sub/Origem/Motivo" />
+      </label>
+      <label class="form-control w-full md:w-24">
+        <span class="label-text mb-1">Itens</span>
+        <select id="mov-his-page-size" class="select select-bordered">
+          <option value="20" selected>20</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </label>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="table table-sm w-full">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Tipo</th>
+            <th>Part Number</th>
+            <th>Sub Number</th>
+            <th>Qtd</th>
+            <th>Endereço</th>
+            <th>Origem</th>
+            <th>Motivo</th>
+            <th>Colaborador</th>
+          </tr>
+        </thead>
+        <tbody id="mov-his-body"></tbody>
+      </table>
+    </div>
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <div id="mov-his-status" class="text-xs text-base-content/70"></div>
+      <div class="flex items-center gap-2">
+        <button id="mov-his-first" type="button" class="btn btn-xs btn-outline btn-square">«</button>
+        <button id="mov-his-prev" type="button" class="btn btn-xs btn-outline btn-square">‹</button>
+        <span id="mov-his-page-label" class="px-2 py-1 rounded-lg bg-base-200 text-xs min-w-[80px] text-center">0 / 0</span>
+        <button id="mov-his-next" type="button" class="btn btn-xs btn-outline btn-square">›</button>
+        <button id="mov-his-last" type="button" class="btn btn-xs btn-outline btn-square">»</button>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/sqe/subpartes/movimentacoes.js') }}?v=20260723-status-badges"></script>
+{% endblock %}

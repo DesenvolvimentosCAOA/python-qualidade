@@ -1,0 +1,43 @@
+2026-11-15 19:35:22.046: --- Logging error ---
+2026-11-15 19:35:22.051: Traceback (most recent call last):
+2026-11-15 19:35:22.051:   File "C:\Users\Administrador\AppData\Local\Programs\Python\Python314\Lib\logging\handlers.py", line 80, in emit
+2026-11-15 19:35:22.051:     self.doRollover()
+2026-11-15 19:35:22.051:     ~~~~~~~~~~~~~~~^^
+2026-11-15 19:35:22.051:   File "C:\Users\Administrador\AppData\Local\Programs\Python\Python314\Lib\logging\handlers.py", line 185, in doRollover
+2026-11-15 19:35:22.051:     self.rotate(self.baseFilename, dfn)
+2026-11-15 19:35:22.051:     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-15 19:35:22.051:   File "C:\Users\Administrador\AppData\Local\Programs\Python\Python314\Lib\logging\handlers.py", line 121, in rotate
+2026-11-15 19:35:22.052:     os.rename(source, dest)
+2026-11-15 19:35:22.052:     ~~~~~~~~~^^^^^^^^^^^^^^
+2026-11-15 19:35:22.052: PermissionError: [WinError 32] O arquivo já está sendo usado por outro processo: 'C:\\QAPP\\logs\\operations.jsonl' -> 'C:\\QAPP\\logs\\operations.jsonl.1'
+2026-11-15 19:35:22.052: Call stack:
+2026-11-15 19:35:22.072:   File "C:\Users\Administrador\AppData\Local\Programs\Python\Python314\Lib\threading.py", line 1044, in _bootstrap
+2026-11-15 19:35:22.072:     self._bootstrap_inner()
+2026-11-15 19:35:22.072:   File "C:\Users\Administrador\AppData\Local\Programs\Python\Python314\Lib\threading.py", line 1082, in _bootstrap_inner
+2026-11-15 19:35:22.072:     self._context.run(self.run)
+2026-11-15 19:35:22.072:   File "C:\Users\Administrador\AppData\Local\Programs\Python\Python314\Lib\threading.py", line 1024, in run
+2026-11-15 19:35:22.072:     self._target(*self._args, **self._kwargs)
+2026-11-15 19:35:22.072:   File "C:\QAPP\.venv\Lib\site-packages\waitress\task.py", line 83, in handler_thread
+2026-11-15 19:35:22.072:     task.service()
+2026-11-15 19:35:22.072:   File "C:\QAPP\.venv\Lib\site-packages\waitress\channel.py", line 430, in service
+2026-11-15 19:35:22.072:     task.service()
+2026-11-15 19:35:22.072:   File "C:\QAPP\.venv\Lib\site-packages\waitress\task.py", line 193, in service
+2026-11-15 19:35:22.072:     self.execute()
+2026-11-15 19:35:22.072:   File "C:\QAPP\.venv\Lib\site-packages\waitress\task.py", line 461, in execute
+2026-11-15 19:35:22.072:     app_iter = self.channel.server.application(environ, start_response)
+2026-11-15 19:35:22.072:   File "C:\QAPP\.venv\Lib\site-packages\waitress\proxy_headers.py", line 64, in translate_proxy_headers
+2026-11-15 19:35:22.072:     return app(environ, start_response)
+2026-11-15 19:35:22.072:   File "C:\QAPP\.venv\Lib\site-packages\flask\app.py", line 1536, in __call__
+2026-11-15 19:35:22.072:     return self.wsgi_app(environ, start_response)
+2026-11-15 19:35:22.072:   File "C:\QAPP\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+2026-11-15 19:35:22.072:     response = self.full_dispatch_request()
+2026-11-15 19:35:22.072:   File "C:\QAPP\.venv\Lib\site-packages\flask\app.py", line 920, in full_dispatch_request
+2026-11-15 19:35:22.072:     return self.finalize_request(rv)
+2026-11-15 19:35:22.072:   File "C:\QAPP\.venv\Lib\site-packages\flask\app.py", line 941, in finalize_request
+2026-11-15 19:35:22.072:     response = self.process_response(response)
+2026-11-15 19:35:22.072:   File "C:\QAPP\.venv\Lib\site-packages\flask\app.py", line 1319, in process_response
+2026-11-15 19:35:22.072:     response = self.ensure_sync(func)(response)
+2026-11-15 19:35:22.072:   File "C:\QAPP\app\operations.py", line 167, in complete
+2026-11-15 19:35:22.072:     logger.info('', extra={'event': 'request_completed', 'request_id': request_id,
+2026-11-15 19:35:22.072: Message: ''
+2026-11-15 19:35:22.072: Arguments: ()

@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+
+{% block title %}FQE - Consulta de Peças Importadas{% endblock %}
+
+{% block content %}
+<style>
+  .fqe-page { width: min(1560px, 100%); margin: 0 auto; }
+  .fqe-panel { border: 1px solid oklch(var(--b3) / .85); border-radius: 8px; background: oklch(var(--b1)); }
+  .fqe-label { margin-bottom: .25rem; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: oklch(var(--bc) / .55); }
+  .fqe-table th { white-space: nowrap; font-size: .7rem; letter-spacing: .04em; text-transform: uppercase; }
+</style>
+
+<div
+  id="fqe-importados-catalog"
+  class="fqe-page space-y-4"
+  data-url="{{ url_for('main.fqe_importados_consulta_pecas_data') }}"
+>
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+        <span class="material-icons text-2xl">manage_search</span>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">FQE · Importados</p>
+        <h1 class="page-title m-0 mt-1">Consulta - Peças</h1>
+        <p class="mt-1 text-sm text-base-content/60">Catálogo consolidado de todos os JOBs de CBU (<span class="font-mono">job_fqe_master</span>).</p>
+      </div>
+    </div>
+    <a href="{{ url_for('main.fqe_importados_job_cbus') }}" class="btn btn-outline btn-sm gap-1">
+      <span class="material-icons text-base">add_box</span>Cadastrar peça em um JOB
+    </a>
+  </header>
+
+  <section class="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Resumo do catálogo">
+    {% for key, label, icon in [
+      ('total', 'Part Numbers', 'inventory_2'),
+      ('qtd', 'Qtd. por carro (soma)', 'pin'),
+      ('marcas', 'Marcas', 'factory'),
+      ('carros', 'Modelos', 'directions_car')
+    ] %}
+    <div class="fqe-panel flex items-center gap-3 px-4 py-3">
+      <span class="material-icons text-2xl text-primary/70">{{ icon }}</span>
+      <div class="min-w-0">
+        <p class="fqe-label m-0">{{ label }}</p>
+        <p class="text-xl font-black" data-catalog-kpi="{{ key }}">0</p>
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="fqe-panel overflow-hidden">
+    <div class="grid gap-2 border-b border-base-300 bg-base-200/40 px-4 py-3 sm:grid-cols-2 lg:grid-cols-[minmax(16rem,2fr)_repeat(3,minmax(0,1fr))_auto] lg:items-end">
+      <label class="form-control sm:col-span-2 lg:col-span-1">
+        <span class="fqe-label">Pesquisar</span>
+        <span class="input input-bordered input-sm flex items-center gap-2">
+          <span class="material-icons text-base text-base-content/45">search</span>
+          <input id="fqe-catalog-search" type="search" class="min-w-0 grow" placeholder="Part Number ou nome da peça" aria-label="Pesquisar peças">
+        </span>
+      </label>
+      <label class="form-control">
+        <span class="fqe-label">Marca</span>
+        <select id="fqe-catalog-brand" class="select select-bordered select-sm"><option value="">Todas</option></select>
+      </label>
+      <label class="form-control">
+        <span class="fqe-label">Carro</span>
+        <select id="fqe-catalog-car" class="select select-bordered select-sm"><option value="">Todos</option></select>
+      </label>
+      <label class="form-control">
+        <span class="fqe-label">Versão</span>
+        <select id="fqe-catalog-version" class="select select-bordered select-sm"><option value="">Todas</option></select>
+      </label>
+      <button id="fqe-catalog-clear" type="button" class="btn btn-sm btn-ghost gap-1">
+        <span class="material-icons text-base">filter_alt_off</span>Limpar
+      </button>
+    </div>
+
+    <div id="fqe-catalog-feedback" class="hidden alert m-4"></div>
+    <div id="fqe-catalog-grid" class="max-h-[64vh] min-h-[22rem] overflow-auto"></div>
+
+    <div class="flex flex-col gap-3 border-t border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-center gap-3">
+        <p id="fqe-catalog-meta" class="text-sm text-base-content/65">0 peças</p>
+        <label class="flex items-center gap-2 text-xs text-base-content/60">Linhas
+          <select id="fqe-catalog-size" class="select select-bordered select-xs" aria-label="Linhas por página">
+            <option value="25" selected>25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+      </div>
+      <div class="join">
+        <button id="fqe-catalog-prev" type="button" class="btn btn-sm btn-outline join-item" aria-label="Página anterior"><span class="material-icons">chevron_left</span></button>
+        <span id="fqe-catalog-page" class="btn btn-sm btn-ghost join-item pointer-events-none">1 / 1</span>
+        <button id="fqe-catalog-next" type="button" class="btn btn-sm btn-outline join-item" aria-label="Próxima página"><span class="material-icons">chevron_right</span></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<dialog id="fqe-catalog-detail" class="modal">
+  <div class="modal-box max-w-3xl rounded-lg">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wide text-base-content/55">Ficha da peça</p>
+        <h2 id="fqe-detail-pn" class="mt-1 font-mono text-xl font-black text-primary"></h2>
+      </div>
+      <form method="dialog"><button class="btn btn-sm btn-ghost btn-square" aria-label="Fechar"><span class="material-icons">close</span></button></form>
+    </div>
+    <h3 id="fqe-detail-name" class="mt-4 text-lg font-bold"></h3>
+    <div id="fqe-detail-grid" class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2"></div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>Fechar</button></form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/fqe/importados/consulta_pecas.js') }}?v=20261020-redesign"></script>
+{% endblock %}

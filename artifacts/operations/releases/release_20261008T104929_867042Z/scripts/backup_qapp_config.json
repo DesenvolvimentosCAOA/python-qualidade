@@ -1,0 +1,10 @@
+{
+  "destination": "D:\\Backup_QAPP",
+  "sources": [
+    {"name": "application", "path": "C:\\QAPP", "application": true},
+    {"name": "evidencias", "path": "D:\\Evid\u00eancias"},
+    {"name": "cadastros", "path": "D:\\Cadastros"},
+    {"name": "arquivo", "path": "D:\\Arquivo"},
+    {"name": "salvage", "path": "D:\\Salvage"}
+  ]
+}

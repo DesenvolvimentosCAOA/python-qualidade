@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}Registros - Histórico - Registro de Rotas{% endblock %}
+
+{% block content %}
+<style>
+  .hr-page { width: min(1600px, 100%); margin: 0 auto; min-width: 0; }
+  .hr-panel { border: 1px solid oklch(var(--b3) / .85); border-radius: 8px; background: oklch(var(--b1)); min-width: 0; }
+  .hr-kpi { padding: .7rem .9rem; min-width: 0; }
+  .hr-kpi dt { font-size: .66rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: oklch(var(--bc) / .55); }
+  .hr-kpi dd { margin-top: .15rem; font-size: 1.3rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .hr-table-wrap { width: 100%; max-width: 100%; overflow: auto; max-height: min(68vh, 780px); overscroll-behavior: contain; }
+  .hr-table { font-size: .8rem; min-width: 1480px; }
+  #hr-root .hr-table thead th { position: sticky; top: 0; z-index: 2; background: oklch(var(--b2)); white-space: nowrap;
+    font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; color: oklch(var(--bc) / .62); }
+  .hr-table td { vertical-align: middle; }
+  .hr-obs { min-width: 14rem; max-width: 26rem; white-space: normal; }
+</style>
+
+<main id="hr-root" class="hr-page space-y-4"
+  data-data-url="{{ url_for('main.sq_registros_historico_rotas_data') }}"
+  data-delete-url="{{ url_for('main.sq_registros_historico_rotas_delete', activity_id=0) }}"
+  data-default-days="{{ default_days }}">
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-success/25 bg-success/10 text-success">
+        <span class="material-icons text-2xl">history</span>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">SQE · Registros</p>
+        <h1 class="page-title m-0 mt-1">Histórico - Registro de Rotas</h1>
+        <p class="mt-1 text-sm text-base-content/60">Execuções lançadas das rotas: início, fim, tempo gasto, status e quantidades. Rotas abertas há {{ auto_close_hours }} horas são encerradas automaticamente.</p>
+      </div>
+    </div>
+    <button id="hr-refresh" type="button" class="btn btn-outline btn-sm gap-2 self-start lg:self-auto">
+      <span class="material-icons text-base">refresh</span>Atualizar
+    </button>
+  </header>
+
+  <form id="hr-filters" class="hr-panel grid grid-cols-2 items-end gap-3 p-3 md:grid-cols-4 xl:grid-cols-[9.5rem_9.5rem_auto_10rem_12rem_minmax(12rem,1fr)_auto]" role="search">
+    <label class="form-control">
+      <span class="label-text mb-1 text-xs font-semibold">De</span>
+      <input id="hr-de" type="date" class="input input-bordered input-sm w-full" required>
+    </label>
+    <label class="form-control">
+      <span class="label-text mb-1 text-xs font-semibold">Até</span>
+      <input id="hr-ate" type="date" class="input input-bordered input-sm w-full" required>
+    </label>
+    <button type="submit" class="btn btn-sm btn-primary gap-1 col-span-2 md:col-span-2 xl:col-span-1">
+      <span class="material-icons text-base">filter_alt</span>Aplicar período
+    </button>
+    <label class="form-control">
+      <span class="label-text mb-1 text-xs font-semibold">Prédio</span>
+      <select id="hr-predio" class="select select-bordered select-sm w-full">
+        <option value="">Todos</option>
+        {% for predio in predios %}<option value="{{ predio }}">{{ predio }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="form-control">
+      <span class="label-text mb-1 text-xs font-semibold">Situação</span>
+      <select id="hr-status" class="select select-bordered select-sm w-full">
+        <option value="">Todas</option>
+        <option value="Em andamento">Em andamento</option>
+        <option value="OK">OK</option>
+        <option value="NG">NG</option>
+        <option value="Não informado">Encerrada automaticamente</option>
+      </select>
+    </label>
+    <label class="form-control col-span-2 md:col-span-3 xl:col-span-1">
+      <span class="label-text mb-1 text-xs font-semibold">Buscar</span>
+      <span class="input input-bordered input-sm flex items-center gap-2">
+        <span class="material-icons text-base text-base-content/40" aria-hidden="true">search</span>
+        <input id="hr-search" type="search" class="min-w-0 grow" placeholder="Rota, colaborador, PN, modelo..." autocomplete="off">
+      </span>
+    </label>
+    <button id="hr-clear" type="button" class="btn btn-ghost btn-sm col-span-2 md:col-span-1">Limpar</button>
+  </form>
+
+  <dl id="hr-kpis" class="hr-panel grid grid-cols-2 divide-base-300 sm:grid-cols-4 xl:grid-cols-7 xl:divide-x" aria-label="Resumo dos registros filtrados">
+    <div class="hr-kpi"><dt>Registros</dt><dd id="hr-kpi-total">—</dd></div>
+    <div class="hr-kpi"><dt>Em andamento</dt><dd id="hr-kpi-running" class="text-warning">—</dd></div>
+    <div class="hr-kpi"><dt>OK</dt><dd id="hr-kpi-ok" class="text-success">—</dd></div>
+    <div class="hr-kpi"><dt>NG</dt><dd id="hr-kpi-ng" class="text-error">—</dd></div>
+    <div class="hr-kpi"><dt>Encerradas autom.</dt><dd id="hr-kpi-auto">—</dd></div>
+    <div class="hr-kpi"><dt>Tempo total (HHH:MM:SS)</dt><dd id="hr-kpi-hours">—</dd></div>
+    <div class="hr-kpi"><dt>Peças OK / NG</dt><dd id="hr-kpi-pieces">—</dd></div>
+  </dl>
+
+  <article class="hr-panel overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-3 py-2">
+      <p id="hr-count" class="text-sm text-base-content/60" aria-live="polite">Carregando...</p>
+      <p class="text-xs text-base-content/50">Tempo em HHH:MM:SS (fim − início).</p>
+    </div>
+    <div class="hr-table-wrap">
+      <table class="table table-sm hr-table">
+        <thead>
+          <tr>
+            <th>ID Rota</th><th>Situação</th><th>Colaborador</th><th>Turno</th><th>Prédio</th><th>Modelo</th>
+            <th>Part Number</th><th>Início</th><th>Fim</th><th class="text-right">Tempo (HHH:MM:SS)</th>
+            <th class="text-right">Qtd OK</th><th class="text-right">Qtd NG</th><th>Observação</th><th class="text-right">Ação</th>
+          </tr>
+        </thead>
+        <tbody id="hr-body"></tbody>
+      </table>
+    </div>
+    <div id="hr-state" class="p-12 text-center text-sm text-base-content/55">
+      <span class="loading loading-spinner loading-md text-primary"></span><p class="mt-2">Carregando registros...</p>
+    </div>
+  </article>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/sqe/registros/historico_rotas.js', v='20261028-1') }}"></script>
+{% endblock %}

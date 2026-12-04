@@ -1,0 +1,275 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }} | Salvage{% endblock %}
+
+{% macro stage_badge(stage) -%}
+<span class="svg-badge-stage"><span class="svg-dot" data-stage="{{ stage }}" aria-hidden="true"></span>{{ stages.get(stage, stage) }}</span>
+{%- endmacro %}
+
+{% macro photo(record_id, tipo, title, filename) -%}
+<figure>
+  <figcaption>{{ title }}</figcaption>
+  {% if filename %}
+  <img loading="lazy" src="{{ url_for('main.salvage_registros_foto', record_id=record_id, tipo=tipo) }}" alt="Foto {{ title.lower() }} de {{ record_id }}" data-svg-photo>
+  <div class="svg-photo-fallback hidden" data-svg-photo-fallback>Foto indisponível</div>
+  {% else %}
+  <div class="svg-photo-fallback">Sem foto</div>
+  {% endif %}
+</figure>
+{%- endmacro %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/salvage/registros_ids.css', v='20261118a') }}">
+<div id="salvage-ids" class="svg-page mx-auto w-full max-w-7xl space-y-5"
+     data-mode="{{ mode }}"
+     data-catalog-url="{{ url_for('main.salvage_registros_catalogo') }}"
+     data-parts-url="{{ url_for('main.salvage_registros_pecas') }}">
+  <header class="flex flex-wrap items-end justify-between gap-3 border-b border-base-300 pb-4">
+    <div>
+      <p class="text-xs font-semibold uppercase text-base-content/60">Salvage / Registros</p>
+      <h1 class="mt-1 text-2xl font-semibold">{{ page_title }}</h1>
+    </div>
+    <p class="text-sm text-base-content/60">ID <i class="bi bi-arrow-right" aria-hidden="true"></i> Validação 1 (reparo) <i class="bi bi-arrow-right" aria-hidden="true"></i> Validação 2 (final)</p>
+  </header>
+
+  {% if mode == 'registrar' %}
+  <div class="space-y-5">
+    <div class="steps steps-horizontal w-full text-xs">
+      <div class="step step-primary" data-step-label="marca">Marca</div>
+      <div class="step" data-step-label="carro">Carro</div>
+      <div class="step" data-step-label="versao">Versão</div>
+      <div class="step" data-step-label="peca">Peça</div>
+      <div class="step" data-step-label="form">Registro</div>
+    </div>
+    <div class="flex min-h-9 items-center justify-between gap-3">
+      <p id="svg-selection" class="text-sm text-base-content/60">Selecione a marca.</p>
+      <button type="button" id="svg-back" class="btn btn-ghost btn-sm hidden"><i class="bi bi-arrow-left" aria-hidden="true"></i> Etapa anterior</button>
+    </div>
+    <section data-step="marca">
+      <h2 class="mb-3 text-lg font-semibold">Marca</h2>
+      <div id="svg-brand-list" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </section>
+    <section data-step="carro" class="hidden">
+      <h2 class="mb-3 text-lg font-semibold">Carro</h2>
+      <div id="svg-car-list" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </section>
+    <section data-step="versao" class="hidden">
+      <h2 class="mb-3 text-lg font-semibold">Versão</h2>
+      <div id="svg-version-list" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </section>
+    <section data-step="peca" class="hidden">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-semibold">Peça</h2>
+        <span class="text-xs text-base-content/60">Mostrando até 60 resultados por busca</span>
+      </div>
+      <label class="input input-bordered mb-3 flex w-full max-w-xl items-center gap-2">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="svg-part-search" type="search" class="grow" placeholder="Part Number ou nome da peça" aria-label="Buscar peça" autocomplete="off">
+      </label>
+      <div id="svg-part-list" class="grid gap-2 sm:grid-cols-2"></div>
+    </section>
+    <section data-step="form" class="hidden">
+      <h2 class="mb-4 text-lg font-semibold">Dados do registro</h2>
+      <div id="svg-part-summary" class="mb-5 border-l-2 border-primary pl-4 text-sm"></div>
+      <form action="{{ url_for('main.salvage_registros_criar') }}" method="post" enctype="multipart/form-data" class="grid max-w-3xl gap-4 sm:grid-cols-2" data-svg-create>
+        <input type="hidden" name="table_name" id="svg-table-name">
+        <input type="hidden" name="part_number" id="svg-part-number">
+        <label class="form-control w-full"><span class="label-text mb-1 font-medium">Prédio de origem *</span><select class="select select-bordered w-full" name="predio_origem" required><option value="" selected disabled>Selecione uma opção</option>{% for building in origin_buildings %}<option value="{{ building }}">{{ building }}</option>{% endfor %}</select></label>
+        <label class="form-control w-full"><span class="label-text mb-1 font-medium">Quantidade *</span><input class="input input-bordered w-full" type="number" name="quantidade" min="1" step="1" required></label>
+        <label class="form-control w-full"><span class="label-text mb-1 font-medium">Status *</span><select class="select select-bordered w-full" name="status_peca" required><option value="" selected disabled>Selecione uma opção</option>{% for status in part_statuses %}<option value="{{ status }}">{{ status }}</option>{% endfor %}</select></label>
+        <label class="form-control w-full"><span class="label-text mb-1 font-medium">Colaborador *</span><input class="input input-bordered w-full" type="text" name="colaborador" maxlength="120" required value="{{ USER_PROFILE.get('nome') or session.username or '' }}"></label>
+        <label class="form-control w-full sm:col-span-2"><span class="label-text mb-1 font-medium">Defeito *</span><textarea class="textarea textarea-bordered min-h-28 w-full" name="defeito" maxlength="2000" required></textarea></label>
+        <label class="form-control w-full"><span class="label-text mb-1 font-medium">Foto da etiqueta *</span><input class="file-input file-input-bordered w-full" type="file" name="foto_etiqueta" accept="image/*,.heic,.heif,.jfif,.bmp,.tif,.tiff" required></label>
+        <label class="form-control w-full"><span class="label-text mb-1 font-medium">Foto da peça *</span><input class="file-input file-input-bordered w-full" type="file" name="foto_peca" accept="image/*,.heic,.heif,.jfif,.bmp,.tif,.tiff" required></label>
+        <div class="flex flex-wrap items-center justify-end gap-3 sm:col-span-2"><span class="text-xs text-base-content/60">Status Reparo segue para a validação 1; Refugo e Improcedente vão direto à validação final. Até 10 MB por foto.</span><button class="btn btn-primary" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> Registrar ID</button></div>
+      </form>
+    </section>
+    <div id="svg-feedback" class="alert alert-error hidden" role="alert"></div>
+  </div>
+  {% else %}
+  <section class="space-y-3">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-semibold">{{ {'validar': 'Fila de validação', 'acompanhar': 'IDs registrados', 'cancelar': 'IDs ativos'}[mode] }}</h2>
+        <p class="text-sm text-base-content/60">{{ total }} registro(s){% if mode == 'validar' %} · mais antigos primeiro{% endif %}</p>
+      </div>
+      <form method="get" class="flex w-full max-w-md gap-2" role="search">
+        {% if stage_filter %}<input type="hidden" name="etapa" value="{{ stage_filter }}">{% endif %}
+        <input class="input input-bordered input-sm min-w-0 flex-1" type="search" name="q" value="{{ query }}" placeholder="ID, peça ou Part Number" aria-label="Buscar ID, peça ou Part Number">
+        <button class="btn btn-outline btn-sm" type="submit"><i class="bi bi-search" aria-hidden="true"></i> Buscar</button>
+      </form>
+    </div>
+    <div class="svg-stages" role="group" aria-label="Filtrar por etapa">
+      {% set all_count = namespace(value=0) %}{% for key in allowed_stages %}{% set all_count.value = all_count.value + counts.get(key, 0) %}{% endfor %}
+      <a class="svg-stage" href="{{ url_for(page_endpoint, q=query or None) }}" aria-current="{{ 'true' if not stage_filter else 'false' }}">Todas <b>{{ all_count.value }}</b></a>
+      {% for key in allowed_stages %}
+      <a class="svg-stage" href="{{ url_for(page_endpoint, etapa=key, q=query or None) }}" aria-current="{{ 'true' if stage_filter == key else 'false' }}"><span class="svg-dot" data-stage="{{ key }}" aria-hidden="true"></span>{{ stages[key] }} <b>{{ counts.get(key, 0) }}</b></a>
+      {% endfor %}
+    </div>
+    <div class="svg-table-wrap">
+      <table class="table table-zebra table-sm min-w-[860px]">
+        <thead><tr><th>ID</th><th>Data</th><th>Modelo</th><th>Peça</th><th>Qtde</th><th>Status</th><th>Etapa</th><th><span class="sr-only">Ação</span></th></tr></thead>
+        <tbody>
+        {% for record in records %}
+          <tr>
+            <td class="svg-mono">{{ record.id_svg }}</td>
+            <td>{{ display_date(record.data) }}</td>
+            <td>{{ record.carro or '—' }} <span class="block text-xs text-base-content/60">{{ record.modelo }}</span></td>
+            <td>{{ record.part_numer }} <span class="block max-w-64 truncate text-xs text-base-content/60" title="{{ record.Part_name }}">{{ record.Part_name }}</span></td>
+            <td>{{ record.quantidade }}</td>
+            <td>{{ record.status_peca or '—' }}</td>
+            <td>{{ stage_badge(record.etapa) }}{% if record.etapa == 'concluido' and record.destino_final %}<span class="block text-xs text-base-content/60">{{ record.validacao_final }} · {{ record.destino_final }}</span>{% endif %}</td>
+            <td class="text-right">
+              {% if mode == 'validar' %}<a data-svg-view class="btn btn-primary btn-sm" href="{{ url_for('main.salvage_registros_validacao', q=query or None, etapa=stage_filter or None, page=page, view=record.id_svg) }}"><i class="bi bi-clipboard-check" aria-hidden="true"></i> {{ 'Validar reparo' if record.etapa == 'validacao1' else 'Validação final' }}</a>
+              {% elif mode == 'acompanhar' %}<a data-svg-view class="btn btn-ghost btn-sm" href="{{ url_for('main.salvage_registros_historico', q=query or None, etapa=stage_filter or None, page=page, view=record.id_svg) }}">Ver <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+              {% else %}<form method="post" action="{{ url_for('main.salvage_registros_cancelar', record_id=record.id_svg) }}" data-svg-confirm="Cancelar {{ record.id_svg }}? O registro será preservado no arquivo."><button class="btn btn-error btn-outline btn-sm" type="submit">Cancelar</button></form>{% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="py-10 text-center text-base-content/60">{{ 'Nenhum ID aguardando validação.' if mode == 'validar' else 'Nenhum ID encontrado.' }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if total > 25 %}
+    <div class="flex items-center justify-end gap-2">
+      <a class="btn btn-sm btn-outline {{ 'btn-disabled' if page <= 1 }}" href="{{ url_for(page_endpoint, q=query or None, etapa=stage_filter or None, page=page-1) }}">Anterior</a>
+      <span class="text-sm">{{ page }} / {{ ((total - 1) // 25) + 1 }}</span>
+      <a class="btn btn-sm btn-outline {{ 'btn-disabled' if page * 25 >= total }}" href="{{ url_for(page_endpoint, q=query or None, etapa=stage_filter or None, page=page+1) }}">Próxima</a>
+    </div>
+    {% endif %}
+  </section>
+
+  {% if selected %}
+  {% set s = selected %}
+  {% set is_repair = s['status_peça'] == 'Reparo' %}
+  {% set v1_done = is_repair and (s.validacao1_em or s.reparo) %}
+  {% set v2_done = s.etapa == 'concluido' %}
+  <dialog id="svg-detail-modal" class="modal" aria-labelledby="svg-detail-title">
+    <div class="modal-box w-[min(94vw,1000px)] max-w-none max-h-[90vh] overflow-y-auto rounded-lg p-0">
+      <header class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-base-300 bg-base-100 px-5 py-3">
+        <div class="min-w-0">
+          <p class="text-xs text-base-content/60">Registro Salvage · {{ display_date(s.data) }}</p>
+          <h2 id="svg-detail-title" class="svg-mono text-lg">{{ s.id_svg }}</h2>
+          {{ stage_badge(s.etapa) }}
+        </div>
+        <div class="flex items-center gap-2">
+          {% if can_delete %}<form method="post" action="{{ url_for('main.salvage_registros_excluir', record_id=s.id_svg) }}" data-svg-confirm="Excluir permanentemente {{ s.id_svg }} e suas fotos? O número poderá ser reutilizado no próximo registro deste ano."><button class="btn btn-error btn-outline btn-sm" type="submit"><i class="bi bi-trash" aria-hidden="true"></i> Excluir ID</button></form>{% endif %}
+          <button class="btn btn-ghost btn-sm" type="button" data-svg-close><i class="bi bi-x-lg" aria-hidden="true"></i> Fechar</button>
+        </div>
+      </header>
+      <div class="space-y-4 p-5">
+        <ol class="svg-flow" aria-label="Etapas do ID">
+          <li class="is-done"><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>ID gerado<small>{{ display_date(s.data) }}</small></span></li>
+          <li class="{{ 'is-skipped' if not is_repair else ('is-done' if v1_done else ('is-current' if s.etapa == 'validacao1' else '')) }}"><i class="bi {{ 'bi-dash-circle' if not is_repair else ('bi-check-circle-fill' if v1_done else 'bi-circle') }}" aria-hidden="true"></i><span>Validação 1 · Reparo<small>{{ 'Não se aplica' if not is_repair else (display_datetime(s.validacao1_em) if s.validacao1_em else ('Registrado' if v1_done else 'Pendente')) }}</small></span></li>
+          <li class="{{ 'is-done' if v2_done else ('is-current' if s.etapa == 'validacao2' else '') }}"><i class="bi {{ 'bi-check-circle-fill' if v2_done else 'bi-circle' }}" aria-hidden="true"></i><span>Validação 2 · Final<small>{{ display_date(s.data_validacao) if v2_done and s.data_validacao else ('Concluída' if v2_done else 'Pendente') }}</small></span></li>
+        </ol>
+        {% if s.arquivado %}
+        <div role="status" class="alert alert-error text-sm"><i class="bi bi-archive" aria-hidden="true"></i><span>ID cancelado{% if s.cancelado_em %} em {{ display_datetime(s.cancelado_em) }}{% endif %}{% if s.cancelado_por %} por {{ s.cancelado_por }}{% endif %}. Registro preservado no arquivo.</span></div>
+        {% endif %}
+
+        <section class="svg-block" aria-labelledby="svg-block-id">
+          <header><h3 id="svg-block-id"><i class="bi bi-upc-scan" aria-hidden="true"></i>ID</h3><p>{{ s.created_by or '—' }}</p></header>
+          <div>
+            <dl class="svg-dl">
+              <div><dt>Prédio de origem</dt><dd>{{ s.predio_origem or '—' }}</dd></div>
+              <div><dt>Part Number</dt><dd class="svg-mono">{{ s.part_numer or '—' }}</dd></div>
+              <div><dt>Part Name</dt><dd>{{ s.Part_name or '—' }}</dd></div>
+              <div><dt>Marca / Carro / Versão</dt><dd>{{ s.marca or '—' }} / {{ s.carro or '—' }} / {{ s.versao or '—' }}</dd></div>
+              <div><dt>Data</dt><dd>{{ display_datetime(s.data) }}</dd></div>
+              <div><dt>Quantidade</dt><dd>{{ s.quantidade or '—' }}</dd></div>
+              <div><dt>Colaborador</dt><dd>{{ s.colaborador or s.created_by or '—' }}</dd></div>
+              <div><dt>Status</dt><dd>{{ s['status_peça'] or '—' }}</dd></div>
+              <div class="is-wide"><dt>Defeito</dt><dd class="whitespace-pre-wrap">{{ s.defeito or '—' }}</dd></div>
+            </dl>
+            <div class="svg-photos">
+              {{ photo(s.id_svg, 'etiqueta', 'Etiqueta', s.foto_etiqueta) }}
+              {{ photo(s.id_svg, 'peca', 'Peça', s.foto_peca) }}
+            </div>
+          </div>
+        </section>
+
+        <section class="svg-block" aria-labelledby="svg-block-v1">
+          <header><h3 id="svg-block-v1"><i class="bi bi-tools" aria-hidden="true"></i>Validação 1 · Reparo</h3>{% if s.validacao1_por %}<p>{{ s.validacao1_por }} · {{ display_datetime(s.validacao1_em) }}</p>{% endif %}</header>
+          <div>
+            {% if not is_repair %}
+            <p class="svg-note">Não se aplica: peças com status {{ s['status_peça'] or 'sem status' }} seguem direto para a validação final.</p>
+            {% else %}
+              {% if v1_done %}
+              <dl class="svg-dl">
+                <div><dt>Reparo</dt><dd>{{ s.reparo or '—' }}</dd></div>
+                <div><dt>Tipo de reparo</dt><dd>{{ s.tipo_reparo or '—' }}</dd></div>
+                <div><dt>Subparte</dt><dd>{{ s.subcomponente or '—' }}</dd></div>
+              </dl>
+              {% if s.foto_reparo %}<div class="svg-photos">{{ photo(s.id_svg, 'reparo', 'Reparo', s.foto_reparo) }}</div>{% endif %}
+              {% endif %}
+              {% if not s.arquivado and not v2_done %}
+              {% if v1_done %}<button type="button" class="btn btn-ghost btn-sm mt-3" data-svg-toggle="svg-v1-form"><i class="bi bi-pencil" aria-hidden="true"></i> Corrigir validação 1</button>{% endif %}
+              <form id="svg-v1-form" class="svg-form {{ 'hidden mt-3' if v1_done }}" method="post" enctype="multipart/form-data" action="{{ url_for('main.salvage_registros_validacao1', record_id=s.id_svg) }}" data-svg-validation="1">
+                <label class="form-control"><span class="label-text mb-1 font-medium">Reparo *</span>
+                  <select class="select select-bordered select-sm" name="reparo" required data-svg-repair>
+                    <option value="" {{ 'selected' if not s.reparo }} disabled>Selecione</option>
+                    {% for item in repair_results %}<option value="{{ item }}" {{ 'selected' if s.reparo == item }}>{{ item }}</option>{% endfor %}
+                  </select></label>
+                <label class="form-control"><span class="label-text mb-1 font-medium">Tipo de reparo <span data-svg-required-when-repaired>*</span></span>
+                  <input class="input input-bordered input-sm" name="tipo_reparo" maxlength="120" list="svg-repair-types" value="{{ s.tipo_reparo or '' }}" autocomplete="off"></label>
+                <label class="form-control"><span class="label-text mb-1 font-medium">Subparte</span>
+                  <input class="input input-bordered input-sm" name="subparte" maxlength="200" placeholder="PN ou descrição da subparte usada" value="{{ s.subcomponente or '' }}"></label>
+                <label class="form-control"><span class="label-text mb-1 font-medium">Foto do reparo <span data-svg-required-when-repaired>{{ '' if s.foto_reparo else '*' }}</span></span>
+                  <input class="file-input file-input-bordered file-input-sm" type="file" name="foto_reparo" accept="image/*,.heic,.heif,.jfif,.bmp,.tif,.tiff" data-has-photo="{{ 1 if s.foto_reparo else 0 }}">
+                  {% if s.foto_reparo %}<span class="label-text-alt mt-1 text-base-content/60">Envie somente para substituir a foto atual.</span>{% endif %}</label>
+                <datalist id="svg-repair-types">{% for item in repair_types %}<option value="{{ item }}">{% endfor %}</datalist>
+                <div class="svg-form-actions"><button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> Salvar validação 1</button></div>
+              </form>
+              {% elif not v1_done %}
+              <p class="svg-note">Validação 1 não registrada.</p>
+              {% endif %}
+            {% endif %}
+          </div>
+        </section>
+
+        <section class="svg-block" aria-labelledby="svg-block-v2">
+          <header><h3 id="svg-block-v2"><i class="bi bi-patch-check" aria-hidden="true"></i>Validação 2 · Final</h3>{% if s.validacao2_por %}<p>{{ s.validacao2_por }} · {{ display_datetime(s.validacao2_em) }}</p>{% endif %}</header>
+          <div>
+            {% if v2_done %}
+            <dl class="svg-dl">
+              <div><dt>Eficiência do reparo</dt><dd>{% if s.eficiencia_reparo is not none %}{{ ('%.1f'|format(s.eficiencia_reparo)).replace('.', ',') }}%{% if s.quantidade_recuperada is not none %} <span class="text-base-content/60">({{ s.quantidade_recuperada }} de {{ s.quantidade }})</span>{% endif %}{% else %}Não se aplica{% endif %}</dd></div>
+              <div><dt>Validação final</dt><dd><span class="badge badge-sm {{ 'badge-success' if s.validacao_final == 'Aprovado' else 'badge-error' if s.validacao_final == 'Reprovado' else 'badge-ghost' }}">{{ s.validacao_final or '—' }}</span></dd></div>
+              <div><dt>Data da validação final</dt><dd>{{ display_date(s.data_validacao) }}</dd></div>
+              <div><dt>Destino final</dt><dd>{{ s.destino_final or '—' }}</dd></div>
+            </dl>
+            {% elif s.arquivado %}
+            <p class="svg-note">Validação final não registrada.</p>
+            {% elif s.etapa == 'validacao1' %}
+            <p class="svg-note">Disponível após a validação 1 (reparo).</p>
+            {% else %}
+            <form class="svg-form" method="post" action="{{ url_for('main.salvage_registros_validacao2', record_id=s.id_svg) }}" data-svg-validation="2">
+              {% if is_repair and s.reparo == 'Reparado' %}
+              <label class="form-control"><span class="label-text mb-1 font-medium">Quantidade recuperada * <span class="text-base-content/60">de {{ s.quantidade }}</span></span>
+                <input class="input input-bordered input-sm" type="number" name="quantidade_recuperada" min="0" max="{{ s.quantidade }}" step="1" required data-svg-recovered data-total="{{ s.quantidade }}"></label>
+              <div class="form-control"><span class="label-text mb-1 font-medium">Eficiência do reparo</span><output class="input input-bordered input-sm flex items-center bg-base-200" data-svg-efficiency aria-live="polite">—</output></div>
+              {% elif is_repair %}
+              <p class="svg-note is-wide">Eficiência do reparo: 0% (peça não reparável na validação 1).</p>
+              {% endif %}
+              <label class="form-control"><span class="label-text mb-1 font-medium">Validação final *</span>
+                <select class="select select-bordered select-sm" name="validacao_final" required><option value="" selected disabled>Selecione</option>{% for item in final_results %}<option value="{{ item }}">{{ item }}</option>{% endfor %}</select></label>
+              <label class="form-control"><span class="label-text mb-1 font-medium">Data da validação final *</span>
+                <input class="input input-bordered input-sm" type="date" name="data_validacao" required value="{{ today }}" max="{{ today }}" min="{{ (s.data or '')[:10] }}"></label>
+              <label class="form-control"><span class="label-text mb-1 font-medium">Destino final *</span>
+                <select class="select select-bordered select-sm" name="destino_final" required><option value="" selected disabled>Selecione</option>{% for item in final_destinations %}<option value="{{ item }}">{{ item }}</option>{% endfor %}</select></label>
+              <div class="svg-form-actions"><span class="text-xs text-base-content/60">Ao salvar, o ID é concluído.</span><button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-patch-check" aria-hidden="true"></i> Concluir validação final</button></div>
+            </form>
+            {% endif %}
+          </div>
+        </section>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button aria-label="Fechar detalhes">Fechar</button></form>
+  </dialog>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/salvage/registros_ids.js') }}?v=20261118a"></script>
+{% endblock %}

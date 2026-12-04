@@ -1,0 +1,326 @@
+{% extends 'base.html' %}
+
+{% block title %}Registros - Campanhas{% endblock %}
+
+{% block content %}
+<style>
+  .campaign-page { width: min(1480px, 100%); margin: 0 auto; }
+  .campaign-panel { border: 1px solid hsl(var(--b3) / .8); border-radius: 8px; background: hsl(var(--b1)); }
+  .campaign-menu-grid { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+  .campaign-menu-button { min-height: 11rem; border-radius: 8px; text-align: left; transition: border-color .18s ease, background-color .18s ease, transform .18s ease; }
+  .campaign-menu-button:hover { border-color: hsl(var(--p) / .55); background: hsl(var(--p) / .05); transform: translateY(-2px); }
+  .campaign-choice-card { width: 100%; border: 1px solid hsl(var(--b3)); border-radius: 8px; background: hsl(var(--b1)); padding: .9rem; text-align: left; transition: border-color .15s ease, background-color .15s ease; }
+  .campaign-choice-card:hover, .campaign-choice-card.is-selected { border-color: hsl(var(--p)); background: hsl(var(--p) / .07); }
+  .campaign-table th { white-space: nowrap; font-size: .7rem; letter-spacing: .04em; text-transform: uppercase; }
+  .campaign-table td { vertical-align: middle; }
+  .campaign-description { min-width: 18rem; max-width: 34rem; white-space: normal; }
+  .campaign-view.hidden { display: none; }
+  .campaign-detail-grid { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+  .campaign-modal-box { border-radius: 8px; width: min(620px, calc(100vw - 2rem)); max-width: 620px; }
+  @media (max-width: 640px) {
+    .campaign-page { padding-inline: .1rem; }
+    .campaign-menu-button { min-height: 9rem; }
+  }
+</style>
+
+<main
+  id="campaign-root"
+  class="campaign-page space-y-4"
+  data-data-url="{{ url_for('main.sq_registros_campanhas_data') }}"
+  data-campaign-url="{{ url_for('main.sq_registros_campanhas_create') }}"
+>
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-5 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+        <span class="material-icons text-2xl">campaign</span>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">SQE · Registros</p>
+        <h1 class="page-title m-0 mt-1">Campanhas</h1>
+        <p class="mt-1 text-sm text-base-content/60">Controle de campanhas de reparo e inspeção vinculadas a BQRI.</p>
+      </div>
+    </div>
+    <button id="campaign-refresh" type="button" class="btn btn-outline btn-sm gap-2">
+      <span class="material-icons text-base">refresh</span>Atualizar
+    </button>
+  </header>
+
+  <div id="campaign-feedback" class="hidden alert" role="status"></div>
+
+  <section id="campaign-loading" class="campaign-panel grid min-h-72 place-items-center">
+    <div class="text-center">
+      <span class="loading loading-spinner loading-lg text-primary"></span>
+      <p class="mt-3 text-sm text-base-content/55">Carregando campanhas...</p>
+    </div>
+  </section>
+
+  <div id="campaign-content" class="hidden">
+    <section id="campaign-view-menu" class="campaign-view space-y-4">
+      <div class="campaign-panel px-5 py-5">
+        <p class="text-xs font-bold uppercase tracking-[0.15em] text-primary">Central de campanhas</p>
+        <h2 class="mt-1 text-xl font-black">O que você deseja fazer?</h2>
+        <p class="mt-1 text-sm text-base-content/55">Selecione uma operação para continuar.</p>
+      </div>
+      <div class="campaign-menu-grid grid gap-3">
+        <button type="button" class="campaign-menu-button campaign-panel flex flex-col justify-between p-5" data-campaign-destination="create">
+          <span class="grid h-11 w-11 place-items-center rounded-lg bg-primary/10 text-primary"><span class="material-icons">add_circle</span></span>
+          <span><strong class="block text-lg">Cadastrar Campanha</strong><span class="mt-1 block text-sm text-base-content/55">Vincular um BQRI e definir tempo, equipe e descrição.</span></span>
+        </button>
+        <button type="button" class="campaign-menu-button campaign-panel flex flex-col justify-between p-5" data-campaign-destination="upload">
+          <span class="grid h-11 w-11 place-items-center rounded-lg bg-info/10 text-info"><span class="material-icons">playlist_add</span></span>
+          <span><strong class="block text-lg">Subir dados de Campanha</strong><span class="mt-1 block text-sm text-base-content/55">Adicionar a quantidade de carros realizados.</span></span>
+        </button>
+        <button type="button" class="campaign-menu-button campaign-panel flex flex-col justify-between p-5" data-campaign-destination="records">
+          <span class="grid h-11 w-11 place-items-center rounded-lg bg-success/10 text-success"><span class="material-icons">table_view</span></span>
+          <span><strong class="block text-lg">Registros</strong><span class="mt-1 block text-sm text-base-content/55">Consultar campanhas, tempos e andamento.</span></span>
+        </button>
+      </div>
+    </section>
+
+    <section id="campaign-view-create" class="campaign-view campaign-panel hidden overflow-hidden">
+      <div class="flex items-center justify-between gap-3 border-b border-base-300 px-5 py-4">
+        <div><p class="text-xs font-bold uppercase tracking-[0.15em] text-primary">Nova campanha</p><h2 class="mt-1 text-xl font-black">Vincule o BQRI e defina a operação</h2></div>
+        <button type="button" class="btn btn-ghost btn-sm gap-2" data-campaign-back><span class="material-icons text-base">arrow_back</span>Voltar</button>
+      </div>
+      <form id="campaign-create-form" class="grid gap-0 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)]">
+        <div class="space-y-4 border-base-300 p-5 lg:border-r">
+          <div class="form-control">
+            <span class="label-text mb-1 text-sm font-bold">BQRI do problema</span>
+            <input id="campaign-bqri" type="hidden">
+            <button id="campaign-bqri-open" type="button" class="btn h-auto min-h-12 justify-between border-base-300 bg-base-100 px-4 font-normal">
+              <span class="flex min-w-0 items-center gap-2"><span class="material-icons text-base text-primary">search</span><span id="campaign-bqri-open-label" class="truncate">Selecionar BQRI</span></span>
+              <span class="material-icons text-base">chevron_right</span>
+            </button>
+          </div>
+
+          <div id="campaign-bqri-empty" class="rounded-lg border border-dashed border-base-300 bg-base-200/45 p-6 text-center text-sm text-base-content/55">
+            Selecione um BQRI para visualizar os dados vinculados.
+          </div>
+          <div id="campaign-bqri-detail" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="campaign-detail-bqri" class="badge badge-primary badge-outline font-bold"></span>
+              <span id="campaign-detail-source" class="badge badge-ghost"></span>
+              <span id="campaign-detail-status" class="badge badge-ghost"></span>
+            </div>
+            <div class="campaign-detail-grid grid gap-3">
+              <div class="rounded-lg border border-base-300 p-3">
+                <span class="text-[10px] font-bold uppercase tracking-widest text-base-content/45">Modelo</span>
+                <strong id="campaign-detail-model" class="mt-1 block"></strong>
+              </div>
+              <div class="rounded-lg border border-base-300 p-3">
+                <span class="text-[10px] font-bold uppercase tracking-widest text-base-content/45">Part Number</span>
+                <strong id="campaign-detail-pn" class="mt-1 block font-mono"></strong>
+              </div>
+            </div>
+            <div class="rounded-lg border border-base-300 p-3">
+              <span class="text-[10px] font-bold uppercase tracking-widest text-base-content/45">Part Name</span>
+              <strong id="campaign-detail-name" class="mt-1 block"></strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-4 p-5">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="form-control">
+              <span class="label-text mb-1 text-sm font-bold">Tempo por carro/VIN</span>
+              <label class="input input-bordered flex items-center gap-2">
+                <span class="material-icons text-base text-base-content/40">timer</span>
+                <input id="campaign-time" type="text" class="grow font-mono" placeholder="00:15:00" required>
+              </label>
+              <span class="mt-1 text-xs text-base-content/50">Formato HH:MM:SS</span>
+            </label>
+            <label class="form-control">
+              <span class="label-text mb-1 text-sm font-bold">Pessoas envolvidas</span>
+              <label class="input input-bordered flex items-center gap-2">
+                <span class="material-icons text-base text-base-content/40">groups</span>
+                <input id="campaign-people" type="number" min="1" max="1000" step="1" class="grow" placeholder="1" required>
+              </label>
+            </label>
+          </div>
+          <label class="form-control">
+            <span class="label-text mb-1 text-sm font-bold">Descrição da campanha</span>
+            <textarea id="campaign-description" class="textarea textarea-bordered min-h-36 resize-y" maxlength="3000" placeholder="Descreva o objetivo, a atividade e o escopo da campanha..." required></textarea>
+            <span class="mt-1 text-xs text-base-content/50">O ID e a data inicial serão gerados automaticamente.</span>
+          </label>
+          <div class="flex justify-end border-t border-base-300 pt-4">
+            <button id="campaign-create-submit" type="submit" class="btn btn-primary gap-2">
+              <span class="material-icons text-base">save</span>Cadastrar campanha
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section id="campaign-view-upload" class="campaign-view campaign-panel hidden overflow-hidden">
+      <div class="flex items-center justify-between gap-3 border-b border-base-300 px-5 py-4">
+        <div><p class="text-xs font-bold uppercase tracking-[0.15em] text-primary">Apontamento</p><h2 class="mt-1 text-xl font-black">Adicionar carros realizados</h2><p class="mt-1 text-sm text-base-content/55">A quantidade informada será somada ao total atual da campanha.</p></div>
+        <button type="button" class="btn btn-ghost btn-sm gap-2" data-campaign-back><span class="material-icons text-base">arrow_back</span>Voltar</button>
+      </div>
+      <div class="grid gap-0 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,.7fr)]">
+        <div class="space-y-4 border-base-300 p-5 lg:border-r">
+          <div class="form-control">
+            <span class="label-text mb-1 text-sm font-bold">Campanha</span>
+            <input id="campaign-upload-select" type="hidden">
+            <button id="campaign-upload-open" type="button" class="btn h-auto min-h-12 justify-between border-base-300 bg-base-100 px-4 font-normal">
+              <span class="flex min-w-0 items-center gap-2"><span class="material-icons text-base text-primary">search</span><span id="campaign-upload-open-label" class="truncate">Selecionar campanha</span></span>
+              <span class="material-icons text-base">chevron_right</span>
+            </button>
+          </div>
+          <div id="campaign-upload-empty" class="rounded-lg border border-dashed border-base-300 bg-base-200/45 p-8 text-center text-sm text-base-content/55">
+            Escolha uma campanha para lançar a produção realizada.
+          </div>
+          <div id="campaign-upload-detail" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="campaign-upload-id" class="badge badge-primary font-bold"></span>
+              <span id="campaign-upload-status" class="badge"></span>
+              <span id="campaign-upload-bqri" class="badge badge-outline"></span>
+            </div>
+            <div class="campaign-detail-grid grid gap-3">
+              <div class="stat rounded-lg border border-base-300 p-4">
+                <div class="stat-title text-xs">VINs realizados</div>
+                <div id="campaign-upload-current" class="stat-value text-2xl">0</div>
+              </div>
+              <div class="stat rounded-lg border border-base-300 p-4">
+                <div class="stat-title text-xs">Tempo acumulado</div>
+                <div id="campaign-upload-time" class="stat-value text-xl font-mono">000:00:00</div>
+              </div>
+            </div>
+            <p id="campaign-upload-description" class="text-sm leading-relaxed text-base-content/70"></p>
+          </div>
+        </div>
+        <form id="campaign-upload-form" class="flex flex-col justify-between gap-6 p-5">
+          <div>
+            <label class="form-control">
+              <span class="label-text mb-1 text-sm font-bold">Quantidade realizada neste lançamento</span>
+              <label class="input input-bordered input-lg flex items-center gap-2">
+                <span class="material-icons text-primary">directions_car</span>
+                <input id="campaign-upload-quantity" type="number" min="1" max="1000000" step="1" class="grow text-xl font-black" placeholder="0" required>
+              </label>
+            </label>
+          </div>
+          <button id="campaign-upload-submit" type="submit" class="btn btn-primary w-full gap-2">
+            <span class="material-icons text-base">add_task</span>Confirmar lançamento
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <section id="campaign-view-records" class="campaign-view campaign-panel hidden overflow-hidden">
+      <div class="flex flex-col gap-4 border-b border-base-300 px-5 py-4 xl:flex-row xl:items-center xl:justify-between">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.15em] text-primary">Histórico</p>
+          <h2 class="mt-1 text-xl font-black">Registros de campanhas</h2>
+        </div>
+        <div class="flex w-full flex-col gap-2 sm:flex-row xl:w-auto">
+          <button type="button" class="btn btn-ghost btn-sm gap-2" data-campaign-back><span class="material-icons text-base">arrow_back</span>Voltar</button>
+          <label class="input input-bordered input-sm flex min-w-0 items-center gap-2 xl:w-80">
+            <span class="material-icons text-base text-base-content/40">search</span>
+            <input id="campaign-record-search" type="search" class="grow" placeholder="Buscar ID, modelo, BQRI ou descrição">
+          </label>
+          <select id="campaign-status-filter" class="select select-bordered select-sm">
+            <option value="">Todos os status</option>
+            <option value="Em andamento">Em andamento</option>
+            <option value="Concluída">Concluída</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid border-b border-base-300 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="stat border-b border-base-300 p-4 sm:border-r lg:border-b-0"><div class="stat-title text-xs">Campanhas</div><div id="campaign-stat-total" class="stat-value text-2xl">0</div></div>
+        <div class="stat border-b border-base-300 p-4 lg:border-b-0 lg:border-r"><div class="stat-title text-xs">Em andamento</div><div id="campaign-stat-active" class="stat-value text-2xl text-warning">0</div></div>
+        <div class="stat border-b border-base-300 p-4 sm:border-b-0 sm:border-r"><div class="stat-title text-xs">VINs realizados</div><div id="campaign-stat-vins" class="stat-value text-2xl text-primary">0</div></div>
+        <div class="stat p-4"><div class="stat-title text-xs">Tempo total</div><div id="campaign-stat-time" class="stat-value text-xl font-mono">000:00:00</div></div>
+      </div>
+
+      <div class="max-h-[66vh] overflow-auto">
+        <table class="campaign-table table table-sm min-w-[1050px]">
+          <thead class="sticky top-0 z-10 bg-base-200">
+            <tr>
+              <th>ID da Campanha</th><th>Status</th><th>Modelo</th><th>Quantidade de Carros</th>
+              <th>Descrição</th><th>Tempo Total</th><th>Início</th><th>Fim</th><th class="text-right">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="campaign-record-body"></tbody>
+        </table>
+      </div>
+      <div id="campaign-record-empty" class="hidden p-12 text-center text-sm text-base-content/55">
+        Nenhuma campanha corresponde aos filtros selecionados.
+      </div>
+    </section>
+  </div>
+
+  <dialog id="campaign-bqri-modal" class="modal">
+    <div class="campaign-modal-box modal-box flex max-h-[86vh] flex-col p-0">
+      <div class="flex items-start justify-between gap-3 border-b border-base-300 px-5 py-4">
+        <div><p class="text-xs font-bold uppercase tracking-[0.15em] text-primary">Selecionar BQRI</p><h3 class="mt-1 text-xl font-black">BQRI da campanha</h3></div>
+        <button id="campaign-bqri-modal-close" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Fechar"><span class="material-icons">close</span></button>
+      </div>
+      <div class="border-b border-base-300 p-4">
+        <label class="input input-bordered flex items-center gap-2"><span class="material-icons text-base text-base-content/40">search</span><input id="campaign-bqri-search" type="search" class="grow" placeholder="Buscar BQRI, Part Number, peça ou modelo"></label>
+      </div>
+      <div id="campaign-bqri-card-list" class="min-h-60 flex-1 space-y-2 overflow-y-auto p-4"></div>
+      <p id="campaign-bqri-card-meta" class="border-t border-base-300 px-4 py-3 text-xs text-base-content/50"></p>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>Fechar</button></form>
+  </dialog>
+
+  <dialog id="campaign-upload-modal" class="modal">
+    <div class="campaign-modal-box modal-box flex max-h-[86vh] flex-col p-0">
+      <div class="flex items-start justify-between gap-3 border-b border-base-300 px-5 py-4">
+        <div><p class="text-xs font-bold uppercase tracking-[0.15em] text-primary">Selecionar campanha</p><h3 class="mt-1 text-xl font-black">Campanhas disponíveis</h3></div>
+        <button id="campaign-upload-modal-close" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Fechar"><span class="material-icons">close</span></button>
+      </div>
+      <div class="border-b border-base-300 p-4">
+        <label class="input input-bordered flex items-center gap-2"><span class="material-icons text-base text-base-content/40">search</span><input id="campaign-upload-search" type="search" class="grow" placeholder="Buscar ID, BQRI, modelo ou descrição"></label>
+      </div>
+      <div id="campaign-upload-card-list" class="min-h-60 flex-1 space-y-2 overflow-y-auto p-4"></div>
+      <p id="campaign-upload-card-meta" class="border-t border-base-300 px-4 py-3 text-xs text-base-content/50"></p>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>Fechar</button></form>
+  </dialog>
+
+  <dialog id="campaign-edit-modal" class="modal">
+    <div class="campaign-modal-box modal-box p-0">
+      <div class="flex items-start justify-between gap-4 border-b border-base-300 px-5 py-4">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.15em] text-primary">Editar campanha</p>
+          <h3 id="campaign-edit-title" class="mt-1 text-xl font-black">Campanha</h3>
+          <p id="campaign-edit-context" class="mt-1 text-sm text-base-content/55"></p>
+        </div>
+        <button id="campaign-edit-close" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Fechar">
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+      <form id="campaign-edit-form" class="space-y-4 p-5">
+        <input id="campaign-edit-id" type="hidden">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="form-control">
+            <span class="label-text mb-1 text-sm font-bold">Pessoas envolvidas</span>
+            <input id="campaign-edit-people" type="number" min="1" max="1000" step="1" class="input input-bordered" required>
+          </label>
+          <label class="form-control">
+            <span class="label-text mb-1 text-sm font-bold">Data final</span>
+            <input id="campaign-edit-end" type="date" class="input input-bordered">
+            <span class="mt-1 text-xs text-base-content/50">Deixe vazio para manter em andamento.</span>
+          </label>
+        </div>
+        <label class="form-control">
+          <span class="label-text mb-1 text-sm font-bold">Descrição</span>
+          <textarea id="campaign-edit-description" class="textarea textarea-bordered min-h-32 resize-y" maxlength="3000" required></textarea>
+        </label>
+        <div class="modal-action border-t border-base-300 pt-4">
+          <button id="campaign-edit-cancel" type="button" class="btn btn-ghost">Cancelar</button>
+          <button id="campaign-edit-submit" type="submit" class="btn btn-primary gap-2">
+            <span class="material-icons text-base">save</span>Salvar alterações
+          </button>
+        </div>
+      </form>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>Fechar</button></form>
+  </dialog>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/sqe/registros/campanhas.js', v='20260806-2') }}"></script>
+{% endblock %}

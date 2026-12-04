@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+{% block title %}Estoque do Galpão | SQE{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboards/sqe/estoque.css') }}?v=20261009c">
+<div id="sqe-estoque-dashboard-root" data-data-url="{{ url_for('main.sq_dashboards_estoque_data') }}" data-export-url="{{ url_for('main.sq_dashboards_estoque_export') }}">
+  <header class="stock-header">
+    <div class="stock-header-title">
+      <span class="stock-header-icon" aria-hidden="true"><i class="bi bi-boxes"></i></span>
+      <div class="min-w-0">
+        <h1>Estoque do galpão</h1>
+        <p class="stock-header-meta"><span id="estoque-hero-generated">Aguardando leitura</span><span aria-hidden="true"> · </span><span id="estoque-dashboard-status" class="stock-status" role="status">Carregando estoque...</span></p>
+      </div>
+    </div>
+    <div class="stock-header-actions">
+      <button id="estoque-dashboard-refresh" type="button" class="btn btn-sm btn-square btn-ghost" aria-label="Atualizar dados" title="Atualizar dados"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+      <button id="estoque-dashboard-export" type="button" class="btn btn-sm btn-primary"><i class="bi bi-download" aria-hidden="true"></i>Exportar XLSX</button>
+    </div>
+  </header>
+
+  <section class="stock-toolbar" aria-label="Filtros do estoque">
+    <div class="stock-filter-bar">
+      <label class="input input-bordered input-sm stock-search"><i class="bi bi-search" aria-hidden="true"></i><input id="estoque-filter-search" type="search" placeholder="Buscar ID, BQR, peça, modelo ou endereço" aria-label="Buscar no estoque"></label>
+      <label class="form-control"><span>Origem</span><select id="estoque-filter-origin" class="select select-bordered select-sm"><option value="">Todas as origens</option></select></label>
+      <button id="estoque-filter-panel-toggle" type="button" class="btn btn-sm btn-ghost" aria-expanded="false" aria-controls="estoque-filter-panel"><i class="bi bi-sliders" aria-hidden="true"></i><span id="estoque-filter-panel-toggle-label">Mais filtros</span><span id="estoque-active-filter-count" class="badge badge-sm">0</span></button>
+      <button id="estoque-dashboard-clear-all" type="button" class="btn btn-sm btn-ghost"><i class="bi bi-eraser" aria-hidden="true"></i>Limpar</button>
+    </div>
+    <section id="estoque-filter-panel" class="hidden stock-filter-panel" aria-label="Filtros adicionais">
+      <label class="form-control"><span>Validação</span><select id="estoque-filter-validation" class="select select-bordered select-sm"><option value="">Todas</option></select></label>
+      <label class="form-control"><span>Status AP</span><select id="estoque-filter-status-ap" class="select select-bordered select-sm"><option value="">Todos</option></select></label>
+      <label class="form-control"><span>Faixa de aging</span><select id="estoque-filter-aging-bucket" class="select select-bordered select-sm"><option value="">Todas</option></select></label>
+      <label class="form-control"><span>Grupo aging</span><select id="estoque-filter-aging-group" class="select select-bordered select-sm"><option value="">Todos</option></select></label>
+      <label class="form-control"><span>Situação do registro</span><select id="estoque-filter-status-registro" class="select select-bordered select-sm"><option value="">Todos</option></select></label>
+      <label class="form-control"><span>Coleta</span><select id="estoque-filter-coletado" class="select select-bordered select-sm"><option value="">Todas</option></select></label>
+      <label class="form-control"><span>Área do galpão</span><select id="estoque-filter-area" class="select select-bordered select-sm"><option value="">Todas as áreas</option></select></label>
+    </section>
+    <div id="estoque-active-filters" class="stock-filter-chips"></div>
+  </section>
+
+  <section class="stock-metrics" aria-label="Indicadores do estoque filtrado">
+    <article class="stock-metric stock-metric-primary">
+      <div class="stock-metric-label"><span>Peças em estoque</span><i class="bi bi-boxes" aria-hidden="true"></i></div>
+      <p id="estoque-card-total-parts" class="stock-metric-value">--</p>
+      <p id="estoque-card-total-parts-detail" class="stock-muted">Aguardando leitura</p>
+    </article>
+    <article class="stock-metric stock-metric-info">
+      <div class="stock-metric-label"><span>IDs em estoque</span><i class="bi bi-collection" aria-hidden="true"></i></div>
+      <p id="estoque-card-total-ids" class="stock-metric-value">--</p>
+      <p id="estoque-card-total-ids-detail" class="stock-muted">Aguardando leitura</p>
+    </article>
+    <article class="stock-metric stock-metric-warning">
+      <div class="stock-metric-label"><span>Aging médio</span><i class="bi bi-clock-history" aria-hidden="true"></i></div>
+      <p id="estoque-card-avg-aging" class="stock-metric-value">--</p>
+      <p id="estoque-card-avg-aging-detail" class="stock-muted">Aguardando leitura</p>
+    </article>
+    <article class="stock-metric stock-metric-risk">
+      <div class="stock-metric-label"><span>IDs acima de 60 dias</span><i class="bi bi-exclamation-circle" aria-hidden="true"></i></div>
+      <p id="estoque-card-critical" class="stock-metric-value">--</p>
+      <p id="estoque-card-critical-detail" class="stock-muted">Aguardando leitura</p>
+    </article>
+  </section>
+
+  <section class="stock-attention" aria-label="Recortes de atenção">
+    <span class="stock-attention-label"><i class="bi bi-lightning-charge" aria-hidden="true"></i>Atenção</span>
+    <button class="stock-pill" type="button" data-quick-filter="critical"><i class="bi bi-clock-history" aria-hidden="true"></i>Acima de 60 dias<span id="estoque-quick-count-critical" class="stock-pill-count">0</span></button>
+    <button class="stock-pill" type="button" data-quick-filter="pending"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Pendências<span id="estoque-quick-count-pending" class="stock-pill-count">0</span></button>
+    <button class="stock-pill" type="button" data-quick-filter="not_collected"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>Não coletados<span id="estoque-quick-count-not-collected" class="stock-pill-count">0</span></button>
+    <button class="stock-pill" type="button" data-quick-filter="cancelled"><i class="bi bi-slash-circle" aria-hidden="true"></i>Cancelados<span id="estoque-quick-count-cancelled" class="stock-pill-count">0</span></button>
+    <button class="stock-pill" type="button" data-quick-filter="no_origin"><i class="bi bi-question-circle" aria-hidden="true"></i>Sem origem<span id="estoque-quick-count-no-origin" class="stock-pill-count">0</span></button>
+  </section>
+
+  <nav class="stock-navigation" aria-label="Análises do estoque">
+    <div class="tabs" role="tablist" aria-label="Visões do estoque">
+      <button type="button" class="tab" data-carousel-dot="0"><i class="bi bi-grid-1x2" aria-hidden="true"></i>Visão geral</button>
+      <button type="button" class="tab" data-carousel-dot="1"><i class="bi bi-bar-chart" aria-hidden="true"></i>Distribuição</button>
+      <button type="button" class="tab" data-carousel-dot="2"><i class="bi bi-calendar3" aria-hidden="true"></i>Controle mensal</button>
+      <button type="button" class="tab" data-carousel-dot="3"><i class="bi bi-table" aria-hidden="true"></i>Registros</button>
+      <button type="button" class="tab" data-carousel-dot="4"><i class="bi bi-recycle" aria-hidden="true"></i>Descarte</button>
+    </div>
+  </nav>
+
+  <div id="estoque-carousel-track">
+    <!-- 0 · Visão geral -->
+    <section class="stock-analytic-slide" data-carousel-slide>
+      <div class="stock-overview">
+        <div class="stock-overview-charts">
+          <article class="stock-panel stock-heatmap-panel">
+            <div class="stock-panel-heading"><h2>Mapa de aging por origem</h2><p class="stock-muted">IDs por origem e faixa de permanência · clique em uma célula para ver os registros</p></div>
+            <div id="estoque-aging-heatmap" class="stock-heatmap" role="group" aria-label="Mapa de aging por origem"></div>
+          </article>
+          <div class="stock-grid-2">
+            <article class="stock-panel"><div class="stock-panel-heading"><h2>Tempo de permanência</h2><p class="stock-muted">Registros por faixa de aging</p></div><div class="stock-chart"><canvas id="estoque-aging-chart" role="img" aria-label="Tempo de permanência"></canvas></div></article>
+            <article class="stock-panel"><div class="stock-panel-heading"><h2>Composição por origem</h2><p class="stock-muted">Quantidade de IDs por origem</p></div><div class="stock-chart"><canvas id="estoque-origin-chart" role="img" aria-label="Composição por origem"></canvas></div></article>
+          </div>
+          <article class="stock-panel"><div class="stock-panel-heading"><h2>Estoque atual por mês de coleta</h2><p class="stock-muted">Peças ainda no galpão, pelo mês em que foram coletadas · composição por origem</p></div><div class="stock-chart"><canvas id="estoque-cohort-chart" role="img" aria-label="Estoque atual por mês de coleta"></canvas></div></article>
+        </div>
+        <aside class="stock-panel stock-priority">
+          <div class="stock-panel-heading"><span class="stock-eyebrow">Prioridade operacional</span><h2>Acima de 60 dias</h2><p id="estoque-risk-summary" class="stock-muted">Aguardando leitura</p></div>
+          <progress id="estoque-risk-share" class="progress progress-error" value="0" max="100" aria-label="Percentual de IDs acima de 60 dias"></progress>
+          <div id="estoque-critical-list" class="stock-critical-list">Carregando...</div>
+          <button id="estoque-view-critical" class="btn btn-sm btn-outline w-full" type="button">Ver registros críticos<i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 1 · Distribuição -->
+    <section class="stock-analytic-slide" data-carousel-slide hidden>
+      <div class="stock-mini-kpis" aria-label="Resumo da distribuição">
+        <div><span>Part Numbers distintos</span><strong id="estoque-dist-unique">--</strong></div>
+        <div><span>Concentração nos 3 maiores PN</span><strong id="estoque-dist-top3">--</strong></div>
+        <div><span>Áreas ocupadas</span><strong id="estoque-dist-areas">--</strong></div>
+        <div><span>IDs sem endereço</span><strong id="estoque-dist-no-address">--</strong></div>
+      </div>
+      <div class="stock-pareto-layout">
+        <article class="stock-panel stock-pareto"><div class="stock-panel-heading"><h2>Concentração do estoque por Part Number</h2><p class="stock-muted">12 maiores volumes e percentual acumulado · clique em uma barra para filtrar o PN</p></div><div class="stock-chart"><canvas id="estoque-pareto-chart" role="img" aria-label="Concentração do estoque por Part Number"></canvas></div></article>
+        <article class="stock-panel stock-top-parts">
+          <div class="stock-panel-heading"><h2>Maiores volumes</h2><p class="stock-muted">Part Numbers com mais peças no recorte</p></div>
+          <div class="stock-table-scroll stock-table-scroll--short"><table class="table table-sm stock-table"><thead><tr><th>#</th><th>Part Number</th><th class="text-right">IDs</th><th class="text-right">Peças</th><th class="text-right">% acum.</th><th class="text-right">Maior aging</th></tr></thead><tbody id="estoque-top-parts-tbody"></tbody></table></div>
+        </article>
+      </div>
+      <article class="stock-panel"><div class="stock-panel-heading"><h2>Ocupação por área do galpão</h2><p class="stock-muted">Peças por área de endereço · parte acima de 60 dias destacada · clique para filtrar a área</p></div><div class="stock-chart stock-chart--area"><canvas id="estoque-area-chart" role="img" aria-label="Ocupação por área do galpão"></canvas></div></article>
+      <div class="stock-grid-2">
+        <article class="stock-panel"><div class="stock-panel-heading"><h2>Fluxo de aprovação</h2><p class="stock-muted">Quantidade de peças por status AP</p></div><div class="stock-chart"><canvas id="estoque-status-chart" role="img" aria-label="Fluxo de aprovação"></canvas></div></article>
+        <article class="stock-panel"><div class="stock-panel-heading"><h2>Situação das peças</h2><p class="stock-muted">Quantidade de peças por validação</p></div><div class="stock-chart"><canvas id="estoque-validation-chart" role="img" aria-label="Situação das peças"></canvas></div></article>
+      </div>
+    </section>
+
+    <!-- 2 · Controle mensal -->
+    <section class="stock-analytic-slide" data-carousel-slide hidden>
+      <article class="stock-panel">
+        <div class="stock-section-header">
+          <div>
+            <h2>Saldo atual e entradas por mês</h2>
+            <p id="estoque-monthly-summary" class="stock-muted">Carregando consolidação mensal...</p>
+          </div>
+          <div class="stock-month-nav">
+            <button id="estoque-month-prev" type="button" class="btn btn-sm btn-square btn-ghost" aria-label="Mês anterior" title="Mês anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <label class="form-control"><span>Mês de referência</span><input id="estoque-control-month" type="month" class="input input-bordered input-sm"></label>
+            <button id="estoque-month-next" type="button" class="btn btn-sm btn-square btn-ghost" aria-label="Próximo mês" title="Próximo mês"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <div class="stock-panel-heading"><h2>Entradas nos últimos 12 meses</h2><p class="stock-muted">Peças do estoque atual por mês de entrada e categoria · clique em um mês para selecioná-lo</p></div>
+        <div class="stock-chart"><canvas id="estoque-monthly-trend-chart" role="img" aria-label="Entradas por mês e categoria"></canvas></div>
+      </article>
+      <div id="estoque-monthly-controls" class="stock-monthly-grid">
+        <div class="stock-empty">Carregando controles...</div>
+      </div>
+      <p class="stock-muted stock-footnote">Base completa, sem os filtros do painel. Entradas referentes ao mês selecionado; saldo e aging referentes ao estoque atual. Total líquido = saldo atual menos peças acima de 60 dias.</p>
+    </section>
+
+    <!-- 3 · Registros -->
+    <section class="stock-analytic-slide" data-carousel-slide hidden>
+      <article class="stock-panel stock-records">
+        <div class="stock-records-toolbar">
+          <div><h2>Tabela operacional</h2><p class="stock-muted">Todos os registros do recorte atual · <span id="estoque-table-count">0 registros</span></p></div>
+          <label class="input input-bordered input-sm stock-search"><i class="bi bi-search" aria-hidden="true"></i><input aria-label="Pesquisar nos registros filtrados" id="estoque-table-search" type="search" placeholder="Pesquisar no resultado atual"></label>
+          <select aria-label="Ordenar registros" id="estoque-sort-mode" class="select select-bordered select-sm"><option value="aging_desc">Maior aging</option><option value="aging_asc">Menor aging</option><option value="qty_desc">Maior quantidade</option><option value="qty_asc">Menor quantidade</option><option value="updated_desc">Atualização recente</option><option value="part_number_asc">Part Number</option><option value="origin_asc">Origem</option></select>
+          <select aria-label="Itens por página" id="estoque-page-size" class="select select-bordered select-sm"><option value="50">50 itens</option><option value="100">100 itens</option><option value="250">250 itens</option><option value="all">Todos</option></select>
+        </div>
+        <div class="stock-table-scroll"><table class="table table-sm stock-table stock-records-table"><thead><tr><th>ID / BQR</th><th>Origem</th><th>Endereço</th><th>Part Number / Modelo</th><th>Part Name</th><th class="text-right">Qtde</th><th>Data Coleta</th><th class="text-right">Aging</th><th>Grupo</th><th>Status AP</th><th>Validação</th><th>Registro</th><th>Atualizado em</th></tr></thead><tbody id="estoque-dashboard-tbody"><tr><td colspan="13" class="stock-empty-cell">Carregando dados...</td></tr></tbody></table></div>
+        <div class="stock-pagination"><p id="estoque-pagination-summary" class="stock-muted">Mostrando 0 de 0 registros</p><div class="stock-pagination-controls"><p id="estoque-page-info">Página 1 de 1</p><div class="join"><button id="estoque-page-prev" type="button" class="btn btn-sm join-item"><i class="bi bi-chevron-left" aria-hidden="true"></i>Anterior</button><button id="estoque-page-next" type="button" class="btn btn-sm join-item">Próxima<i class="bi bi-chevron-right" aria-hidden="true"></i></button></div></div></div>
+      </article>
+    </section>
+
+    <!-- 4 · Descarte -->
+    <section class="stock-analytic-slide stock-disposal" data-carousel-slide hidden>
+      <article class="stock-panel">
+        <header class="stock-section-header">
+          <div><h2>Gestão de descarte</h2><p class="stock-muted">Base completa · últimos 12 meses · quantidades de peças</p></div>
+          <label class="form-control"><span>Mês dos indicadores</span><select id="estoque-disposal-month" class="select select-bordered select-sm" aria-label="Mês dos indicadores de descarte"></select></label>
+        </header>
+        <div class="stock-disposal-metrics" aria-label="Indicadores mensais de descarte">
+          <article class="stock-disposal-stat" data-tone="blue"><span><i class="bi bi-inbox" aria-hidden="true"></i>Elegíveis para descarte</span><strong id="estoque-disposal-eligible">--</strong><small>Estimativa do mês</small></article>
+          <article class="stock-disposal-stat" data-tone="green"><span><i class="bi bi-trash3" aria-hidden="true"></i>Peças descartadas</span><strong id="estoque-disposal-done">--</strong><small id="estoque-disposal-done-detail">Saídas por descarte</small></article>
+          <article class="stock-disposal-stat" data-tone="red"><span><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>Elegíveis não descartadas</span><strong id="estoque-disposal-remaining">--</strong><small>No mês selecionado</small></article>
+          <article class="stock-disposal-stat" data-tone="blue"><span><i class="bi bi-speedometer2" aria-hidden="true"></i>Execução do descarte</span><strong id="estoque-disposal-rate">--</strong><small>Elegíveis descartadas / elegíveis</small><progress id="estoque-disposal-progress" class="progress progress-primary" max="100" value="0" aria-label="Execução do descarte"></progress></article>
+        </div>
+      </article>
+      <article class="stock-panel stock-disposal-section" aria-labelledby="estoque-disposal-trend-title">
+        <div class="stock-panel-heading"><h2 id="estoque-disposal-trend-title">Evolução mensal</h2><p class="stock-muted">Elegíveis estimadas, descartes realizados e % de execução · clique em um mês para detalhá-lo</p></div>
+        <div class="stock-chart"><canvas id="estoque-disposal-chart" role="img" aria-label="Comparativo mensal de peças elegíveis e descartadas"></canvas></div>
+      </article>
+      <div class="stock-disposal-tables">
+        <article class="stock-panel stock-disposal-section" aria-labelledby="estoque-disposal-execution-title">
+          <div class="stock-panel-heading"><h2 id="estoque-disposal-execution-title">Execução por mês</h2><p class="stock-muted">Somente peças que atendem ao critério de elegibilidade · clique em uma linha para selecionar o mês</p></div>
+          <div class="stock-disposal-table-scroll"><table class="table table-sm stock-table"><thead><tr><th scope="col">Mês</th><th scope="col" class="text-right">Elegíveis</th><th scope="col" class="text-right">Descartadas elegíveis</th><th scope="col" class="text-right">Não descartadas</th><th scope="col" class="text-right">Execução</th></tr></thead><tbody id="estoque-disposal-tbody"></tbody></table></div>
+        </article>
+        <article class="stock-panel stock-disposal-section" aria-labelledby="estoque-disposal-attention-title">
+          <div class="stock-panel-heading"><h2 id="estoque-disposal-attention-title">Validação dos descartes</h2><p class="stock-muted">Descartes fora do critério ou sem dados suficientes</p></div>
+          <div class="stock-disposal-table-scroll"><table class="table table-sm stock-table"><thead><tr><th scope="col">Mês</th><th scope="col" class="text-right">Total descartado</th><th scope="col" class="text-right">A validar</th></tr></thead><tbody id="estoque-disposal-review-tbody"></tbody></table></div>
+        </article>
+      </div>
+      <p id="estoque-disposal-note" class="stock-muted stock-footnote"></p>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script defer src="{{ url_for('static', filename='js/dashboards/sqe/estoque.js') }}?v=20261009b"></script>
+{% endblock %}

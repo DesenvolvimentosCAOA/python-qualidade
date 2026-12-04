@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}Testes DEV - PPM - Internacional{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/testes_dev/fornecedor.css') }}?v=20261028b">
+
+<main id="sf-ppm-root" class="sf-page space-y-4"
+  data-ppm-url="{{ url_for('main.testes_dev_ppm_internacional_data') }}"
+  data-producao-url="{{ url_for('main.testes_dev_ppm_internacional_producao') }}"
+  data-salvar-producao-url="{{ url_for('main.testes_dev_ppm_internacional_producao_salvar') }}"
+  data-salvar-pecas-url="{{ url_for('main.testes_dev_ppm_internacional_pecas_salvar') }}"
+  data-motor-url="{{ url_for('main.testes_dev_motor_deteccao') }}"
+  data-can-edit="{{ '1' if can_edit else '0' }}">
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+        <i class="bi bi-speedometer2 text-2xl" aria-hidden="true"></i>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Testes DEV · Fornecedores</p>
+        <h1 class="page-title m-0 mt-1">PPM - Internacional</h1>
+        <p class="mt-1 text-sm text-base-content/60">Peças com defeito (BQRs SQE) por milhão de peças fornecidas, por montadora e por Part Number.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-end gap-2">
+      <label class="form-control">
+        <span class="label-text text-xs">Período</span>
+        <select id="sf-meses" class="select select-bordered select-sm">
+          {% for p in periods %}<option value="{{ p }}" {{ 'selected' if p == 6 else '' }}>Últimos {{ p }} meses fechados</option>{% endfor %}
+        </select>
+      </label>
+      <label class="form-control">
+        <span class="label-text text-xs">Tipo de BQR</span>
+        <select id="sf-tipo" class="select select-bordered select-sm">
+          <option value="">Todos</option><option value="REPOSICAO">Reposição</option><option value="MELHORIA">Melhoria</option>
+        </select>
+      </label>
+      <button id="sf-refresh" type="button" class="btn btn-outline btn-sm gap-1"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar</button>
+      <a class="btn btn-ghost btn-sm gap-1" href="{{ url_for('main.testes_dev_indice_fornecedor') }}"><i class="bi bi-award" aria-hidden="true"></i>Índice de Fornecedor</a>
+    </div>
+  </header>
+
+  <div id="sf-state" class="sf-panel p-10 text-center text-sm text-base-content/55">
+    <span class="loading loading-spinner loading-md text-primary"></span><p class="mt-2">Calculando PPM...</p>
+  </div>
+
+  <div id="sf-content" class="hidden space-y-4">
+    <p id="sf-periodo" class="text-sm text-base-content/65"></p>
+    <div id="sf-avisos" class="space-y-2"></div>
+    <section id="sf-brands" class="grid gap-4 lg:grid-cols-2" aria-label="PPM por montadora"></section>
+
+    <article class="sf-panel p-3">
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-bold">PPM mensal — últimos 12 meses fechados</h2>
+        <ul id="sf-legend" class="flex flex-wrap gap-3 text-xs text-base-content/65" aria-label="Legenda"></ul>
+      </div>
+      <div id="sf-chart" class="sf-chart" role="img" aria-label="Gráfico de barras do PPM mensal por montadora"></div>
+    </article>
+
+    <article class="sf-panel overflow-hidden">
+      <div class="flex flex-col gap-2 border-b border-base-300 px-3 py-2 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 class="text-sm font-bold">Part Numbers com maior PPM no período</h2>
+          <p id="sf-pn-resumo" class="text-xs text-base-content/60"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="sf-pn-marca" class="select select-bordered select-sm" aria-label="Filtrar montadora">
+            <option value="">Todas as montadoras</option>
+            {% for key, label in brands.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+          </select>
+          <label class="input input-bordered input-sm flex items-center gap-2 lg:w-64">
+            <i class="bi bi-funnel text-base-content/40" aria-hidden="true"></i>
+            <input id="sf-pn-filtro" type="search" class="min-w-0 grow" placeholder="Filtrar Part Number ou nome" autocomplete="off" aria-label="Filtrar peças">
+          </label>
+        </div>
+      </div>
+      <div class="sf-table-wrap">
+        <table class="table table-sm sf-table">
+          <thead>
+            <tr><th class="w-8">#</th><th>Montadora</th><th>Part Number</th><th>Modelos</th><th class="text-right">Peças c/ defeito</th><th class="text-right">BQRs</th>
+              <th class="text-right">Qtd/veículo</th><th class="text-right">Peças fornecidas</th><th class="text-right">PPM</th><th>Último BQR</th><th class="text-right">Ação</th></tr>
+          </thead>
+          <tbody id="sf-pn-body"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="sf-panel overflow-hidden" id="sf-producao-panel">
+      <div class="flex flex-col gap-1 border-b border-base-300 px-3 py-2 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 class="text-sm font-bold">Produção e peças por veículo (denominador)</h2>
+          <p class="text-xs text-base-content/60">
+            Veículos vêm do Financeiro › Parada de Linha (TTL produzido). Um ajuste aqui prevalece sobre o Financeiro; apagar o valor ajustado volta ao Financeiro.
+            {% if not can_edit %}<span class="font-semibold">Somente leitura: seu acesso não permite ajustar.</span>{% endif %}
+          </p>
+        </div>
+        <ul class="flex flex-wrap gap-3 text-xs text-base-content/65">
+          <li><span class="badge badge-ghost badge-xs mr-1"></span>Financeiro</li>
+          <li><span class="badge badge-warning badge-xs mr-1"></span>Ajuste manual</li>
+        </ul>
+      </div>
+      <div class="sf-table-wrap">
+        <table class="table table-xs sf-table">
+          <thead id="sf-prod-head"></thead>
+          <tbody id="sf-prod-body"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <details class="sf-panel">
+      <summary class="cursor-pointer px-3 py-2 text-sm font-bold">Como é calculado</summary>
+      <div class="grid gap-4 border-t border-base-300 p-3 text-sm text-base-content/75 lg:grid-cols-2">
+        <div class="space-y-2">
+          <p><strong>PPM</strong> = peças com defeito ÷ peças fornecidas × 1.000.000. Peças com defeito é a soma da quantidade dos BQRs SQE
+            (cadastro atual e arquivo) da montadora, sem cancelados. BQRs com quantidade acima de {{ '{:,}'.format(qtde_max).replace(',', '.') }} são tratados como erro de digitação e ficam fora.</p>
+          <p><strong>Peças fornecidas</strong> ≈ veículos produzidos × peças por veículo. Peças por veículo vem do JOB Master (média entre as versões completas
+            da soma de qtd_carro; linha sem quantidade conta 1) ou do ajuste nesta página.</p>
+        </div>
+        <div class="space-y-2">
+          <p><strong>Meses considerados.</strong> Só entram meses com produção informada <em>e</em> com dados do SQE no sistema (meses de transição do legado não contam como zero defeito).
+            O mês corrente fica fora por estar incompleto.</p>
+          <p><strong>Por Part Number.</strong> Peças fornecidas = veículos da montadora × qtd_carro do PN no JOB Master (maior entre as versões; PN fora do JOB conta 1).
+            A produção é da montadora inteira, então PNs exclusivos de um modelo ficam com PPM subestimado — use o ranking para priorizar, não como valor contratual.</p>
+        </div>
+      </div>
+    </details>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/testes_dev/ppm_internacional.js') }}?v=20261028"></script>
+{% endblock %}

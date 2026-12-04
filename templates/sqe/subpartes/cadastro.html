@@ -1,0 +1,216 @@
+{% extends 'base.html' %}
+
+{% block title %}SQE - Sub-Partes - Cadastro{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/subpartes.css', v='20261030c') }}">
+
+<div
+  id="subpartes-cadastro-root"
+  class="sp-page space-y-4 px-3 py-5 sm:px-5"
+  data-modelos-url="{{ url_for('main.sq_subpartes_cadastro_modelos') }}"
+  data-versoes-url="{{ url_for('main.sq_subpartes_cadastro_versoes') }}"
+  data-pecas-url="{{ url_for('main.sq_subpartes_cadastro_pecas') }}"
+  data-save-url="{{ url_for('main.sq_subpartes_cadastro_salvar') }}"
+  data-subcomponentes-url="{{ url_for('main.sq_subpartes_subcomponentes_data') }}"
+  data-catalogo-url="{{ url_for('main.sq_subpartes_subcomponentes') }}"
+  data-delete-url="{{ url_for('main.sq_subpartes_subcomponentes_excluir', row_id=0) }}"
+  data-admin="{{ '1' if is_admin_user else '0' }}"
+>
+  <script id="subpartes-brand-options" type="application/json">{{ brand_options | tojson }}</script>
+
+  <header class="flex flex-col gap-3 border-b border-base-300 pb-4 sm:flex-row sm:items-end sm:justify-between">
+    <div class="min-w-0">
+      <p class="sp-kicker"><i class="bi bi-diagram-3" aria-hidden="true"></i>SQE · Sub-Partes</p>
+      <h1 class="sp-title mt-1">Cadastro de Sub-Partes</h1>
+      <p class="mt-1 text-sm text-base-content/60">Escolha a peça do catálogo JOB e registre a sub-parte. O Sub Number é gerado pelo sistema.</p>
+    </div>
+    <a href="{{ url_for('main.sq_subpartes_subcomponentes') }}" class="btn btn-outline btn-sm gap-2 self-start sm:self-auto">
+      <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>Ver catálogo
+    </a>
+  </header>
+
+  <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
+    <!-- Resumo da seleção: acima no celular, fixo à direita no desktop. -->
+    <aside class="sp-panel order-first p-4 lg:sticky lg:order-none lg:top-[calc(var(--nav-height,64px)+12px)] lg:col-start-2 lg:row-start-1" aria-label="Resumo da seleção">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-black uppercase tracking-wide text-base-content/70">Sua seleção</h2>
+        <button id="sp-restart" type="button" class="btn btn-ghost btn-xs gap-1 hidden" title="Recomeçar a seleção">
+          <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Recomeçar
+        </button>
+      </div>
+      <ol id="sp-steps" class="mt-2">
+        {% for key, label in [('marca', 'Marca'), ('veiculo', 'Veículo'), ('versao', 'Versão'), ('peca', 'Peça')] %}
+        <li class="sp-step" data-step="{{ key }}" data-state="pending">
+          <span class="sp-step-dot" aria-hidden="true">{{ loop.index }}</span>
+          <span class="min-w-0">
+            <span class="sp-step-label block">{{ label }}</span>
+            <span class="sp-step-value block" data-step-value>Não selecionado</span>
+          </span>
+          <button type="button" class="btn btn-ghost btn-xs hidden" data-step-edit="{{ key }}" aria-label="Alterar {{ label | lower }}">Alterar</button>
+        </li>
+        {% endfor %}
+      </ol>
+
+      <div id="sp-existing" class="mt-3 hidden border-t border-base-300 pt-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-xs font-black uppercase tracking-wide text-base-content/60">Sub-partes desta peça</h3>
+          <span id="sp-existing-count" class="badge badge-sm">0</span>
+        </div>
+        <div id="sp-existing-state" class="mt-2 text-xs text-base-content/60"></div>
+        <ul id="sp-existing-list" class="mt-2 max-h-64 space-y-1 overflow-y-auto"></ul>
+        <a id="sp-existing-more" class="link link-primary mt-2 hidden text-xs" href="#">Ver todas no catálogo</a>
+      </div>
+    </aside>
+
+    <section class="sp-panel min-w-0 lg:col-start-1 lg:row-start-1" aria-live="polite">
+      <div class="flex flex-wrap items-center gap-3 border-b border-base-300 px-4 py-3 sm:px-5">
+        <button id="sp-back" type="button" class="btn btn-outline btn-sm gap-1 hidden">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>Voltar
+        </button>
+        <div class="min-w-0 flex-1">
+          <p id="sp-stage-count" class="text-xs font-bold uppercase text-primary">Etapa 1 de 5</p>
+          <h2 id="sp-stage-title" class="text-lg font-black leading-tight">Selecione a marca</h2>
+        </div>
+        <label id="sp-filter-wrap" class="input input-bordered input-sm hidden w-full items-center gap-2 sm:w-64">
+          <i class="bi bi-search text-base-content/45" aria-hidden="true"></i>
+          <input id="sp-filter" type="search" class="min-w-0 grow" placeholder="Filtrar" aria-label="Filtrar opções">
+        </label>
+      </div>
+
+      <div class="p-4 sm:p-5">
+        <!-- 1. Marca -->
+        <div id="sp-screen-marca" data-screen>
+          <div id="sp-marca-grid" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"></div>
+          <div id="sp-marca-empty" class="hidden rounded-lg border border-dashed border-base-300 p-8 text-center text-sm text-base-content/60">
+            Nenhuma marca com versões ativas no catálogo JOB.
+          </div>
+        </div>
+
+        <!-- 2. Veículo -->
+        <div id="sp-screen-veiculo" class="hidden" data-screen>
+          <div id="sp-veiculo-grid" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"></div>
+        </div>
+
+        <!-- 3. Versão -->
+        <div id="sp-screen-versao" class="hidden" data-screen>
+          <div id="sp-versao-grid" class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3"></div>
+        </div>
+
+        <!-- 4. Peça -->
+        <div id="sp-screen-peca" class="hidden space-y-3" data-screen>
+          <label class="input input-bordered flex items-center gap-2">
+            <i class="bi bi-search text-base-content/45" aria-hidden="true"></i>
+            <input id="sp-peca-search" type="search" class="min-w-0 grow" placeholder="Buscar por Part Number ou nome da peça" aria-label="Buscar peça">
+          </label>
+          <div class="sp-panel overflow-hidden">
+            <div class="sp-table-wrap">
+              <table class="sp-table table table-sm">
+                <thead>
+                  <tr>
+                    <th class="w-14">Foto</th>
+                    <th>Part Number</th>
+                    <th>Part Name</th>
+                    <th class="w-28 text-right"><span class="sr-only">Ação</span></th>
+                  </tr>
+                </thead>
+                <tbody id="sp-peca-tbody"></tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-base-300 px-3 py-2">
+              <span id="sp-peca-page-info" class="text-xs text-base-content/60">—</span>
+              <div class="join">
+                <button id="sp-peca-prev" type="button" class="btn btn-sm join-item" aria-label="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+                <button id="sp-peca-next" type="button" class="btn btn-sm join-item" aria-label="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Dados da sub-parte -->
+        <form id="sp-screen-form" class="hidden space-y-4" data-screen novalidate>
+          <div class="flex items-center gap-3 rounded-lg border border-base-300 bg-base-200/50 p-3">
+            <div id="sp-form-thumb" class="shrink-0"><span class="sp-thumb sp-thumb-fallback h-16 w-16">Sem foto</span></div>
+            <div class="min-w-0">
+              <p id="sp-form-path" class="truncate text-xs text-base-content/60">—</p>
+              <p id="sp-form-pn" class="sp-mono truncate text-base font-black">—</p>
+              <p id="sp-form-name" class="truncate text-sm font-semibold">—</p>
+            </div>
+          </div>
+
+          <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_220px]">
+            <label class="form-control">
+              <span class="label-text mb-1 text-sm font-semibold">Nome da sub-parte (Sub Name) <span class="text-error">*</span></span>
+              <input id="sp-sub-name" type="text" class="input input-bordered" maxlength="150" autocomplete="off"
+                     placeholder="Ex.: Clip de fixação do painel" aria-describedby="sp-sub-name-hint" required>
+              <span id="sp-sub-name-hint" class="mt-1 text-xs text-base-content/60">Use o nome pelo qual a sub-parte é identificada na linha.</span>
+            </label>
+            <div class="form-control">
+              <span class="label-text mb-1 text-sm font-semibold">Sub Number previsto</span>
+              <span class="input input-bordered flex items-center gap-2 bg-base-200/70" title="Confirmado pelo sistema ao salvar">
+                <i class="bi bi-lock text-base-content/45" aria-hidden="true"></i>
+                <span id="sp-sub-number-preview" class="sp-mono truncate font-bold">—</span>
+              </span>
+              <span class="mt-1 text-xs text-base-content/60">Part Number + sequência; confirmado ao salvar.</span>
+            </div>
+          </div>
+
+          <div id="sp-duplicate-warning" class="alert alert-warning hidden py-2 text-sm" role="status">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <span>Já existe uma sub-parte com esse nome para esta peça.</span>
+          </div>
+
+          <div class="form-control">
+            <span class="label-text mb-1 text-sm font-semibold">Foto da sub-parte <span class="font-normal text-base-content/60">(opcional)</span></span>
+            <label id="sp-dropzone" class="sp-dropzone" for="sp-foto">
+              <span id="sp-foto-preview-wrap" class="sp-thumb sp-thumb-fallback sp-dropzone-preview">Sem foto</span>
+              <span class="min-w-0 flex-1">
+                <span id="sp-foto-name" class="block truncate font-semibold">Selecione ou arraste uma imagem</span>
+                <span class="block text-xs text-base-content/60">JPG, PNG ou WEBP. A foto fica vinculada ao Sub Number.</span>
+              </span>
+              <button id="sp-foto-clear" type="button" class="btn btn-ghost btn-sm hidden" aria-label="Remover foto selecionada">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
+            </label>
+            <input id="sp-foto" type="file" class="sr-only" accept="image/*">
+          </div>
+
+          <div class="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
+            <button id="sp-form-cancel" type="button" class="btn btn-ghost">Escolher outra peça</button>
+            <button id="sp-save-btn" type="submit" class="btn btn-primary gap-2">
+              <i class="bi bi-check2-circle" aria-hidden="true"></i>Salvar sub-parte
+            </button>
+          </div>
+        </form>
+
+        <!-- 6. Concluído -->
+        <div id="sp-screen-done" class="hidden" data-screen>
+          <div class="mx-auto max-w-xl py-4 text-center">
+            <span class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-success/15 text-success">
+              <i class="bi bi-check2-circle text-3xl" aria-hidden="true"></i>
+            </span>
+            <h3 class="mt-3 text-xl font-black">Sub-parte cadastrada</h3>
+            <p id="sp-done-name" class="mt-1 text-sm text-base-content/70">—</p>
+            <div class="mt-3 inline-flex items-center gap-2 rounded-lg border border-base-300 bg-base-200/60 px-3 py-2">
+              <span class="text-xs font-bold uppercase text-base-content/55">Sub Number</span>
+              <span id="sp-done-number" class="sp-mono text-lg font-black text-primary">—</span>
+              <button id="sp-done-copy" type="button" class="btn btn-ghost btn-xs" aria-label="Copiar Sub Number" title="Copiar">
+                <i class="bi bi-clipboard" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
+              <button id="sp-done-again" type="button" class="btn btn-primary gap-2"><i class="bi bi-plus-lg" aria-hidden="true"></i>Outra sub-parte desta peça</button>
+              <button id="sp-done-other" type="button" class="btn btn-outline">Escolher outra peça</button>
+              <a id="sp-done-catalog" class="btn btn-ghost" href="#">Abrir no catálogo</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/sqe/subpartes/cadastro.js') }}?v=20261030c"></script>
+{% endblock %}

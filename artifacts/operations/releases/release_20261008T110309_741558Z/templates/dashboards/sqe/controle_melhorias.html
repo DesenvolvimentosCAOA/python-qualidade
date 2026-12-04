@@ -1,0 +1,277 @@
+{% extends 'base.html' %}
+
+{% block title %}KPI Gerencial - Controle de Melhorias{% endblock %}
+
+{% block content %}
+<style>
+  #melhorias-root {
+    --kpi-blue: #2563eb;
+    --kpi-cyan: #0891b2;
+    --kpi-amber: #d97706;
+    --kpi-red: #dc2626;
+    --kpi-green: #16a34a;
+    --kpi-violet: #7c3aed;
+  }
+
+  .melhoria-toolbar,
+  .melhoria-kpi,
+  .melhoria-panel,
+  .melhoria-carousel-nav {
+    border: 1px solid oklch(var(--b3));
+    background: oklch(var(--b1));
+    border-radius: 8px;
+  }
+
+  .melhoria-kpi {
+    min-height: 116px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .melhoria-kpi::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--kpi-accent, var(--kpi-blue));
+  }
+
+  .melhoria-kpi-icon {
+    align-items: center;
+    background: color-mix(in srgb, var(--kpi-accent, var(--kpi-blue)) 12%, transparent);
+    border-radius: 6px;
+    color: var(--kpi-accent, var(--kpi-blue));
+    display: inline-flex;
+    height: 34px;
+    justify-content: center;
+    width: 34px;
+  }
+
+  .melhoria-chart-wrap { height: 330px; min-height: 330px; }
+  .melhoria-chart-wrap--wide { height: 360px; min-height: 360px; }
+
+  .melhoria-progress-track {
+    background: oklch(var(--b3));
+    border-radius: 999px;
+    height: 8px;
+    overflow: hidden;
+  }
+
+  .melhoria-progress-fill {
+    border-radius: inherit;
+    height: 100%;
+    min-width: 0;
+    transition: width 320ms ease;
+  }
+
+  .melhoria-status-dot {
+    border-radius: 999px;
+    display: inline-block;
+    height: 8px;
+    width: 8px;
+  }
+
+  .melhoria-table tbody tr[data-priority='high'] { background: color-mix(in srgb, #dc2626 7%, transparent); }
+  .melhoria-table tbody tr[data-priority='medium'] { background: color-mix(in srgb, #d97706 6%, transparent); }
+  .melhoria-table tbody tr:hover { background: oklch(var(--b2)); }
+
+  @media (max-width: 767px) {
+    .melhoria-chart-wrap,
+    .melhoria-chart-wrap--wide { height: 290px; min-height: 290px; }
+    .melhoria-kpi { min-height: 104px; padding: 14px; }
+  }
+</style>
+
+<div id="melhorias-root" class="w-full px-3 pb-8 md:px-5 space-y-5">
+  <section class="melhoria-toolbar px-5 py-5 md:px-6">
+    <div class="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
+      <div class="min-w-0">
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-base-content/55">Dashboards &middot; SQE</p>
+        <div class="mt-1 flex flex-wrap items-center gap-3">
+          <h1 class="text-2xl font-black md:text-3xl">Controle de Melhorias</h1>
+          <span class="badge badge-outline badge-sm">{{ data_scope_label }}</span>
+          {% if selected_month %}<span class="badge badge-outline badge-sm">M&ecirc;s: {{ selected_month_label }}</span>{% endif %}
+        </div>
+        <p class="mt-1 text-sm text-base-content/65">Indicadores de tratamento, prazos e resposta por marca.</p>
+      </div>
+
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div>
+          <span class="mb-1 block text-[11px] font-semibold uppercase tracking-[0.14em] text-base-content/55">Base</span>
+          <div class="join" aria-label="Origem dos dados">
+            <a href="{{ url_for('main.sq_dashboards_controle_melhorias', fonte='atual', mes=selected_month or None) }}" class="btn btn-sm join-item {{ 'btn-primary' if data_scope == 'atual' else 'btn-ghost' }}">Atual</a>
+            <a href="{{ url_for('main.sq_dashboards_controle_melhorias', fonte='legado', mes=selected_month or None) }}" class="btn btn-sm join-item {{ 'btn-primary' if data_scope == 'legado' else 'btn-ghost' }}">Legado</a>
+          </div>
+        </div>
+        <form method="get" class="flex items-end gap-2">
+          <input type="hidden" name="fonte" value="{{ data_scope }}">
+          <label class="form-control">
+            <span class="mb-1 block text-[11px] font-semibold uppercase tracking-[0.14em] text-base-content/55">M&ecirc;s</span>
+            <select name="mes" class="select select-bordered select-sm min-w-36" aria-label="Filtrar por mês">
+              <option value="">Todos</option>
+              {% for month_value, month_label in month_options %}
+                <option value="{{ month_value }}" {{ 'selected' if selected_month == month_value else '' }}>{{ month_label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button type="submit" class="btn btn-sm btn-outline btn-square" title="Aplicar filtro de mês" aria-label="Aplicar filtro de mês"><span class="material-icons text-lg">filter_alt</span></button>
+        </form>
+        <div>
+          <span class="mb-1 block text-[11px] font-semibold uppercase tracking-[0.14em] text-base-content/55">Marca</span>
+          <div class="join" role="group" aria-label="Filtro de marca">
+            <button type="button" class="btn btn-sm join-item btn-primary" data-melhoria-scope="geral">Geral</button>
+            <button type="button" class="btn btn-sm join-item btn-ghost" data-melhoria-scope="chery">Chery</button>
+            <button type="button" class="btn btn-sm join-item btn-ghost" data-melhoria-scope="changan">Changan</button>
+          </div>
+        </div>
+        <a class="btn btn-sm btn-outline gap-2" href="{{ url_for('main.sq_lista_mestra_melhoria') }}">
+          <span class="material-icons text-lg">table_view</span>
+          Lista mestra
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6" aria-label="Indicadores principais">
+    <article class="melhoria-kpi" style="--kpi-accent: var(--kpi-blue)">
+      <div class="flex items-start justify-between gap-2">
+        <div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/55">BQRs</p><p id="melhorias-card-total-items" class="mt-2 text-3xl font-black">{{ overall.total_items }}</p></div>
+        <span class="melhoria-kpi-icon material-icons">assignment</span>
+      </div>
+      <p class="mt-2 text-xs text-base-content/60"><span id="melhorias-card-total-qty">{{ overall.total_qty }}</span> pe&ccedil;as envolvidas</p>
+    </article>
+    <article class="melhoria-kpi" style="--kpi-accent: var(--kpi-green)">
+      <div class="flex items-start justify-between gap-2">
+        <div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/55">Tratados</p><p id="melhorias-card-treated" class="mt-2 text-3xl font-black">{{ overall.total_treated }}</p></div>
+        <span class="melhoria-kpi-icon material-icons">task_alt</span>
+      </div>
+      <p class="mt-2 text-xs text-base-content/60"><span id="melhorias-card-treatment-rate">{{ overall.treatment_rate }}%</span> da base</p>
+    </article>
+    <article class="melhoria-kpi" style="--kpi-accent: var(--kpi-violet)">
+      <div class="flex items-start justify-between gap-2">
+        <div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/55">Conclu&iacute;dos</p><p id="melhorias-card-total-completed" class="mt-2 text-3xl font-black">{{ overall.total_completed }}</p></div>
+        <span class="melhoria-kpi-icon material-icons">verified</span>
+      </div>
+      <p class="mt-2 text-xs text-base-content/60"><span id="melhorias-card-completion-rate">{{ overall.completion_rate }}%</span> de fechamento</p>
+    </article>
+    <article class="melhoria-kpi" style="--kpi-accent: var(--kpi-cyan)">
+      <div class="flex items-start justify-between gap-2">
+        <div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/55">Em curso</p><p id="melhorias-card-total-in-progress" class="mt-2 text-3xl font-black">{{ overall.total_in_progress }}</p></div>
+        <span class="melhoria-kpi-icon material-icons">autorenew</span>
+      </div>
+      <p class="mt-2 text-xs text-base-content/60">Enviados e valida&ccedil;&atilde;o BP</p>
+    </article>
+    <article class="melhoria-kpi" style="--kpi-accent: var(--kpi-amber)">
+      <div class="flex items-start justify-between gap-2">
+        <div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/55">Pendentes</p><p id="melhorias-card-total-pending" class="mt-2 text-3xl font-black">{{ overall.total_pending }}</p></div>
+        <span class="melhoria-kpi-icon material-icons">pending_actions</span>
+      </div>
+      <p class="mt-2 text-xs text-base-content/60">Aguardando envio</p>
+    </article>
+    <article class="melhoria-kpi" style="--kpi-accent: var(--kpi-red)">
+      <div class="flex items-start justify-between gap-2">
+        <div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/55">Atrasados</p><p id="melhorias-card-total-overdue" class="mt-2 text-3xl font-black text-error">{{ overall.total_overdue }}</p></div>
+        <span class="melhoria-kpi-icon material-icons">notification_important</span>
+      </div>
+      <p class="mt-2 text-xs text-base-content/60">Prazo superior a 7 dias</p>
+    </article>
+  </section>
+
+  <section class="melhoria-carousel-nav px-4 py-3 md:px-5">
+    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div>
+        <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-base-content/50">Vis&atilde;o gerencial</p>
+        <h2 id="melhorias-carousel-title" class="text-lg font-bold">Resumo executivo</h2>
+      </div>
+      <div class="flex items-center gap-2 self-end md:self-auto">
+        <button id="melhorias-carousel-prev" type="button" class="btn btn-sm btn-square btn-ghost" aria-label="Slide anterior" title="Slide anterior"><span class="material-icons">chevron_left</span></button>
+        <div class="join" role="tablist" aria-label="Vis&otilde;es do painel">
+          <button type="button" class="btn btn-sm join-item btn-primary" data-carousel-index="0">Resumo</button>
+          <button type="button" class="btn btn-sm join-item btn-ghost" data-carousel-index="1">Marcas</button>
+          <button type="button" class="btn btn-sm join-item btn-ghost" data-carousel-index="2">Prioridades</button>
+        </div>
+        <button id="melhorias-carousel-next" type="button" class="btn btn-sm btn-square btn-ghost" aria-label="Pr&oacute;ximo slide" title="Pr&oacute;ximo slide"><span class="material-icons">chevron_right</span></button>
+      </div>
+    </div>
+  </section>
+
+  <div id="melhorias-carousel-viewport" class="overflow-hidden transition-[height] duration-300 ease-out">
+    <div id="melhorias-carousel-track" class="flex items-start transition-transform duration-500 ease-out">
+      <section class="w-full shrink-0 space-y-4" data-melhoria-slide="0">
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-5">
+          <article class="melhoria-panel p-5 xl:col-span-3">
+            <div class="flex items-start justify-between gap-3">
+              <div><h3 class="font-bold">Distribui&ccedil;&atilde;o da carteira</h3><p id="melhorias-status-subtitle" class="text-xs text-base-content/60">Todos os status da base selecionada</p></div>
+              <span id="melhorias-active-scope" class="badge badge-outline">Geral</span>
+            </div>
+            <div class="melhoria-chart-wrap mt-3"><canvas id="melhorias-status-chart"></canvas></div>
+          </article>
+
+          <article class="melhoria-panel p-5 xl:col-span-2">
+            <div><h3 class="font-bold">Sa&uacute;de da tratativa</h3><p class="text-xs text-base-content/60">Leitura de cobertura e risco da carteira</p></div>
+            <div class="mt-6 space-y-6">
+              <div>
+                <div class="mb-2 flex items-center justify-between gap-3"><span class="text-sm font-medium">Itens tratados</span><strong id="melhorias-health-treated">0%</strong></div>
+                <div class="melhoria-progress-track"><div id="melhorias-health-treated-bar" class="melhoria-progress-fill bg-success"></div></div>
+              </div>
+              <div>
+                <div class="mb-2 flex items-center justify-between gap-3"><span class="text-sm font-medium">Conclu&iacute;dos</span><strong id="melhorias-health-completed">0%</strong></div>
+                <div class="melhoria-progress-track"><div id="melhorias-health-completed-bar" class="melhoria-progress-fill bg-primary"></div></div>
+              </div>
+              <div>
+                <div class="mb-2 flex items-center justify-between gap-3"><span class="text-sm font-medium">Respostas recebidas</span><strong id="melhorias-health-response">0%</strong></div>
+                <div class="melhoria-progress-track"><div id="melhorias-health-response-bar" class="melhoria-progress-fill bg-info"></div></div>
+              </div>
+              <div class="border-t border-base-300 pt-5">
+                <div class="flex items-center justify-between gap-4">
+                  <div><p class="text-xs uppercase tracking-[0.14em] text-base-content/55">Exigem aten&ccedil;&atilde;o</p><p id="melhorias-attention-total" class="mt-1 text-3xl font-black">0</p></div>
+                  <span class="melhoria-kpi-icon material-icons" style="--kpi-accent: var(--kpi-red)">priority_high</span>
+                </div>
+                <p id="melhorias-attention-text" class="mt-2 text-xs text-base-content/60">Pendentes e atrasados</p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="w-full shrink-0 space-y-4" data-melhoria-slide="1">
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          <article class="melhoria-panel p-5 xl:col-span-2">
+            <div><h3 class="font-bold">Status por marca</h3><p class="text-xs text-base-content/60">Comparativo da carteira Chery e Changan</p></div>
+            <div class="melhoria-chart-wrap--wide mt-3"><canvas id="brandComparisonChart"></canvas></div>
+          </article>
+          <div id="melhorias-brand-scorecards" class="grid gap-4"></div>
+        </div>
+      </section>
+
+      <section class="w-full shrink-0" data-melhoria-slide="2">
+        <article class="melhoria-panel overflow-hidden">
+          <div class="flex flex-col gap-2 border-b border-base-300 px-5 py-4 md:flex-row md:items-center md:justify-between">
+            <div><h3 class="font-bold">Fila de atua&ccedil;&atilde;o</h3><p class="text-xs text-base-content/60">Atrasados e pendentes aparecem primeiro</p></div>
+            <span id="melhorias-priority-count" class="badge badge-outline">0 itens</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="table table-sm melhoria-table min-w-[900px]">
+              <thead><tr><th>Prioridade</th><th>BQR</th><th>Marca</th><th>Pe&ccedil;a</th><th class="text-right">Qtde</th><th>Status</th><th>Envio</th><th>Resposta</th></tr></thead>
+              <tbody id="melhorias-priority-body"></tbody>
+            </table>
+          </div>
+          <div id="melhorias-priority-empty" class="hidden px-5 py-12 text-center text-sm text-base-content/60">Nenhum item para a sele&ccedil;&atilde;o atual.</div>
+        </article>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  window.MELHORIA_DATA = {
+    sections: {{ sections|tojson }},
+    overall: {{ overall|tojson }}
+  };
+</script>
+<script defer src="{{ url_for('static', filename='js/dashboards/sqe/controle_melhorias.js') }}?v=20260724-fallout"></script>
+{% endblock %}

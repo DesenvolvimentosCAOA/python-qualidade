@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}Report Diário{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reclamacoes/fila.css', v='20261014a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/registros_relatorios.css', v='20261014a') }}">
+{% set s = report.summary if report and report.summary else {} %}
+{% set range_value = report.date_range if report else '24h' %}
+<div
+  id="sqe-report-diario-root"
+  class="rq"
+  data-list-url="{{ url_for('main.sq_reclamacoes_report_diario_data') }}"
+  data-export-url="{{ url_for('main.sq_reclamacoes_report_diario_export') }}"
+>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-calendar2-check"></i></span>
+      <div>
+        <p class="rq-eyebrow">SQE · Reclamações</p>
+        <h1>Report Diário</h1>
+      </div>
+    </div>
+    <div class="rq-head-actions">
+      <span class="rq-scope"><i class="bi bi-clock-history" aria-hidden="true"></i> <span id="report-window-start">{{ report.window_start if report else '' }}</span> – <span id="report-window-end">{{ report.window_end if report else '' }}</span></span>
+      <button id="report-refresh" type="button" class="btn btn-sm btn-ghost btn-square" aria-label="Atualizar" title="Atualizar"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+      <button id="report-export" type="button" class="btn btn-sm btn-outline"><i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i> Exportar XLSX</button>
+    </div>
+  </header>
+
+  <section class="rq-kpis" aria-label="Resumo do período" aria-live="polite">
+    <div class="rq-kpi"><span>Emitidos</span><strong data-kpi="total">{{ s.total if s else (report.total if report else 0) }}</strong><small>Reposição e Sub-partes</small></div>
+    <div class="rq-kpi tone-success"><span>Ativos</span><strong data-kpi="ativos">{{ s.ativos if s else '–' }}</strong><small><span data-kpi="pecas">{{ s.pecas if s else '–' }}</span> peça(s)</small></div>
+    <div class="rq-kpi tone-error"><span>Cancelados</span><strong data-kpi="cancelados">{{ s.cancelados if s else '–' }}</strong><small>no período</small></div>
+    <div class="rq-kpi tone-warning"><span>Reposição</span><strong data-kpi="reposicao">{{ s.reposicao if s else '–' }}</strong><small>ativos</small></div>
+    <div class="rq-kpi tone-secondary"><span>Sub-partes</span><strong data-kpi="subpartes">{{ s.subpartes if s else '–' }}</strong><small>ativos</small></div>
+    <div class="rq-kpi"><span>Colaboradores</span><strong data-kpi="colaboradores">{{ s.colaboradores if s else '–' }}</strong><small>emitiram no período</small></div>
+  </section>
+
+  <section class="rq-panel" aria-label="IDs emitidos">
+    <div id="report-range-bar" class="rq-statusbar" role="group" aria-label="Período">
+      {% for value, label in [('24h', 'Últimas 24h'), ('7d', '7 dias'), ('30d', '30 dias'), ('between', 'Entre datas')] %}
+      <button type="button" class="rq-status" data-range="{{ value }}" aria-pressed="{{ 'true' if range_value == value else 'false' }}">{{ label }}</button>
+      {% endfor %}
+    </div>
+    <select id="report-date-range" class="hidden" aria-hidden="true" tabindex="-1">
+      {% for value in ['24h', '7d', '30d', 'between'] %}<option value="{{ value }}" {% if range_value == value %}selected{% endif %}>{{ value }}</option>{% endfor %}
+    </select>
+    <div id="report-dates" class="rq-toolbar is-compact {% if range_value != 'between' %}hidden{% endif %}">
+      <label id="report-start-wrap" class="flex flex-col gap-1 text-xs text-base-content/60">Data inicial
+        <input id="report-start-date" type="date" class="input input-bordered input-sm" value="{{ report.start_date if report else '' }}">
+      </label>
+      <label id="report-end-wrap" class="flex flex-col gap-1 text-xs text-base-content/60">Data final
+        <input id="report-end-date" type="date" class="input input-bordered input-sm" value="{{ report.end_date if report else '' }}">
+      </label>
+    </div>
+
+    <div class="rq-table-wrap">
+      <table class="table table-sm rq-table">
+        <thead>
+          <tr>
+            <th>BQR</th>
+            <th>Emitido em</th>
+            <th>Situação</th>
+            <th>Veículo</th>
+            <th>Peça</th>
+            <th class="rq-col-num">Qtde</th>
+            <th>Colaborador</th>
+          </tr>
+        </thead>
+        <tbody id="report-tbody" aria-live="polite">
+          <tr><td colspan="7" class="rq-empty"><span class="loading loading-spinner loading-sm"></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="rq-foot">
+      <div id="report-summary">{{ report.total if report else 0 }} resultado(s)</div>
+      <div class="rq-pager">
+        <label class="flex items-center gap-2">Itens
+          <select id="report-per-page" class="select select-bordered select-xs">
+            {% for value, label in [('20', '20'), ('50', '50'), ('100', '100'), ('all', 'Todos')] %}
+            <option value="{{ value }}" {% if (report.per_page_value if report else '20') == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button id="report-page-prev" type="button" class="btn btn-sm btn-ghost btn-square" aria-label="Página anterior" title="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <span id="report-page-info" class="rq-page-info">Página {{ report.page if report else 1 }} de {{ report.pages if report else 1 }}</span>
+        <button id="report-page-next" type="button" class="btn btn-sm btn-ghost btn-square" aria-label="Próxima página" title="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+    </footer>
+  </section>
+  <p class="rq-sub">Atualizado em <span id="report-generated-at">{{ report.generated_at if report else '' }}</span></p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/sqe/reclamacao/report_diario.js', v='20261019a') }}"></script>
+{% endblock %}

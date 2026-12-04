@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}SQE - Sub-Partes - Pedidos{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/subpartes.css', v='20261030d') }}">
+
+<div
+  id="subpartes-pedidos-root"
+  class="sp-page space-y-4 px-3 py-5 sm:px-5"
+  data-pedidos-url="{{ url_for('main.sq_subpartes_pedidos_data') }}"
+  data-status-url="{{ url_for('main.sq_subpartes_pedidos_status', pedido_id=0) }}"
+  data-gestao-url="{{ url_for('main.sq_subpartes_sc_gestao') }}"
+  data-initial-q="{{ initial_q }}"
+  data-initial-status="{{ initial_status }}"
+>
+  <header class="flex flex-col gap-3 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="min-w-0">
+      <p class="sp-kicker"><i class="bi bi-diagram-3" aria-hidden="true"></i>SQE · Sub-Partes</p>
+      <h1 class="sp-title mt-1">Pedidos de Sub-Partes</h1>
+      <p class="mt-1 text-sm text-base-content/60">Aprove, negue ou coloque pedidos em espera. Cada decisão fica no histórico do pedido.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="{{ url_for('main.sq_subpartes_solicitar') }}" class="btn btn-outline btn-sm gap-2"><i class="bi bi-cart-plus" aria-hidden="true"></i>Solicitar</a>
+      <a href="{{ url_for('main.sq_subpartes_sc_gestao') }}" class="btn btn-outline btn-sm gap-2"><i class="bi bi-truck" aria-hidden="true"></i>Atender aprovados</a>
+    </div>
+  </header>
+
+  <div id="ped-readonly" class="alert hidden py-2 text-sm" role="status">
+    <i class="bi bi-eye" aria-hidden="true"></i>
+    <span>Consulta apenas: seu nível de acesso não permite aprovar, negar ou colocar pedidos em espera.</span>
+  </div>
+
+  <section class="sp-panel space-y-3 p-3 sm:p-4" aria-label="Filtros">
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por status" id="ped-chips"></div>
+    <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto]">
+      <label class="input input-bordered input-sm flex items-center gap-2">
+        <i class="bi bi-search text-base-content/45" aria-hidden="true"></i>
+        <input id="ped-search" type="search" class="min-w-0 grow" placeholder="Buscar nº do pedido, solicitante, sub-parte ou Part Number" aria-label="Buscar pedidos">
+      </label>
+      <div id="ped-scope" class="join hidden" role="group" aria-label="Escopo">
+        <button type="button" class="btn btn-sm join-item" data-scope="todos">Todos os pedidos</button>
+        <button type="button" class="btn btn-sm join-item" data-scope="meus">Só os meus</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sp-panel overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-3 py-2 sm:px-4">
+      <p id="ped-status" class="text-sm text-base-content/70" aria-live="polite">Carregando...</p>
+      <p class="text-xs text-base-content/55">Em aberto e aprovados aguardando retirada aparecem primeiro. Pendente, aguardando e aprovado reservam saldo até a entrega.</p>
+    </div>
+    <div class="sp-table-wrap">
+      <table class="sp-table table table-sm">
+        <thead>
+          <tr>
+            <th class="w-8"><span class="sr-only">Expandir</span></th>
+            <th>Pedido</th>
+            <th class="hidden md:table-cell">Solicitante</th>
+            <th>Sub-parte</th>
+            <th class="text-right">Qtd</th>
+            <th class="hidden md:table-cell text-right">Estoque atual</th>
+            <th>Status</th>
+            <th class="text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="ped-tbody"></tbody>
+      </table>
+    </div>
+    <div class="flex items-center justify-between gap-2 border-t border-base-300 px-3 py-2 sm:px-4">
+      <span id="ped-page-label" class="text-xs text-base-content/60">—</span>
+      <div class="join">
+        <button id="ped-first" type="button" class="btn btn-sm join-item" aria-label="Primeira página"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></button>
+        <button id="ped-prev" type="button" class="btn btn-sm join-item" aria-label="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <button id="ped-next" type="button" class="btn btn-sm join-item" aria-label="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        <button id="ped-last" type="button" class="btn btn-sm join-item" aria-label="Última página"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<dialog id="ped-decision-modal" class="modal" aria-labelledby="ped-decision-title">
+  <form id="ped-decision-form" class="modal-box sp-modal-box w-[min(520px,calc(100vw-2rem))] max-w-none" novalidate>
+    <div class="border-b border-base-300 px-5 py-4">
+      <h3 id="ped-decision-title" class="text-lg font-black">—</h3>
+      <p id="ped-decision-sub" class="mt-1 text-sm text-base-content/60">—</p>
+    </div>
+    <div class="sp-modal-body space-y-3 p-5">
+      <dl class="grid grid-cols-3 gap-2 text-sm">
+        <div class="rounded-lg border border-base-300 p-2"><dt class="text-xs font-bold uppercase text-base-content/55">Pedido</dt><dd id="ped-decision-qtd" class="sp-qty text-lg">—</dd></div>
+        <div class="rounded-lg border border-base-300 p-2"><dt class="text-xs font-bold uppercase text-base-content/55">Estoque</dt><dd id="ped-decision-estoque" class="sp-qty text-lg">—</dd></div>
+        <div class="rounded-lg border border-base-300 p-2"><dt class="text-xs font-bold uppercase text-base-content/55">Solicitante</dt><dd id="ped-decision-who" class="truncate text-sm font-semibold">—</dd></div>
+      </dl>
+      <div id="ped-decision-warning" class="alert alert-warning hidden py-2 text-sm" role="status">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>O estoque atual é menor que a quantidade pedida.</span>
+      </div>
+      <p id="ped-decision-note" class="text-xs text-base-content/60"></p>
+      <label class="form-control">
+        <span class="label-text mb-1 text-sm font-semibold">Observação <span id="ped-decision-optional" class="font-normal text-base-content/55">(opcional)</span></span>
+        <textarea id="ped-decision-obs" class="textarea textarea-bordered min-h-20" maxlength="500" placeholder="Registrada no histórico do pedido"></textarea>
+      </label>
+    </div>
+    <div class="flex justify-end gap-2 border-t border-base-300 px-5 py-3">
+      <button type="button" class="btn btn-ghost" id="ped-decision-cancel">Cancelar</button>
+      <button type="submit" class="btn gap-2" id="ped-decision-submit">Confirmar</button>
+    </div>
+  </form>
+  <form method="dialog" class="modal-backdrop"><button>Fechar</button></form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/sqe/subpartes/sp_common.js') }}?v=20261030b"></script>
+<script defer src="{{ url_for('static', filename='js/sqe/subpartes/pedidos.js') }}?v=20261030d"></script>
+{% endblock %}

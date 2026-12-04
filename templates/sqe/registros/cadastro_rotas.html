@@ -1,0 +1,253 @@
+{% extends 'base.html' %}
+
+{% block title %}Registros - Cadastro - Rotas{% endblock %}
+
+{% block content %}
+<style>
+  .route-page { width: min(1480px, 100%); margin: 0 auto; }
+  .route-panel { border: 1px solid oklch(var(--b3) / .8); border-radius: 8px; background: oklch(var(--b1)); }
+  .route-view.hidden { display: none; }
+  .route-menu-grid { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+  .route-menu-button { min-height: 11rem; text-align: left; transition: border-color .18s ease, background-color .18s ease, transform .18s ease; }
+  .route-menu-button:hover, .route-menu-button:focus-visible { border-color: oklch(var(--p) / .55); background: oklch(var(--p) / .05); transform: translateY(-2px); outline: none; }
+  .route-create-actions { position: sticky; top: calc(var(--nav-height, 0px) + .25rem); z-index: 20; }
+  .route-table th { white-space: nowrap; font-size: .7rem; letter-spacing: .04em; text-transform: uppercase; }
+  .route-table td { vertical-align: middle; }
+  .route-description { min-width: 18rem; max-width: 34rem; white-space: normal; }
+  .route-card-grid { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+  .route-card { width: 100%; border: 1px solid oklch(var(--b3)); border-radius: 8px; background: oklch(var(--b1)); padding: .85rem; text-align: left; transition: border-color .15s ease, background-color .15s ease; }
+  .route-card:hover, .route-card:focus-visible, .route-card.is-selected { border-color: oklch(var(--p)); background: oklch(var(--p) / .07); outline: none; }
+  .route-car-media { display: grid; place-items: center; height: 5.5rem; border-radius: 6px; background: oklch(var(--b2) / .7); overflow: hidden; }
+  .route-car-media img { width: 100%; height: 5.5rem; object-fit: contain; }
+  .route-steps .step { font-size: .78rem; }
+  .route-modal-box { border-radius: 8px; width: min(620px, calc(100vw - 2rem)); max-width: 620px; }
+</style>
+
+<main
+  id="route-root"
+  class="route-page space-y-4"
+  data-data-url="{{ url_for('main.sq_registros_cadastro_rotas_data') }}"
+  data-parts-url="{{ url_for('main.sq_registros_cadastro_rotas_pecas') }}"
+  data-route-url="{{ url_for('main.sq_registros_cadastro_rotas_create') }}"
+  data-car-images='{{ {
+    "c655": url_for("static", filename="img/cars/C655.png"),
+    "c928": url_for("static", filename="img/cars/C928.png"),
+    "s202": url_for("static", filename="img/cars/S202.png"),
+    "tiggo5": url_for("static", filename="img/cars/tiggo5.png"),
+    "tiggo7": url_for("static", filename="img/cars/tiggo7.png"),
+    "tiggo8": url_for("static", filename="img/cars/tiggo8.png"),
+    "hr": url_for("static", filename="img/cars/HR.png"),
+    "tucson": url_for("static", filename="img/cars/tucson.png")
+  } | tojson }}'
+>
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-5 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+        <span class="material-icons text-2xl">alt_route</span>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">SQE · Registros</p>
+        <h1 class="page-title m-0 mt-1">Cadastro - Rotas</h1>
+        <p class="mt-1 text-sm text-base-content/60">Rotas de inspeção e retrabalho por peça e prédio.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2 self-start lg:self-auto">
+      {% if can_view_history %}
+      <a href="{{ url_for('main.sq_registros_historico_rotas') }}" class="btn btn-ghost btn-sm gap-2" title="Execuções lançadas das rotas">
+        <span class="material-icons text-base">history</span>Histórico - Registro de Rotas
+      </a>
+      {% endif %}
+      <button id="route-refresh" type="button" class="btn btn-outline btn-sm gap-2">
+        <span class="material-icons text-base">refresh</span>Atualizar
+      </button>
+    </div>
+  </header>
+
+  <section id="route-loading" class="route-panel grid min-h-72 place-items-center">
+    <div class="text-center">
+      <span class="loading loading-spinner loading-lg text-primary"></span>
+      <p class="mt-3 text-sm text-base-content/55">Carregando rotas...</p>
+    </div>
+  </section>
+
+  <section id="route-error" class="route-panel hidden p-8 text-center" role="alert">
+    <span class="material-icons text-3xl text-error">error</span>
+    <p id="route-error-text" class="mt-2 text-sm"></p>
+    <button id="route-retry" type="button" class="btn btn-sm btn-outline mt-4">Tentar novamente</button>
+  </section>
+
+  <div id="route-content" class="hidden">
+    <section id="route-view-menu" class="route-view space-y-4">
+      <div class="route-menu-grid grid gap-3">
+        <button type="button" class="route-menu-button route-panel flex flex-col justify-start gap-4 p-5" data-route-destination="list">
+          <span class="grid h-11 w-11 place-items-center rounded-lg bg-info/10 text-info"><span class="material-icons">table_view</span></span>
+          <span>
+            <strong class="block text-lg">Visualizar Rotas Cadastradas</strong>
+            <span class="mt-1 block text-sm text-base-content/55">Consultar e configurar as rotas existentes.</span>
+            <span id="route-menu-count" class="badge badge-ghost mt-3"></span>
+          </span>
+        </button>
+        <button id="route-menu-create" type="button" class="route-menu-button route-panel flex flex-col justify-start gap-4 p-5 hidden" data-route-destination="create">
+          <span class="grid h-11 w-11 place-items-center rounded-lg bg-primary/10 text-primary"><span class="material-icons">add_road</span></span>
+          <span>
+            <strong class="block text-lg">Cadastrar uma Rota</strong>
+            <span class="mt-1 block text-sm text-base-content/55">Selecionar modelo, versão e Part Number, e definir descrição e prédio.</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <section id="route-view-list" class="route-view route-panel hidden overflow-hidden">
+      <div class="flex flex-col gap-3 border-b border-base-300 px-5 py-4 xl:flex-row xl:items-center xl:justify-between">
+        <div class="flex items-center gap-3">
+          <button type="button" class="btn btn-outline btn-sm gap-2" data-route-destination="menu">
+            <span class="material-icons text-base">arrow_back</span>Voltar
+          </button>
+          <div>
+            <h2 class="text-lg font-black">Rotas cadastradas</h2>
+            <p id="route-count" class="text-xs text-base-content/55"></p>
+          </div>
+        </div>
+        <div class="flex w-full flex-col gap-2 sm:flex-row xl:w-auto">
+          <label class="input input-bordered input-sm flex min-w-0 items-center gap-2 xl:w-80">
+            <span class="material-icons text-base text-base-content/40">search</span>
+            <input id="route-search" type="search" class="grow" placeholder="Buscar ID, modelo, PN ou descrição" aria-label="Buscar rotas">
+          </label>
+          <select id="route-predio-filter" class="select select-bordered select-sm" aria-label="Filtrar por prédio">
+            <option value="">Todos os prédios</option>
+            {% for predio in predios %}<option value="{{ predio }}">{{ predio }}</option>{% endfor %}
+          </select>
+          <select id="route-archive-filter" class="select select-bordered select-sm" aria-label="Filtrar rotas arquivadas">
+            <option value="ativas">Ativas</option>
+            <option value="arquivadas">Arquivadas</option>
+            <option value="todas">Todas</option>
+          </select>
+        </div>
+      </div>
+      <div class="max-h-[68vh] overflow-auto">
+        <table class="route-table table table-sm min-w-[980px]">
+          <thead class="sticky top-0 z-10 bg-base-200">
+            <tr>
+              <th>ID Rota</th><th>Modelo</th><th>Part Number</th><th>Part Name</th>
+              <th>Descrição</th><th>Prédio</th><th class="text-right">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="route-body"></tbody>
+        </table>
+      </div>
+      <div id="route-empty" class="hidden p-12 text-center text-sm text-base-content/55"></div>
+    </section>
+
+    <section id="route-view-create" class="route-view route-panel hidden">
+      <div class="route-create-actions flex items-center justify-between gap-2 rounded-t-lg border-b border-base-300 bg-base-200 px-5 py-3">
+        <button id="route-back" type="button" class="btn btn-outline btn-sm gap-2">
+          <span class="material-icons text-base">arrow_back</span><span id="route-back-label">Voltar ao início</span>
+        </button>
+        <button id="route-cancel" type="button" class="btn btn-outline btn-error btn-sm gap-2">
+          <span class="material-icons text-base">close</span>Cancelar cadastro
+        </button>
+      </div>
+      <div class="flex flex-col gap-3 border-b border-base-300 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.15em] text-primary">Nova rota</p>
+          <h2 id="route-step-title" class="mt-1 text-xl font-black">Selecione o modelo</h2>
+        </div>
+        <ul class="route-steps steps steps-horizontal w-full lg:w-auto" aria-label="Etapas">
+          <li class="step" data-step-indicator="model">Modelo</li>
+          <li class="step" data-step-indicator="version">Versão</li>
+          <li class="step" data-step-indicator="part">Part Number</li>
+          <li class="step" data-step-indicator="details">Detalhes</li>
+        </ul>
+      </div>
+
+      <div id="route-summary" class="flex flex-wrap items-center gap-2 border-b border-base-300 bg-base-200/40 px-5 py-3 text-sm">
+        <span class="text-xs font-bold uppercase tracking-widest text-base-content/45">Seleção</span>
+        <span id="route-summary-items" class="flex flex-wrap gap-2"></span>
+      </div>
+
+      <div class="p-5">
+        <div data-step="model">
+          <div id="route-model-grid" class="route-card-grid grid gap-3"></div>
+        </div>
+
+        <div data-step="version" class="hidden">
+          <div id="route-version-grid" class="route-card-grid grid gap-3"></div>
+        </div>
+
+        <div data-step="part" class="hidden space-y-3">
+          <label class="input input-bordered input-sm flex items-center gap-2 sm:max-w-md">
+            <span class="material-icons text-base text-base-content/40">search</span>
+            <input id="route-part-search" type="search" class="grow" placeholder="Buscar Part Number ou Part Name" aria-label="Buscar Part Number">
+          </label>
+          <div class="max-h-[52vh] overflow-auto rounded-lg border border-base-300">
+            <table class="route-table table table-sm">
+              <thead class="sticky top-0 z-10 bg-base-200"><tr><th>Part Number</th><th>Part Name</th><th>Origem</th><th class="text-right">Selecionar</th></tr></thead>
+              <tbody id="route-part-body"></tbody>
+            </table>
+            <div id="route-part-state" class="hidden p-8 text-center text-sm text-base-content/55"></div>
+          </div>
+          <p id="route-part-meta" class="text-xs text-base-content/50"></p>
+        </div>
+
+        <form id="route-create-form" data-step="details" class="hidden grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <label class="form-control">
+            <span class="label-text mb-1 text-sm font-bold">Descrição da rota</span>
+            <textarea id="route-description" class="textarea textarea-bordered min-h-40 resize-y" maxlength="3000" placeholder="Descreva a atividade de inspeção ou retrabalho desta rota..." required></textarea>
+            <span class="mt-1 text-xs text-base-content/50">O ID da rota (Rota-XXX-AA) é gerado ao salvar.</span>
+          </label>
+          <div class="space-y-4">
+            <label class="form-control">
+              <span class="label-text mb-1 text-sm font-bold">Prédio</span>
+              <select id="route-predio" class="select select-bordered" required>
+                <option value="">Selecione o prédio</option>
+                {% for predio in predios %}<option value="{{ predio }}">{{ predio }}</option>{% endfor %}
+              </select>
+            </label>
+            <button id="route-create-submit" type="submit" class="btn btn-primary w-full gap-2">
+              <span class="material-icons text-base">save</span>Salvar rota
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </section>
+  </div>
+
+  <dialog id="route-edit-modal" class="modal">
+    <div class="route-modal-box modal-box flex max-h-[86vh] flex-col p-0">
+      <div class="flex items-start justify-between gap-4 border-b border-base-300 px-5 py-4">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.15em] text-primary">Configurar rota</p>
+          <h3 id="route-edit-title" class="mt-1 text-xl font-black">Rota</h3>
+          <p id="route-edit-context" class="mt-1 text-sm text-base-content/55"></p>
+        </div>
+        <button id="route-edit-close" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Fechar"><span class="material-icons">close</span></button>
+      </div>
+      <form id="route-edit-form" class="flex min-h-0 flex-1 flex-col">
+        <div class="space-y-4 overflow-y-auto p-5">
+          <input id="route-edit-id" type="hidden">
+          <label class="form-control">
+            <span class="label-text mb-1 text-sm font-bold">Prédio</span>
+            <select id="route-edit-predio" class="select select-bordered" required>
+              {% for predio in predios %}<option value="{{ predio }}">{{ predio }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="form-control">
+            <span class="label-text mb-1 text-sm font-bold">Descrição</span>
+            <textarea id="route-edit-description" class="textarea textarea-bordered min-h-32 resize-y" maxlength="3000" required></textarea>
+          </label>
+        </div>
+        <div class="flex justify-end gap-2 border-t border-base-300 px-5 py-3">
+          <button id="route-edit-cancel" type="button" class="btn btn-ghost">Cancelar</button>
+          <button id="route-edit-submit" type="submit" class="btn btn-primary gap-2"><span class="material-icons text-base">save</span>Salvar alterações</button>
+        </div>
+      </form>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>Fechar</button></form>
+  </dialog>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/sqe/registros/cadastro_rotas.js', v='20261027-1') }}"></script>
+{% endblock %}

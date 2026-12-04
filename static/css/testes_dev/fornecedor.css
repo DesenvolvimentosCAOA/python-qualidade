@@ -1,0 +1,46 @@
+/* Testes DEV › Fornecedores (PPM e Índice internacional). Sem display em classes alternadas por "hidden". */
+.sf-page { width: min(1560px, 100%); margin: 0 auto; min-width: 0; }
+.sf-panel { border: 1px solid oklch(var(--b3) / .85); border-radius: 8px; background: oklch(var(--b1)); min-width: 0; }
+.sf-kpi { padding: .6rem .85rem; min-width: 0; }
+.sf-kpi dt { font-size: .66rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: oklch(var(--bc) / .55); }
+.sf-kpi dd { margin-top: .1rem; font-size: 1.35rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.sf-kpi small { display: block; margin-top: .1rem; font-size: .72rem; color: oklch(var(--bc) / .6); }
+.sf-brand-head { border-bottom: 1px solid oklch(var(--b3) / .85); padding: .5rem .85rem; }
+.sf-dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 999px; vertical-align: 0; margin-right: .35rem; }
+.sf-c0 { background: oklch(var(--p)); }
+.sf-c1 { background: oklch(var(--a)); }
+.sf-c2 { background: oklch(var(--in)); }
+.sf-chart { width: 100%; min-height: 240px; overflow-x: auto; overscroll-behavior-x: contain; }
+.sf-chart svg { width: 100%; min-width: 640px; height: 270px; display: block; overflow: visible; }
+.sf-chart .s0 { fill: oklch(var(--p) / .8); stroke: oklch(var(--p)); }
+.sf-chart .s1 { fill: oklch(var(--a) / .8); stroke: oklch(var(--a)); }
+.sf-chart .s2 { fill: oklch(var(--in) / .8); stroke: oklch(var(--in)); }
+.sf-chart .line { fill: none; stroke-width: 2; }
+.sf-chart .gap { fill: url(#sf-hatch); stroke: oklch(var(--bc) / .2); }
+.sf-chart .band-a { fill: oklch(var(--su) / .08); }
+.sf-chart .band-b { fill: oklch(var(--wa) / .08); }
+.sf-chart .band-c { fill: oklch(var(--er) / .07); }
+.sf-chart .axis { stroke: oklch(var(--bc) / .2); }
+.sf-chart .grid { stroke: oklch(var(--bc) / .08); }
+.sf-chart text { fill: oklch(var(--bc) / .6); font-size: 10px; }
+.sf-chart .value { fill: oklch(var(--bc) / .85); font-size: 10px; font-weight: 700; }
+.sf-key { display: inline-block; width: .8rem; height: .8rem; margin-right: .3rem; vertical-align: -1px; border-radius: 2px; }
+.sf-key-gap { background: repeating-linear-gradient(45deg, oklch(var(--bc) / .18) 0 2px, transparent 2px 5px); border: 1px solid oklch(var(--bc) / .25); }
+.sf-table-wrap { width: 100%; max-width: 100%; overflow: auto; max-height: min(70vh, 820px); overscroll-behavior: contain; }
+.sf-table { font-size: .82rem; }
+.sf-page .sf-table thead th { position: sticky; top: 0; z-index: 2; background: oklch(var(--b2)); white-space: nowrap;
+  font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; color: oklch(var(--bc) / .62); }
+.sf-table td { vertical-align: middle; }
+.sf-page .sf-table .sf-sticky { position: sticky; left: 0; z-index: 1; background: oklch(var(--b1)); }
+.sf-page .sf-table thead .sf-sticky { z-index: 3; background: oklch(var(--b2)); }
+.sf-cell-input { width: 6.2rem; text-align: right; font-variant-numeric: tabular-nums; }
+.sf-cell-input.sf-adjusted { border-color: oklch(var(--wa)); background: oklch(var(--wa) / .08); }
+.sf-cell-input.sf-saving { opacity: .55; }
+.sf-meter { height: .45rem; border-radius: 999px; background: oklch(var(--b3) / .6); overflow: hidden; width: 5.5rem; }
+.sf-meter > span { display: block; height: 100%; border-radius: inherit; }
+.sf-grade { display: inline-grid; place-items: center; width: 3rem; height: 3rem; border-radius: 10px; font-size: 1.5rem; font-weight: 800; }
+.sf-grade-A { background: oklch(var(--su) / .16); color: oklch(var(--su)); border: 1px solid oklch(var(--su) / .45); }
+.sf-grade-B { background: oklch(var(--wa) / .16); color: oklch(var(--bc)); border: 1px solid oklch(var(--wa) / .55); }
+.sf-grade-C { background: oklch(var(--er) / .14); color: oklch(var(--er)); border: 1px solid oklch(var(--er) / .45); }
+.sf-grade-none { background: oklch(var(--b2)); color: oklch(var(--bc) / .5); border: 1px solid oklch(var(--b3)); }
+.sf-num-input { width: 5rem; text-align: right; }

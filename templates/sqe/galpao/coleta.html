@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+
+{% block title %}Galpão - Coleta{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reclamacoes/fila.css', v='20261014a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/registros_relatorios.css', v='20261019a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/galpao_coleta.css', v='20261019a') }}">
+{% set obs_options = ['Saldo Transferido', 'Sem Saldo', 'Não Movimenta Saldo', 'Saldo Incompleto'] %}
+<div
+  id="sqe-galpao-coleta-root"
+  class="rq"
+  data-ids-url="{{ url_for('main.sq_galpao_coleta_ids') }}"
+  data-entradas-url="{{ url_for('main.sq_galpao_coleta_entradas') }}"
+  data-entradas-export-url="{{ url_for('main.sq_galpao_coleta_entradas_export') }}"
+  data-collect-url="{{ url_for('main.sq_galpao_coleta_collect') }}"
+  data-collect-bulk-url="{{ url_for('main.sq_galpao_coleta_collect_bulk') }}"
+  data-stock-data-url="{{ url_for('main.sq_galpao_estoque_data') }}"
+  data-add-id-url="{{ url_for('main.sq_galpao_estoque_add_id') }}"
+  data-import-url="{{ url_for('main.sq_galpao_estoque_import') }}"
+  data-export-url="{{ url_for('main.sq_galpao_estoque_export') }}"
+  data-is-admin="{{ 'true' if is_admin else 'false' }}"
+  data-default-date="{{ default_data_coleta }}"
+  data-initial-mode="{{ initial_mode or '' }}"
+>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-basket2"></i></span>
+      <div>
+        <p class="rq-eyebrow">SQE · Galpão</p>
+        <h1>Coleta</h1>
+      </div>
+    </div>
+    <div class="rq-head-actions">
+      <span class="rq-scope"><i class="bi bi-calendar3" aria-hidden="true"></i> Data da coleta: {{ default_data_coleta }}</span>
+      <div class="cl-tools {% if not is_admin %}hidden{% endif %}">
+        <button id="coleta-tools-btn" class="btn btn-sm btn-outline" type="button" aria-expanded="false" aria-controls="coleta-tools-popup"><i class="bi bi-tools" aria-hidden="true"></i> Ferramentas</button>
+        <div id="coleta-tools-popup" class="cl-tools-popup hidden">
+          <p class="rq-eyebrow mb-2">Estoque · Administrador</p>
+          <div class="grid gap-1">
+            <button id="coleta-tool-add-id" class="btn btn-ghost btn-sm" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Adicionar ID</button>
+            <button id="coleta-tool-import" class="btn btn-ghost btn-sm" type="button"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i> Importar XLSX</button>
+            <button id="coleta-tool-export" class="btn btn-ghost btn-sm" type="button"><i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i> Exportar XLSX</button>
+            <input id="coleta-tool-import-input" type="file" accept=".xlsx" class="hidden" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section id="coleta-launcher-screen" class="cl-modes" aria-label="Escolha o que fazer">
+    <button id="coleta-mode-unica-btn" class="cl-mode" type="button" data-mode="unica">
+      <span class="cl-mode-icon" aria-hidden="true"><i class="bi bi-bag-plus"></i></span>
+      <strong>Coleta Única</strong>
+      <small>Escolha um ID e confirme a coleta.</small>
+      <i class="bi bi-arrow-right cl-mode-go" aria-hidden="true"></i>
+    </button>
+    <button id="coleta-mode-multi-btn" class="cl-mode tone-secondary" type="button" data-mode="multi">
+      <span class="cl-mode-icon" aria-hidden="true"><i class="bi bi-collection"></i></span>
+      <strong>Multi-Coleta</strong>
+      <small>Marque vários IDs e colete de uma vez, com a mesma observação.</small>
+      <i class="bi bi-arrow-right cl-mode-go" aria-hidden="true"></i>
+    </button>
+    <button id="coleta-mode-entradas-btn" class="cl-mode tone-info" type="button" data-mode="entradas">
+      <span class="cl-mode-icon" aria-hidden="true"><i class="bi bi-box-arrow-in-down"></i></span>
+      <strong>Entradas do Galpão</strong>
+      <small>Histórico de tudo que entrou, inclusive o que já saiu.</small>
+      <i class="bi bi-arrow-right cl-mode-go" aria-hidden="true"></i>
+    </button>
+  </section>
+
+  <section id="coleta-workspace-screen" class="hidden flex flex-col gap-3">
+    <div class="cl-work-head">
+      <div class="flex items-center gap-2">
+        <button id="coleta-back-btn" class="btn btn-ghost btn-sm" type="button"><i class="bi bi-arrow-left" aria-hidden="true"></i> Início</button>
+        <h2 id="coleta-workspace-title" class="text-base font-bold m-0">Coleta</h2>
+      </div>
+      <div class="rq-seg-tabs" role="tablist" aria-label="Áreas da coleta">
+        <button class="tab" type="button" role="tab" data-mode="unica">Coleta Única</button>
+        <button class="tab" type="button" role="tab" data-mode="multi">Multi-Coleta</button>
+        <button class="tab" type="button" role="tab" data-mode="entradas">Entradas</button>
+      </div>
+    </div>
+
+    <section id="coleta-list-screen" class="rq-panel" aria-label="IDs disponíveis para coleta">
+      <div class="rq-toolbar cl-toolbar-list">
+        <label class="input input-bordered input-sm rq-search">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input id="coleta-search" type="search" class="grow" placeholder="Origem, BQR, PN, nome ou tipo" aria-label="Buscar IDs" autocomplete="off" />
+        </label>
+        <select id="coleta-source" class="select select-bordered select-sm" aria-label="Origem">
+          <option value="">Todas as origens</option>
+          <option value="SQE">SQE</option>
+          <option value="LOGISTICA">Logística</option>
+          <option value="MOVIMENTACAO">Movimentação</option>
+        </select>
+        <select id="coleta-page-size" class="select select-bordered select-sm" aria-label="Itens por página">
+          <option value="10">10</option>
+          <option value="20" selected>20</option>
+          <option value="50">50</option>
+        </select>
+      </div>
+      <div id="coleta-feedback" class="hidden alert cl-feedback" role="status"></div>
+
+      <div id="coleta-mode-actions-multi" class="cl-multi-bar hidden">
+        <label class="flex items-center gap-2"><input id="coleta-check-all" type="checkbox" class="checkbox checkbox-sm" /> Selecionar a página</label>
+        <button id="coleta-multi-advance" class="btn btn-primary btn-sm" type="button" disabled>Continuar <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+      </div>
+
+      <div class="rq-table-wrap">
+        <table class="table table-sm rq-table">
+          <thead>
+            <tr>
+              <th id="coleta-selection-col" class="rq-col-action"><span class="sr-only">Seleção</span></th>
+              <th>Origem</th>
+              <th>BQR</th>
+              <th>Peça</th>
+              <th class="rq-col-num">Qtde</th>
+            </tr>
+          </thead>
+          <tbody id="coleta-body" aria-live="polite">
+            <tr><td colspan="5" class="rq-empty"><span class="loading loading-spinner loading-sm"></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="rq-foot">
+        <div id="coleta-total">0 item(ns)</div>
+        <div class="rq-pager">
+          <button id="coleta-first" class="btn btn-sm btn-ghost btn-square" type="button" aria-label="Primeira página" title="Primeira página"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></button>
+          <button id="coleta-prev" class="btn btn-sm btn-ghost btn-square" type="button" aria-label="Página anterior" title="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+          <span id="coleta-page-label" class="rq-page-info">0 / 0</span>
+          <button id="coleta-next" class="btn btn-sm btn-ghost btn-square" type="button" aria-label="Próxima página" title="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+          <button id="coleta-last" class="btn btn-sm btn-ghost btn-square" type="button" aria-label="Última página" title="Última página"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+        </div>
+      </footer>
+    </section>
+
+    <section id="coleta-action-screen" class="hidden flex flex-col gap-3" aria-label="Confirmar coleta">
+      <div class="flex items-center gap-2">
+        <button id="coleta-action-back-btn" class="btn btn-ghost btn-sm" type="button"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar para a lista</button>
+        <span class="rq-sub">Confira a seleção, escolha a observação e confirme.</span>
+      </div>
+      <div class="cl-action">
+        <article id="coleta-panel-unica" class="cl-card">
+          <h2>Coleta Única</h2>
+          <form id="coleta-single-form" class="cl-form">
+            <input id="coleta-single-selection-key" type="hidden" />
+            <div class="cl-preview"><div id="coleta-single-selection">Nenhum item selecionado.</div></div>
+            <label>Data da coleta
+              <input id="coleta-date" class="input input-bordered input-sm" value="{{ default_data_coleta }}" readonly aria-describedby="coleta-date-help" />
+              <span id="coleta-date-help" class="rq-sub">Definida automaticamente pelo dia atual.</span>
+            </label>
+            <label>Observação
+              <select id="coleta-obs" class="select select-bordered select-sm" required>
+                <option value="" selected disabled>Selecione uma observação</option>
+                {% for option in obs_options %}<option value="{{ option }}">{{ option }}</option>{% endfor %}
+              </select>
+            </label>
+            <button id="coleta-single-submit" class="btn btn-primary btn-sm" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> Coletar ID</button>
+          </form>
+        </article>
+
+        <article id="coleta-panel-multi" class="cl-card hidden">
+          <h2>Multi-Coleta</h2>
+          <form id="coleta-multi-form" class="cl-form">
+            <div class="cl-preview">
+              <p id="coleta-multi-selected-label" class="font-semibold mb-2">0 item(ns) selecionado(s)</p>
+              <div id="coleta-multi-selection-preview" class="cl-chips">Nenhum item selecionado.</div>
+            </div>
+            <label>Data da coleta
+              <input id="coleta-multi-date" class="input input-bordered input-sm" value="{{ default_data_coleta }}" readonly />
+            </label>
+            <label>Observação
+              <select id="coleta-multi-obs" class="select select-bordered select-sm" required>
+                <option value="" selected disabled>Selecione uma observação</option>
+                {% for option in obs_options %}<option value="{{ option }}">{{ option }}</option>{% endfor %}
+              </select>
+            </label>
+            <button id="coleta-multi-submit" class="btn btn-primary btn-sm" type="submit"><i class="bi bi-check2-all" aria-hidden="true"></i> Coletar IDs selecionados</button>
+          </form>
+        </article>
+
+        <article class="cl-card">
+          <h2>Últimos itens do estoque</h2>
+          <div id="coleta-recent-list" class="cl-recent"><span class="loading loading-spinner loading-sm"></span></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="coleta-entradas-screen" class="rq-panel hidden" aria-label="Entradas do galpão">
+      <div class="rq-toolbar cl-toolbar-entradas">
+        <label class="input input-bordered input-sm rq-search">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input id="coleta-entradas-search" type="search" class="grow" placeholder="ID, BQR, part number, peça ou endereço" aria-label="Buscar entradas" autocomplete="off" />
+        </label>
+        <select id="coleta-entradas-situacao" class="select select-bordered select-sm" aria-label="Situação atual">
+          <option value="">Todas as situações</option>
+          <option value="estoque">Em estoque</option>
+          <option value="saida">Com saída</option>
+        </select>
+        <select id="coleta-entradas-page-size" class="select select-bordered select-sm" aria-label="Itens por página">
+          <option value="20" selected>20</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+        <button id="coleta-entradas-export" class="btn btn-sm btn-outline" type="button" title="Exportar todas as entradas filtradas"><i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i> XLSX</button>
+      </div>
+      <div id="coleta-entradas-feedback" class="alert alert-error hidden cl-feedback" role="alert"></div>
+      <div class="rq-table-wrap">
+        <table class="table table-sm rq-table">
+          <thead><tr>
+            <th class="rq-col-num">ID</th><th>Entrada</th><th>BQR</th><th>Peça</th>
+            <th class="rq-col-num">Qtde</th><th>Tipo</th><th>Endereço</th><th>Situação</th><th>Saída</th>
+          </tr></thead>
+          <tbody id="coleta-entradas-body" aria-live="polite"><tr><td colspan="9" class="rq-empty"><span class="loading loading-spinner loading-sm"></span></td></tr></tbody>
+        </table>
+      </div>
+      <footer class="rq-foot">
+        <div id="coleta-entradas-total">Carregando entradas…</div>
+        <div class="rq-pager">
+          <button id="coleta-entradas-prev" class="btn btn-sm btn-ghost btn-square" type="button" disabled aria-label="Página anterior" title="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+          <span id="coleta-entradas-page-label" class="rq-page-info">1 / 1</span>
+          <button id="coleta-entradas-next" class="btn btn-sm btn-ghost btn-square" type="button" disabled aria-label="Próxima página" title="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+      </footer>
+    </section>
+  </section>
+</div>
+
+<dialog id="coleta-add-id-modal" class="modal rq-modal" aria-labelledby="coleta-add-id-title">
+  <div class="modal-box max-w-md">
+    <div class="rq-modal-body">
+      <h3 id="coleta-add-id-title" class="text-lg font-bold">Adicionar ID ao estoque</h3>
+      <p class="text-sm text-base-content/70 mt-1">O sistema cria automaticamente o próximo ID sequencial disponível no estoque.</p>
+    </div>
+    <div class="rq-modal-foot">
+      <span></span>
+      <div class="flex gap-2">
+        <button id="coleta-add-id-cancel" class="btn btn-sm" type="button">Cancelar</button>
+        <button id="coleta-add-id-confirm" class="btn btn-sm btn-primary" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Adicionar</button>
+      </div>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">close</button></form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/sqe/galpao/coleta.js', v='20261019a') }}"></script>
+{% endblock %}

@@ -1,0 +1,153 @@
+{% set inline_flash_messages = True %}{% extends 'base.html' %}
+
+{% block title %}{{ page_title or 'Cadastro de Usuários' }}{% endblock %}
+
+{% block content %}
+{# Após erro de validação o formulário volta preenchido (exceto a senha). #}
+{% set f = request.form if request.method == 'POST' else {} %}
+<section class="w-full">
+  <div class="flex items-center gap-2 mb-3">
+    <i class="bi bi-person-plus text-[1.4rem] text-primary"></i>
+    <h1 class="page-title m-0">{{ page_title or 'Cadastro de Usuários' }}</h1>
+  </div>
+  <p class="text-sm text-base-content/70 mb-5">{{ page_subtitle or 'Todo novo usuário entra automaticamente no setor informado com nível básico. Depois, acessos adicionais podem ser concedidos na tela de gestão.' }}</p>
+
+  {# Aviso fixo acima do formulário: o toast some em 4 s e não quebra linha em telas estreitas. #}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, msg in messages %}
+    <div class="alert {{ 'alert-error' if category in ['danger', 'error'] else ('alert-warning' if category == 'warning' else ('alert-success' if category == 'success' else 'alert-info')) }} mb-4" role="{{ 'status' if category == 'success' else 'alert' }}">
+      <i class="bi {{ 'bi-check-circle' if category == 'success' else ('bi-exclamation-octagon' if category in ['danger', 'error'] else 'bi-exclamation-triangle') }}" aria-hidden="true"></i>
+      <span>{{ msg }}</span>
+    </div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.25fr)_360px] gap-6">
+    <form method="post" class="card bg-base-100 shadow border border-base-300">
+      <div class="card-body">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-2">
+          <div>
+            <p class="text-xs uppercase tracking-[0.18em] text-base-content/50">{{ 'Registro público' if registration_mode == 'public' else 'Onboarding' }}</p>
+            <h2 class="text-xl font-semibold">Dados de acesso iniciais</h2>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <span class="badge badge-info badge-wrap">Setor obrigatório</span>
+            {% if registration_mode == 'public' %}
+            <span class="badge badge-warning badge-wrap">Acesso após aprovação do administrador</span>
+            {% else %}
+            <span class="badge badge-warning badge-wrap">Nível inicial: {{ initial_scope_nivel|upper }}</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label class="form-control">
+            <div class="label"><span class="label-text">Nome</span></div>
+            <input name="nome" type="text" class="input input-bordered w-full" value="{{ f.get('nome', '') }}" required />
+          </label>
+          <label class="form-control">
+            <div class="label"><span class="label-text">Matrícula</span></div>
+            <input name="matricula" type="number" min="1" max="9999999" class="input input-bordered w-full" value="{{ f.get('matricula', '') }}" required />
+          </label>
+          <label class="form-control md:col-span-2">
+            <div class="label"><span class="label-text">Senha</span></div>
+            <div class="password-input-group">
+              <input name="senha" type="password" class="input input-bordered w-full" minlength="{{ password_min_length or 8 }}" autocomplete="new-password" aria-describedby="senha-hint" required />
+              <button type="button" class="btn btn-ghost btn-sm password-toggle-btn" data-password-toggle aria-label="Mostrar senha">
+                <span class="material-icons">visibility</span>
+              </button>
+            </div>
+            <div class="label"><span class="label-text-alt" id="senha-hint">Mínimo de {{ password_min_length or 8 }} caracteres; senhas padrão (ex.: CaoaAAAA@) não são aceitas.{% if registration_mode != 'public' %} A troca posterior pode ser aprovada pela liderança.{% endif %}</span></div>
+          </label>
+          <label class="form-control">
+            <div class="label"><span class="label-text">Setor</span></div>
+            <select name="setor" class="select select-bordered w-full" required>
+              <option value="">Selecione…</option>
+              {% for value, label in setores %}
+              <option value="{{ value }}" {% if f.get('setor') == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-control">
+            <div class="label"><span class="label-text">Cargo</span></div>
+            <select name="cargo" class="select select-bordered w-full" required>
+              <option value="">Selecione…</option>
+              {% for value, label in cargos %}
+              <option value="{{ value }}" {% if f.get('cargo') == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-control">
+            <div class="label"><span class="label-text">Turno</span><span class="label-text-alt">Opcional</span></div>
+            <select name="turno" class="select select-bordered w-full">
+              <option value="">Selecione…</option>
+              {% for turno in turnos %}
+              <option value="{{ turno }}" {% if f.get('turno') == turno %}selected{% endif %}>{{ turno }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-control">
+            <div class="label"><span class="label-text">Estação</span><span class="label-text-alt">Opcional</span></div>
+            <input name="estacao" type="text" class="input input-bordered w-full" maxlength="60" autocomplete="off" placeholder="Ex.: TRIM 05" value="{{ f.get('estacao', '') }}" />
+          </label>
+        </div>
+        <div class="card-actions justify-end mt-2">
+          <button class="btn btn-primary" type="submit">{{ submit_label or 'Salvar' }}</button>
+          <a class="btn btn-ghost" href="{{ back_href or url_for('main.login') }}">{{ back_label or 'Voltar' }}</a>
+        </div>
+      </div>
+    </form>
+
+    <div class="space-y-4">
+      <div class="card bg-base-100 shadow border border-base-300">
+        <div class="card-body">
+          <h3 class="card-title">Pré-visualização</h3>
+          <p class="text-sm opacity-70">O campo <strong>Colaborador</strong> é gerado automaticamente a partir da matrícula e do nome.</p>
+          <div class="mt-2 p-3 rounded border border-base-200 bg-base-200/40">
+            <div class="text-xs opacity-70">Colaborador</div>
+            <div id="preview-colaborador" class="font-semibold">0000000 - </div>
+          </div>
+          <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="rounded-xl border border-base-300 bg-base-200/60 p-3">
+              <div class="text-xs uppercase tracking-[0.14em] opacity-60">Setor</div>
+              <div id="preview-setor" class="font-semibold mt-1">Não definido</div>
+            </div>
+            <div class="rounded-xl border border-base-300 bg-base-200/60 p-3">
+              <div class="text-xs uppercase tracking-[0.14em] opacity-60">Cargo</div>
+              <div id="preview-cargo" class="font-semibold mt-1">Não definido</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  const nome = document.querySelector('input[name="nome"]');
+  const mat = document.querySelector('input[name="matricula"]');
+  const setor = document.querySelector('select[name="setor"]');
+  const cargo = document.querySelector('select[name="cargo"]');
+  const out = document.getElementById('preview-colaborador');
+  const outSetor = document.getElementById('preview-setor');
+  const outCargo = document.getElementById('preview-cargo');
+  function pad(n){ n = (n||'').toString().replace(/\D+/g,''); return (n.padStart ? n.padStart(7,'0') : (Array(7).join('0')+n).slice(-7)); }
+  function render(){
+    const m = pad(mat.value||'');
+    const nm = (nome.value||'').trim();
+    const setorTxt = ((setor && setor.options[setor.selectedIndex]) ? setor.options[setor.selectedIndex].text : '').trim();
+    const cargoTxt = ((cargo && cargo.options[cargo.selectedIndex]) ? cargo.options[cargo.selectedIndex].text : '').trim();
+    out.textContent = (m || '0000000') + ' - ' + nm;
+    if (outSetor) outSetor.textContent = setorTxt && setor.value ? setorTxt : 'Não definido';
+    if (outCargo) outCargo.textContent = cargoTxt && cargo.value ? cargoTxt : 'Não definido';
+  }
+  nome && nome.addEventListener('input', render);
+  mat && mat.addEventListener('input', render);
+  setor && setor.addEventListener('change', render);
+  cargo && cargo.addEventListener('change', render);
+  render();
+})();
+</script>
+{% endblock %}

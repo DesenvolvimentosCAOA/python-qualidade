@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block title %}Perfil{% endblock %}
+
+{% block content %}
+<section class="w-full">
+  <div class="flex flex-col gap-6">
+    <div>
+      <p class="text-xs uppercase tracking-[0.18em] text-base-content/50">Conta</p>
+      <h1 class="page-title m-0">Perfil do Usuário</h1>
+      <p class="text-sm text-base-content/70 mt-2">Consulte seu escopo atual e altere sua senha internamente sem abrir solicitação.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+      <div class="rounded-2xl border border-base-300 bg-base-100 p-4">
+        <p class="text-xs uppercase tracking-[0.18em] text-base-content/50">Páginas liberadas</p>
+        <p class="text-2xl font-semibold mt-2">{{ summary.cards.active_pages }}</p>
+      </div>
+      <div class="rounded-2xl border border-base-300 bg-base-100 p-4">
+        <p class="text-xs uppercase tracking-[0.18em] text-base-content/50">Interações</p>
+        <p class="text-2xl font-semibold mt-2">{{ summary.cards.interact_pages }}</p>
+      </div>
+      <div class="rounded-2xl border border-base-300 bg-base-100 p-4">
+        <p class="text-xs uppercase tracking-[0.18em] text-base-content/50">Somente visualizar</p>
+        <p class="text-2xl font-semibold mt-2">{{ summary.cards.view_only_pages }}</p>
+      </div>
+      <div class="rounded-2xl border border-base-300 bg-base-100 p-4">
+        <p class="text-xs uppercase tracking-[0.18em] text-base-content/50">Sistemas ativos</p>
+        <p class="text-2xl font-semibold mt-2">{{ summary.cards.systems_with_access }}</p>
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      <div class="card bg-base-100 shadow-sm border border-base-300">
+        <div class="card-body space-y-4">
+          <div class="flex flex-wrap gap-2 items-center justify-between">
+            <div>
+              <p class="text-xs uppercase tracking-[0.18em] text-base-content/50">Identificação</p>
+              <h2 class="text-xl font-semibold mt-1">{{ user.nome if user is defined else '' }}</h2>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <span class="badge badge-info badge-wrap">{{ user.setor if user is defined else '-' }}</span>
+              <span class="badge badge-warning badge-wrap">{{ user.nivel if user is defined else '-' }}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label class="form-control">
+              <div class="label"><span class="label-text">Nome</span></div>
+              <input class="input input-bordered w-full" value="{{ user.nome if user is defined else '' }}" readonly />
+            </label>
+            <label class="form-control">
+              <div class="label"><span class="label-text">Usuário</span></div>
+              <input class="input input-bordered w-full" value="{{ user.username if user is defined else '' }}" readonly />
+            </label>
+            <label class="form-control">
+              <div class="label"><span class="label-text">Matrícula</span></div>
+              <input class="input input-bordered w-full" value="{{ user.matricula if user is defined else '' }}" readonly />
+            </label>
+            <label class="form-control">
+              <div class="label"><span class="label-text">Colaborador</span></div>
+              <input class="input input-bordered w-full" value="{{ user.colaborador if user is defined else '' }}" readonly />
+            </label>
+            <label class="form-control">
+              <div class="label"><span class="label-text">Setor</span></div>
+              <input class="input input-bordered w-full" value="{{ user.setor if user is defined else '' }}" readonly />
+            </label>
+            <label class="form-control">
+              <div class="label"><span class="label-text">Cargo</span></div>
+              <input class="input input-bordered w-full" value="{{ user.cargo if user is defined else '' }}" readonly />
+            </label>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-base-300">
+            <div>
+              <p class="text-sm font-medium">Deseja alterar sua senha?</p>
+              <p class="text-xs text-base-content/60">Abra o formulário abaixo somente quando precisar trocar sua credencial.</p>
+            </div>
+            <button
+              type="button"
+              class="btn btn-primary"
+              data-toggle-password-card
+              data-open-label="Mudar Senha"
+              data-close-label="Fechar alteração"
+              aria-expanded="false"
+              aria-controls="perfil-password-card"
+            >
+              Mudar Senha
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="perfil-password-card" class="card bg-base-100 shadow-sm border border-base-300 hidden">
+        <div class="card-body space-y-4">
+          <div>
+            <p class="text-xs uppercase tracking-[0.18em] text-base-content/50">Segurança</p>
+            <h3 class="text-lg font-semibold mt-1">Trocar senha</h3>
+            <p class="text-sm text-base-content/70 mt-2">Use sua senha atual para definir uma nova senha sem depender da fila de aprovação.</p>
+          </div>
+
+          <form method="post" action="{{ url_for('main.user_perfil_change_password') }}" class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-end">
+            <label class="form-control xl:col-span-1">
+              <div class="label"><span class="label-text">Senha atual</span></div>
+              <div class="password-input-group">
+                <input name="current_password" type="password" class="input input-bordered w-full" required />
+                <button type="button" class="btn btn-ghost btn-sm password-toggle-btn" data-password-toggle aria-label="Mostrar senha">
+                  <span class="material-icons">visibility</span>
+                </button>
+              </div>
+            </label>
+            <label class="form-control xl:col-span-1">
+              <div class="label"><span class="label-text">Nova senha</span></div>
+              <div class="password-input-group">
+                <input name="new_password" type="password" minlength="12" autocomplete="new-password" class="input input-bordered w-full" required />
+                <button type="button" class="btn btn-ghost btn-sm password-toggle-btn" data-password-toggle aria-label="Mostrar senha">
+                  <span class="material-icons">visibility</span>
+                </button>
+              </div>
+            </label>
+            <label class="form-control xl:col-span-1">
+              <div class="label"><span class="label-text">Confirmar nova senha</span></div>
+              <div class="password-input-group">
+                <input name="confirm_password" type="password" class="input input-bordered w-full" required />
+                <button type="button" class="btn btn-ghost btn-sm password-toggle-btn" data-password-toggle aria-label="Mostrar senha">
+                  <span class="material-icons">visibility</span>
+                </button>
+              </div>
+            </label>
+            <div class="xl:col-span-3 flex justify-end">
+              <button class="btn btn-primary w-full sm:w-auto" type="submit">Atualizar senha</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script>
+    (function(){
+      const toggleButton = document.querySelector('[data-toggle-password-card]');
+      const card = document.getElementById('perfil-password-card');
+      if (!toggleButton || !card) return;
+      toggleButton.addEventListener('click', function(){
+        const isHidden = card.classList.contains('hidden');
+        card.classList.toggle('hidden', !isHidden);
+        toggleButton.textContent = isHidden ? (toggleButton.dataset.closeLabel || 'Fechar alteração') : (toggleButton.dataset.openLabel || 'Mudar Senha');
+        toggleButton.setAttribute('aria-expanded', String(isHidden));
+        if (isHidden) {
+          const firstInput = card.querySelector('input');
+          if (firstInput) firstInput.focus();
+        }
+      });
+    })();
+  </script>
+{% endblock %}

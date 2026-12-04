@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block title %}Custos de Custom Clearance{% endblock %}
+
+{% block content %}
+<style>
+  .clearance-debit-table { border-collapse: collapse; font-size: .78rem; }
+  .clearance-debit-table th,
+  .clearance-debit-table td { border: 1px solid #1f2937; padding: .48rem .55rem; }
+  .clearance-debit-table th { background: #f4b183; color: #111827; text-align: center; font-weight: 800; }
+  .clearance-debit-table .clearance-debit-intro td { height: 7.5rem; padding-top: 1.15rem; padding-bottom: 1.15rem; }
+  .clearance-debit-table .clearance-debit-amount td { background: #f4b183; color: #111827; font-weight: 900; }
+  .clearance-debit-value { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .clearance-debit-rate { vertical-align: middle; text-align: center; background: var(--color-base-100, #fff); color: var(--color-base-content, #111827); }
+</style>
+<main
+  id="custom-clearance-root"
+  class="mx-auto w-full max-w-[1760px] space-y-4 px-3 py-5 sm:px-5 lg:px-7"
+  data-data-url="{{ url_for('main.financeiro_custos_custom_clearance_data') }}"
+  data-costs-url="{{ url_for('main.financeiro_custos_custom_clearance_create') }}"
+  data-dollar-rate-url="{{ url_for('main.financeiro_custos_custom_clearance_dollar_rate') }}"
+>
+  <header class="navbar min-h-0 flex-wrap gap-4 rounded-lg border border-base-300 bg-base-100 px-4 py-3 shadow-sm">
+    <div class="flex min-w-0 flex-1 items-center gap-3">
+      <span class="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><i class="bi bi-receipt-cutoff text-xl" aria-hidden="true"></i></span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-wider text-base-content/55">Financeiro · Custos - Não Qualidade</p>
+        <h1 class="text-2xl font-black">Custos de Custom Clearance</h1>
+        <p class="text-sm text-base-content/60">Controle financeiro dos custos aduaneiros por lote claim e BL-HAWB.</p>
+      </div>
+    </div>
+    <button id="clearance-refresh" type="button" class="btn btn-outline btn-sm gap-2"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar</button>
+  </header>
+
+  <nav class="card border border-base-300 bg-base-100 shadow-sm" aria-label="Visões de Custom Clearance">
+    <div class="card-body flex-row items-center justify-between gap-3 overflow-x-auto p-2">
+      <div class="tabs tabs-bordered min-w-max" role="tablist">
+        <button type="button" class="tab tab-active font-bold" data-clearance-tab="debit" role="tab" aria-selected="true">Debit Note</button>
+        <button type="button" class="tab font-bold" data-clearance-tab="costs" role="tab" aria-selected="false">Custos</button>
+      </div>
+      <button id="clearance-new-cost" type="button" class="btn btn-primary btn-sm hidden gap-2"><i class="bi bi-plus-lg" aria-hidden="true"></i>Novo custo</button>
+    </div>
+  </nav>
+
+  <section class="card border border-base-300 bg-base-100 shadow-sm">
+    <div class="card-body gap-4 p-4 lg:flex-row lg:items-end">
+      <div>
+        <span class="label-text mb-1 block text-xs font-semibold">Marca</span>
+        <div id="clearance-brand-tabs" class="join" role="tablist" aria-label="Marca">
+          <button type="button" class="btn btn-primary btn-sm join-item" data-clearance-brand="CHERY" role="tab" aria-selected="true">Chery</button>
+          <button type="button" class="btn btn-ghost btn-sm join-item" data-clearance-brand="CHANGAN" role="tab" aria-selected="false">Changan</button>
+        </div>
+      </div>
+      <label class="form-control flex-1">
+        <span class="label-text mb-1 text-xs font-semibold">Pesquisar</span>
+        <span class="relative block">
+          <i class="bi bi-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base-content/45" aria-hidden="true"></i>
+          <input id="clearance-search" type="search" class="input input-bordered input-sm w-full pl-9" placeholder="Lote Claim ou BL-HAWB">
+        </span>
+      </label>
+      <button id="clearance-clear-search" type="button" class="btn btn-ghost btn-sm gap-2"><i class="bi bi-eraser" aria-hidden="true"></i>Limpar</button>
+    </div>
+  </section>
+
+  <div id="clearance-feedback" class="alert hidden" role="status"></div>
+
+  <section id="clearance-loading" class="card min-h-72 place-items-center border border-base-300 bg-base-100 shadow-sm">
+    <div class="text-center"><span class="loading loading-spinner loading-lg text-primary"></span><p class="mt-3 text-sm text-base-content/55">Carregando custos...</p></div>
+  </section>
+
+  <div id="clearance-content" class="hidden space-y-4">
+    <section class="stats stats-vertical w-full border border-base-300 bg-base-100 shadow-sm md:stats-horizontal">
+      <div class="stat"><div class="stat-title">Registros de custo</div><div id="clearance-stat-records" class="stat-value text-2xl">0</div><div class="stat-desc">Linhas cadastradas manualmente</div></div>
+      <div class="stat"><div class="stat-title">Lotes Claim</div><div id="clearance-stat-claims" class="stat-value text-2xl">0</div><div class="stat-desc">Agrupamentos da Debit Note</div></div>
+      <div class="stat"><div class="stat-title">Total em reais</div><div id="clearance-stat-brl" class="stat-value text-2xl text-success">R$ 0,00</div><div class="stat-desc">Soma das despesas aduaneiras</div></div>
+      <div class="stat"><div class="stat-title">Total convertido</div><div id="clearance-stat-usd" class="stat-value text-2xl text-primary">US$ 0,00</div><div id="clearance-stat-rate" class="stat-desc">Cadastre uma cotação</div></div>
+    </section>
+
+    <section id="clearance-dollar-panel" class="card border border-base-300 bg-base-100 shadow-sm">
+      <div class="card-body gap-4 p-4 xl:flex-row xl:items-end xl:justify-between">
+        <div>
+          <p class="font-bold">Cotação da Debit Note</p>
+          <p class="mt-1 text-xs text-base-content/55">Informe quanto vale 1 USD em BRL. O total em dólar é calculado dividindo o total em reais pela cotação selecionada.</p>
+        </div>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[10rem_12rem_15rem_auto] xl:items-end">
+          <label class="form-control"><span class="label-text mb-1 text-xs font-semibold">Data da cotação</span><input id="clearance-dollar-date" type="date" class="input input-bordered input-sm"></label>
+          <label class="form-control"><span class="label-text mb-1 text-xs font-semibold">1 USD em BRL</span><input id="clearance-dollar-rate" type="number" min="0.0001" max="1000" step="0.0001" class="input input-bordered input-sm" inputmode="decimal" placeholder="Ex.: 5,4321"></label>
+          <label class="form-control"><span class="label-text mb-1 text-xs font-semibold">Cotações salvas</span><select id="clearance-dollar-history" class="select select-bordered select-sm"><option value="">Nenhuma cotação salva</option></select></label>
+          <button id="clearance-save-dollar" type="button" class="btn btn-primary btn-sm gap-2"><i class="bi bi-currency-exchange" aria-hidden="true"></i>Salvar cotação</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card overflow-hidden border border-base-300 bg-base-100 shadow-sm">
+      <div class="flex flex-col gap-2 border-b border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div><h2 id="clearance-table-title" class="font-black">Debit Note</h2><p id="clearance-table-context" class="text-xs text-base-content/55">Consolidação por Lote Claim</p></div>
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
+          <label id="clearance-claim-control" class="form-control hidden w-full sm:w-72">
+            <span class="label-text mb-1 text-xs font-semibold">Lote Claim da Debit Note</span>
+            <select id="clearance-claim-select" class="select select-bordered select-sm"></select>
+          </label>
+          <span id="clearance-table-count" class="badge badge-outline mb-1">0 registros</span>
+        </div>
+      </div>
+      <div id="clearance-table-wrap" class="max-h-[68vh] overflow-auto">
+        <table class="table table-sm table-zebra w-full min-w-max">
+          <thead id="clearance-table-head" class="sticky top-0 z-10 bg-base-200"></thead>
+          <tbody id="clearance-table-body"></tbody>
+        </table>
+      </div>
+      <div id="clearance-empty" class="hidden min-h-56 place-items-center px-5 text-center text-sm text-base-content/55">Nenhum registro encontrado.</div>
+    </section>
+  </div>
+</main>
+
+<dialog id="clearance-cost-modal" class="modal">
+  <div class="modal-box max-w-5xl rounded-lg p-0">
+    <form id="clearance-cost-form">
+      <header class="flex items-start justify-between gap-3 border-b border-base-300 p-5">
+        <div><p class="text-xs font-bold uppercase tracking-wider text-primary">Cadastro manual</p><h3 id="clearance-modal-title" class="mt-1 text-xl font-black">Novo custo</h3><p class="mt-1 text-sm text-base-content/55">Todos os campos financeiros são informados em reais.</p></div>
+        <button type="button" class="btn btn-circle btn-ghost btn-sm" data-clearance-close aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+      </header>
+
+      <div class="max-h-[70vh] overflow-y-auto p-5">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <label class="form-control"><span class="label-text mb-1 font-semibold">Marca</span><select name="brand" class="select select-bordered" required><option value="CHERY">Chery</option><option value="CHANGAN">Changan</option></select></label>
+          <label class="form-control"><span class="label-text mb-1 font-semibold">Lote Claim</span><input name="lote_claim" type="text" maxlength="150" class="input input-bordered" required></label>
+          <label class="form-control"><span class="label-text mb-1 font-semibold">BL-HAWB</span><input name="bl_hawb" type="text" maxlength="150" class="input input-bordered"></label>
+        </div>
+
+        <div class="divider my-5 text-xs font-bold uppercase tracking-wider text-base-content/45">Custos em BRL</div>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <label class="form-control"><span class="label-text mb-1 font-semibold">Tax-II</span><input name="tax_ii" data-clearance-money type="number" min="0" step="0.01" class="input input-bordered" value="0"></label>
+          <label class="form-control"><span class="label-text mb-1 font-semibold">Tax-Antidumping</span><input name="tax_antidumping" data-clearance-money type="number" min="0" step="0.01" class="input input-bordered" value="0"></label>
+          <label class="form-control"><span class="label-text mb-1 font-semibold">Tax-Siscomex DI</span><input name="tax_siscomex_di" data-clearance-money type="number" min="0" step="0.01" class="input input-bordered" value="0"></label>
+          <label class="form-control"><span class="label-text mb-1 font-semibold">Clearance-DTA</span><input name="clearance_dta" data-clearance-money type="number" min="0" step="0.01" class="input input-bordered" value="0"></label>
+          <label class="form-control"><span class="label-text mb-1 font-semibold">Clearance-Cargo Agent</span><input name="clearance_cargo_agent" data-clearance-money type="number" min="0" step="0.01" class="input input-bordered" value="0"></label>
+          <label class="form-control"><span class="label-text mb-1 font-semibold">Clearance-DI</span><input name="clearance_di" data-clearance-money type="number" min="0" step="0.01" class="input input-bordered" value="0"></label>
+          <label class="form-control"><span class="label-text mb-1 font-semibold">Clearance - Capatazia</span><input name="clearance_capatazia" data-clearance-money type="number" min="0" step="0.01" class="input input-bordered" value="0"></label>
+          <label class="form-control"><span class="label-text mb-1 font-semibold">Storage-DI</span><input name="storage_di" data-clearance-money type="number" min="0" step="0.01" class="input input-bordered" value="0"></label>
+          <label class="form-control"><span class="label-text mb-1 font-semibold">Frete Santos-PS</span><input name="frete_santos_ps" data-clearance-money type="number" min="0" step="0.01" class="input input-bordered" value="0"></label>
+          <label class="form-control"><span class="label-text mb-1 font-semibold">Frete PS-CAOA</span><input name="frete_ps_caoa" data-clearance-money type="number" min="0" step="0.01" class="input input-bordered" value="0"></label>
+        </div>
+
+        <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="stat rounded-lg border border-base-300 bg-base-200/40 p-4"><div class="stat-title">Total</div><div id="clearance-form-total-brl" class="stat-value text-2xl text-success">R$ 0,00</div></div>
+          <div class="stat rounded-lg border border-base-300 bg-base-200/40 p-4"><div class="stat-title">Total (USD)</div><div id="clearance-form-total-usd" class="stat-value text-2xl text-primary">US$ 0,00</div><div id="clearance-form-rate" class="stat-desc">Sem cotação selecionada</div></div>
+        </div>
+      </div>
+
+      <footer class="flex justify-end gap-2 border-t border-base-300 p-4"><button type="button" class="btn btn-ghost" data-clearance-close>Cancelar</button><button id="clearance-save-cost" type="submit" class="btn btn-primary gap-2"><i class="bi bi-check2-circle"></i>Salvar custo</button></footer>
+    </form>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>Fechar</button></form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}<script defer src="{{ url_for('static', filename='js/financeiro/custos_custom_clearance.js') }}?v=20260731b"></script>{% endblock %}

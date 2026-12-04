@@ -1,0 +1,214 @@
+{% extends 'base.html' %}
+
+{% block title %}Registros - Amostrais{% endblock %}
+
+{% block content %}
+<div id="amostrais-page" class="w-full px-4 space-y-6" data-process-catalog-url="{{ url_for('main.api_job_process_availability') }}">
+  <div class="space-y-1">
+    <p class="text-sm text-base-content/70">Registros · Amostrais</p>
+    <h1 class="text-2xl font-bold">Amostrais</h1>
+    <p class="text-sm text-base-content/70">Cadastre lançamentos amostrais.</p>
+  </div>
+
+  <div class="card bg-base-100 shadow">
+    <div class="card-body p-0">
+      <div id="pane-lancamentos" class="p-6 space-y-6">
+        <div id="step-trabalho" class="space-y-2">
+          <p class="text-sm text-base-content/70">Passo 1</p>
+          <h2 class="text-lg font-semibold">Selecione o trabalho</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button data-trabalho="retrabalho" class="btn btn-outline w-full justify-center h-20 flex-col gap-1">
+              <span class="font-semibold">Retrabalho</span>
+            </button>
+            <button data-trabalho="inspecao" class="btn btn-outline w-full justify-center h-20 flex-col gap-1">
+              <span class="font-semibold">Inspeção</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="step-marca" class="space-y-2 hidden">
+          <div class="flex items-center gap-2">
+            <button id="back-marca" type="button" class="btn btn-ghost btn-sm">
+              <span class="material-icons text-base">arrow_back</span>
+              Voltar
+            </button>
+            <div>
+              <p class="text-sm text-base-content/70">Passo 2</p>
+              <h2 class="text-lg font-semibold">Selecione a marca</h2>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button data-marca="Chery" class="btn brand-btn w-full justify-center h-28 flex-col gap-2">
+              <img src="{{ url_for('static', filename='img/brands/chery.png') }}" alt="Chery" class="h-16 object-contain" onerror="this.classList.add('hidden')">
+              <span class="font-semibold">Chery</span>
+            </button>
+            <button data-marca="Changan" class="btn brand-btn w-full justify-center h-28 flex-col gap-2">
+              <img src="{{ url_for('static', filename='img/brands/changan.png') }}" alt="Changan" class="h-16 object-contain" onerror="this.classList.add('hidden')">
+              <span class="font-semibold">Changan</span>
+            </button>
+            <button data-marca="Hyundai" class="btn brand-btn w-full justify-center h-28 flex-col gap-2">
+              <img src="{{ url_for('static', filename='img/brands/hyundai.png') }}" alt="Hyundai" class="h-16 object-contain" onerror="this.classList.add('hidden')">
+              <span class="font-semibold">Hyundai</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="step-modelo" class="space-y-3 hidden">
+          <div class="flex items-center gap-2">
+            <button id="back-modelo" type="button" class="btn btn-ghost btn-sm">
+              <span class="material-icons text-base">arrow_back</span>
+              Voltar
+            </button>
+            <div>
+              <p class="text-sm text-base-content/70">Passo 3</p>
+              <h3 class="text-lg font-semibold">Selecione o modelo</h3>
+            </div>
+          </div>
+          <div id="modelo-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
+          <div id="modelo-empty" class="alert alert-warning hidden">
+            <span class="material-icons">warning</span>
+            <span>Nenhum modelo disponível para esta marca.</span>
+          </div>
+        </div>
+
+        <div id="step-versao" class="space-y-3 hidden">
+          <div class="flex items-center gap-2">
+            <button id="back-versao" type="button" class="btn btn-ghost btn-sm">
+              <span class="material-icons text-base">arrow_back</span>
+              Voltar
+            </button>
+            <div>
+              <p class="text-sm text-base-content/70">Passo 4</p>
+              <h3 class="text-lg font-semibold">Selecione a versão</h3>
+            </div>
+          </div>
+          <div id="versao-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
+          <div id="versao-empty" class="alert alert-warning hidden">
+            <span class="material-icons">warning</span>
+            <span>Nenhuma versão encontrada para o modelo selecionado.</span>
+          </div>
+        </div>
+
+        <div id="step-peca" class="space-y-3 hidden">
+          <div class="flex items-center gap-2">
+            <button id="back-peca-list" type="button" class="btn btn-ghost btn-sm">
+              <span class="material-icons text-base">arrow_back</span>
+              Voltar
+            </button>
+            <div>
+              <p class="text-sm text-base-content/70">Passo 5</p>
+              <h3 class="text-lg font-semibold">Selecione a peça (Job da versão)</h3>
+            </div>
+          </div>
+          <div class="form-control">
+            <label class="label" for="peca-search"><span class="label-text">Pesquisar peça</span></label>
+            <input id="peca-search" type="text" class="input input-bordered" placeholder="Part number ou nome" />
+          </div>
+          <div id="peca-loading" class="hidden flex items-center gap-2 text-sm text-base-content/70">
+            <span class="loading loading-spinner loading-sm"></span>
+            <span>Carregando...</span>
+          </div>
+          <div id="peca-empty" class="alert alert-warning hidden">
+            <span class="material-icons">warning</span>
+            <span>Nenhuma peça encontrada.</span>
+          </div>
+          <div id="peca-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+          <div id="peca-pagination" class="hidden flex items-center gap-3 justify-between flex-wrap mt-2"></div>
+        </div>
+
+        <div id="step-predio" class="space-y-3 hidden">
+          <div class="flex items-center gap-2">
+            <button id="back-predio" type="button" class="btn btn-ghost btn-sm">
+              <span class="material-icons text-base">arrow_back</span>
+              Voltar
+            </button>
+            <div>
+              <p class="text-sm text-base-content/70">Passo 6</p>
+              <h3 class="text-lg font-semibold">Selecione o prédio</h3>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2" id="predio-grid">
+            {% for p in [
+              'BODY SHOP','PAINT SHOP','TRIM SHOP','SMALL PARTS','FAI','PDI','WH01','WH180','PRÉDIO 11','DOOWON','RG LOG'
+            ] %}
+            <button class="btn btn-outline justify-start" data-predio="{{ p }}">{{ p }}</button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div id="step-form" class="space-y-4 hidden">
+          <div class="flex items-center gap-2">
+            <button id="back-form-step" type="button" class="btn btn-ghost btn-sm">
+              <span class="material-icons text-base">arrow_back</span>
+              Voltar
+            </button>
+            <div>
+              <p class="text-sm text-base-content/70">Passo 7</p>
+              <h3 class="text-lg font-semibold">Informar quantidades, lote e problema</h3>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2" id="selection-summary">
+            <span class="badge" id="sum-trabalho">Trabalho</span>
+            <span class="badge" id="sum-marca">Marca</span>
+            <span class="badge" id="sum-modelo">Modelo</span>
+            <span class="badge" id="sum-versao">Versão</span>
+            <span class="badge" id="sum-pn">PN</span>
+            <span class="badge" id="sum-name">Peça</span>
+            <span class="badge" id="sum-predio">Prédio</span>
+          </div>
+          <form id="amostrais-form" class="grid gap-4 md:grid-cols-2">
+            <div class="form-control">
+              <label class="label" for="input-qtd"><span class="label-text">Quantidade <span class="text-error">*</span></span></label>
+              <input id="input-qtd" type="number" min="0" step="1" class="input input-bordered" placeholder="Qtd" />
+            </div>
+            <div class="form-control">
+              <label class="label" for="input-lote"><span class="label-text flex items-center gap-2">Lote
+                <span class="relative inline-block">
+                  <button type="button" class="btn btn-ghost btn-xs p-0 h-6 w-6 min-h-0 js-lote-info" aria-label="Ajuda sobre lote">
+                    <span class="material-icons text-sm leading-none">info</span>
+                  </button>
+                  <div class="card bg-base-100 shadow-md border border-base-200 p-3 w-80 absolute left-0 mt-1 hidden js-lote-card">
+                    <p class="text-sm font-semibold mb-1">Padrão de Lote</p>
+                    <p class="text-xs text-base-content/80">Lote Chery: XT1YZZZZZZZZ, onde X é C ou B, Y é A, E, 8 ou 9, e Z é a sequência de Ano, Mês e Numeração do Lote.</p>
+                    <p class="text-xs text-base-content/80 mt-2">Lote Changan: XXXXXYYYYYYYY, onde X é o modelo (CS202, C928 e C655) e Y é a sequência de Ano, Mês e Numeração do Lote.</p>
+                  </div>
+                </span>
+              </span></label>
+              <input id="input-lote" type="text" class="input input-bordered" placeholder="Lote" />
+            </div>
+            <div class="form-control">
+              <label class="label" for="input-qtd-ng"><span class="label-text">QTD NG</span></label>
+              <input id="input-qtd-ng" type="number" min="0" step="1" class="input input-bordered" placeholder="Qtd NG" />
+              <p class="mt-1 text-xs text-base-content/55">Ao menos uma das quantidades deve ser maior que zero.</p>
+            </div>
+            <div class="form-control">
+              <label class="label" for="input-problema"><span class="label-text">Problema</span></label>
+              <textarea id="input-problema" class="textarea textarea-bordered" rows="2" placeholder="Descreva o problema"></textarea>
+            </div>
+            <div class="form-control">
+              <label class="label" for="input-case"><span class="label-text">Case</span></label>
+              <input id="input-case" type="text" class="input input-bordered" placeholder="Case" />
+            </div>
+            <div class="md:col-span-2 flex justify-end gap-2">
+              <button id="btn-reset" type="button" class="btn btn-ghost">Reiniciar</button>
+              <button type="submit" class="btn btn-primary">Salvar</button>
+            </div>
+          </form>
+          <div id="form-alert" class="alert alert-error hidden">
+            <span class="material-icons">error</span>
+            <span id="form-alert-text"></span>
+          </div>
+          <div id="form-success" class="alert alert-success hidden">
+            <span class="material-icons">check_circle</span>
+            <span>Lançamento salvo.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/sqe/registros/amostrais.js') }}?v=20260723-version-status"></script>
+{% endblock %}

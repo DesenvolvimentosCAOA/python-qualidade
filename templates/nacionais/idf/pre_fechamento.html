@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+
+{% block title %}Nacionais - Pré-fechamento IDF{% endblock %}
+
+{% block content %}
+<style>
+  .pf-page { width: min(1700px, 100%); margin: 0 auto; min-width: 0; }
+  .pf-panel { border: 1px solid oklch(var(--b3) / .85); border-radius: 8px; background: oklch(var(--b1)); min-width: 0; }
+  .pf-table-wrap { width: 100%; max-width: 100%; overflow: auto; max-height: min(66vh, 760px); overscroll-behavior: contain; }
+  .pf-table { font-size: .8rem; }
+  #pf-root .pf-table thead th { position: sticky; z-index: 2; background: oklch(var(--b2)); white-space: nowrap; font-size: .66rem;
+    letter-spacing: .04em; text-transform: uppercase; color: oklch(var(--bc) / .62); }
+  #pf-root .pf-table thead tr:first-child th { top: 0; }
+  #pf-root .pf-table thead tr:nth-child(2) th { top: 1.9rem; }
+  #pf-root .pf-table thead th.pf-group { text-align: center; color: oklch(var(--bc) / .75); border-bottom: 1px solid oklch(var(--b3)); }
+  .pf-table td.num, .pf-table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pf-table td.sep, .pf-table th.sep { border-left: 1px solid oklch(var(--b3) / .9); }
+  .pf-table tbody tr[data-chave] { cursor: pointer; }
+  .pf-table tbody tr[data-chave]:hover td { background: oklch(var(--b2) / .55); }
+  .pf-open { font-weight: 700; color: oklch(var(--p)); text-align: left; }
+  .pf-open:hover, .pf-open:focus-visible { text-decoration: underline; outline: none; }
+  .pf-muted { color: oklch(var(--bc) / .4); }
+  .pf-strip { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; font-size: .8rem; color: oklch(var(--bc) / .7); }
+  .pf-strip b { color: oklch(var(--bc)); }
+  .pf-modal-box { width: min(1180px, calc(100vw - 1.5rem)); max-width: none; max-height: min(92vh, 900px); padding: 0;
+    border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; }
+  .pf-mtab { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem .85rem; border-bottom: 2px solid transparent;
+    font-weight: 600; font-size: .86rem; color: oklch(var(--bc) / .6); margin-bottom: -1px; white-space: nowrap; }
+  .pf-mtab[aria-selected="true"] { color: oklch(var(--p)); border-bottom-color: oklch(var(--p)); }
+  .pf-mtab:focus-visible { outline: 2px solid oklch(var(--p)); outline-offset: -2px; border-radius: 6px; }
+  .pf-kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .5rem; }
+  .pf-kv div { border: 1px solid oklch(var(--b3) / .8); border-radius: 6px; padding: .45rem .6rem; }
+  .pf-kv dt { font-size: .64rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: oklch(var(--bc) / .5); }
+  .pf-kv dd { margin-top: .1rem; font-weight: 700; font-size: .95rem; font-variant-numeric: tabular-nums; }
+</style>
+
+<div id="pf-root" class="pf-page space-y-4"
+  data-dados-url="{{ url_for('main.nacionais_idf_pre_fechamento_dados') }}"
+  data-fornecedor-url="{{ url_for('main.nacionais_idf_pre_fechamento_fornecedor') }}"
+  data-export-url="{{ url_for('main.nacionais_idf_pre_fechamento_export') }}"
+  data-ajuste-url="{{ url_for('main.nacionais_idf_pre_fechamento_ajuste') }}"
+  data-remover-url="{{ url_for('main.nacionais_idf_pre_fechamento_ajuste_remover') }}"
+  data-validar-url="{{ url_for('main.nacionais_idf_pre_fechamento_validar') }}"
+  data-reabrir-url="{{ url_for('main.nacionais_idf_pre_fechamento_reabrir') }}"
+  data-comando-url="{{ url_for('main.nacionais_idf_pre_fechamento_comando') }}"
+  data-manifesto-url="{{ url_for('main.nacionais_idf_pre_fechamento_manifesto') }}"
+  data-can-adjust="{{ '1' if can_adjust else '0' }}" data-can-manage="{{ '1' if can_manage else '0' }}">
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 xl:flex-row xl:items-end xl:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+        <i class="bi bi-calculator text-2xl" aria-hidden="true"></i>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Nacionais · Fechamento IDF</p>
+        <h1 class="page-title m-0 mt-1">Pré-fechamento IDF</h1>
+        <p class="mt-1 text-sm text-base-content/60">Cálculo do mês por fornecedor, ajustes justificados, validação da versão e comando de gravação. O QAPP não grava nas planilhas oficiais: o executor VBA aplica o comando.</p>
+      </div>
+    </div>
+    <form id="pf-period" class="flex flex-wrap items-end gap-2" aria-label="Período do fechamento">
+      <label class="form-control">
+        <span class="label-text mb-1 text-xs font-semibold">Mês</span>
+        <select id="pf-mes" class="select select-bordered select-sm w-36">
+          {% for nome in meses %}<option value="{{ loop.index }}" {% if loop.index == mes %}selected{% endif %}>{{ nome }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="form-control">
+        <span class="label-text mb-1 text-xs font-semibold">Ano</span>
+        <input id="pf-ano" type="number" min="2020" max="2100" value="{{ ano }}" class="input input-bordered input-sm w-24">
+      </label>
+      <button id="pf-calc" type="submit" class="btn btn-outline btn-sm gap-1">
+        <i class="bi bi-arrow-repeat" aria-hidden="true"></i>Calcular
+      </button>
+      <a id="pf-export" href="#" class="btn btn-primary btn-sm gap-1" title="Exporta todos os fornecedores do filtro atual, com células do mês, peças por PN e RNC/AQ">
+        <i class="bi bi-file-earmark-excel" aria-hidden="true"></i><span>Exportar XLSX</span>
+      </a>
+    </form>
+  </header>
+
+  <section id="pf-status" class="pf-panel p-3" aria-live="polite" aria-label="Status do fechamento">
+    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex min-w-0 flex-wrap items-center gap-2">
+        <span id="pf-status-badge" class="badge badge-ghost">—</span>
+        <span id="pf-status-text" class="text-sm text-base-content/75">Carregando...</span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="pf-validar" type="button" class="btn btn-success btn-sm gap-1 hidden"><i class="bi bi-check2-square" aria-hidden="true"></i>Validar fechamento</button>
+        <a id="pf-comando" href="#" class="btn btn-primary btn-sm gap-1 hidden" title="Comando célula a célula para o executor VBA"><i class="bi bi-filetype-csv" aria-hidden="true"></i>Baixar comando</a>
+        <button id="pf-manifesto" type="button" class="btn btn-outline btn-sm gap-1 hidden" title="Envie o manifesto gerado pelo executor na aplicação"><i class="bi bi-upload" aria-hidden="true"></i>Registrar manifesto</button>
+        <input id="pf-manifesto-file" type="file" accept=".csv" class="hidden" aria-hidden="true" tabindex="-1">
+        <button id="pf-reabrir" type="button" class="btn btn-outline btn-warning btn-sm gap-1 hidden"><i class="bi bi-unlock" aria-hidden="true"></i>Reabrir</button>
+        <a href="{{ url_for('main.nacionais_idf_pre_fechamento_executor') }}" class="btn btn-ghost btn-sm gap-1" title="Módulo VBA que simula e aplica o comando nas planilhas F0803002 (importe no Excel)"><i class="bi bi-file-earmark-code" aria-hidden="true"></i>Executor VBA</a>
+      </div>
+    </div>
+    <div id="pf-status-alert" class="mt-3 hidden"></div>
+    <details id="pf-historico" class="mt-2 hidden">
+      <summary class="cursor-pointer text-xs font-semibold text-base-content/70">Histórico do mês</summary>
+      <div class="pf-table-wrap mt-2" style="max-height: 18rem">
+        <table class="table table-sm pf-table"><thead><tr><th style="top:0">Data</th><th style="top:0">Evento</th><th style="top:0">Usuário</th><th style="top:0">Detalhe</th></tr></thead><tbody id="pf-historico-body"></tbody></table>
+      </div>
+    </details>
+  </section>
+
+  <section class="pf-panel p-3 space-y-2" aria-live="polite">
+    <div id="pf-strip" class="pf-strip"><span>Calculando...</span></div>
+    <details id="pf-avisos-box" class="hidden">
+      <summary class="cursor-pointer text-sm font-semibold text-warning"><i class="bi bi-exclamation-triangle mr-1" aria-hidden="true"></i><span id="pf-avisos-title">Avisos</span></summary>
+      <ul id="pf-avisos" class="mt-2 list-disc pl-5 text-xs text-base-content/75 space-y-1"></ul>
+    </details>
+  </section>
+
+  <article class="pf-panel overflow-hidden">
+    <form id="pf-filters" class="grid grid-cols-2 items-end gap-3 border-b border-base-300 p-3 md:grid-cols-[minmax(0,1fr)_10rem_9rem_9rem_auto]" role="search">
+      <label class="form-control col-span-2 md:col-span-1">
+        <span class="label-text mb-1 text-xs font-semibold">Buscar fornecedor</span>
+        <span class="input input-bordered input-sm flex items-center gap-2">
+          <i class="bi bi-search text-base-content/45" aria-hidden="true"></i>
+          <input id="pf-q" type="search" class="min-w-0 grow" placeholder="Fornecedor ou planilha..." autocomplete="off">
+        </span>
+      </label>
+      <label class="form-control">
+        <span class="label-text mb-1 text-xs font-semibold">Validação</span>
+        <select id="pf-validacao" class="select select-bordered select-sm w-full">
+          <option value="">Todos</option><option value="PRONTO">Pronto</option><option value="VALIDAR">Requer validação</option>
+        </select>
+      </label>
+      <label class="form-control">
+        <span class="label-text mb-1 text-xs font-semibold">RNC no mês</span>
+        <select id="pf-rnc" class="select select-bordered select-sm w-full">
+          <option value="">Todos</option><option value="COM">Com RNC</option><option value="SEM">Sem RNC</option>
+        </select>
+      </label>
+      <label class="form-control">
+        <span class="label-text mb-1 text-xs font-semibold">AQ no mês</span>
+        <select id="pf-aq" class="select select-bordered select-sm w-full">
+          <option value="">Todos</option><option value="COM">Com AQ</option><option value="SEM">Sem AQ</option>
+        </select>
+      </label>
+      <button id="pf-clear" type="button" class="btn btn-ghost btn-sm col-span-2 md:col-span-1">Limpar</button>
+    </form>
+    <div class="pf-table-wrap">
+      <table class="table table-sm pf-table">
+        <thead>
+          <tr>
+            <th rowspan="2">Fornecedor</th>
+            <th colspan="10" class="pf-group sep">Indicador de RNCs</th>
+            <th colspan="3" class="pf-group sep">Qualidade de entrega</th>
+            <th colspan="3" class="pf-group sep">Prévia</th>
+            <th rowspan="2" class="sep">Validação</th>
+          </tr>
+          <tr>
+            <th class="num sep">AQ</th><th class="num">RNC</th>
+            <th class="num" title="Não respondida no mês">NR mês</th><th class="num" title="Não respondida acumulada (jan até o mês) — vai para a planilha">NR AC</th>
+            <th class="num" title="Em processo no mês">EP mês</th><th class="num" title="Em processo acumulada — vai para a planilha">EP AC</th>
+            <th class="num" title="Encerrada no mês">Enc. mês</th><th class="num" title="Encerrada acumulada — vai para a planilha">Enc. AC</th>
+            <th class="num" title="Parada de linha / ação de pátio / recall (sem fonte: 0)">Parada</th><th class="num" title="Total de RNC de janeiro até o mês">Total</th>
+            <th class="num sep" title="Veículos Chery do mês × qtd./veículo da BOM">Peças produzidas</th><th class="num">Peças NC</th><th class="num" title="Sem fonte: 0">Retorno</th>
+            <th class="num sep">IQ %</th><th class="num">IRNC %</th><th class="num" title="* = sem certificação válida no cadastro; mantido em 100 como nas planilhas oficiais">ISG</th>
+          </tr>
+        </thead>
+        <tbody id="pf-body"><tr><td colspan="18" class="py-10 text-center pf-muted">Calculando...</td></tr></tbody>
+      </table>
+    </div>
+  </article>
+
+  <dialog id="pf-modal" class="modal" aria-labelledby="pf-modal-title">
+    <div class="modal-box pf-modal-box">
+      <div class="flex items-start justify-between gap-3 border-b border-base-300 px-4 py-3">
+        <div class="min-w-0">
+          <p id="pf-modal-sub" class="text-xs font-bold uppercase tracking-[0.12em] text-base-content/55"></p>
+          <h2 id="pf-modal-title" class="text-lg font-bold">Fornecedor</h2>
+          <p id="pf-modal-file" class="text-xs text-base-content/60 break-all"></p>
+        </div>
+        <form method="dialog"><button class="btn btn-ghost btn-sm btn-square" aria-label="Fechar detalhe" title="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button></form>
+      </div>
+      <div class="flex gap-1 overflow-x-auto border-b border-base-300 px-3" role="tablist" aria-label="Detalhe do fornecedor">
+        <button type="button" class="pf-mtab" role="tab" aria-selected="true" data-mtab="resumo">Resumo</button>
+        <button type="button" class="pf-mtab" role="tab" aria-selected="false" data-mtab="rncs" tabindex="-1">RNC/AQ <span id="pf-count-rncs" class="badge badge-sm badge-ghost">0</span></button>
+        <button type="button" class="pf-mtab" role="tab" aria-selected="false" data-mtab="pecas" tabindex="-1">Peças por PN <span id="pf-count-pecas" class="badge badge-sm badge-ghost">0</span></button>
+      </div>
+      <div id="pf-modal-body" class="min-h-0 flex-1 overflow-auto p-4">
+        <p class="pf-muted">Carregando...</p>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">fechar</button></form>
+  </dialog>
+
+  <dialog id="pf-form" class="modal" aria-labelledby="pf-form-title">
+    <form id="pf-form-body" class="modal-box max-h-[90vh] overflow-auto" novalidate>
+      <h2 id="pf-form-title" class="text-lg font-bold">Ação</h2>
+      <div id="pf-form-message" class="mt-2 text-sm text-base-content/75"></div>
+      <label id="pf-form-value-wrap" class="form-control mt-3">
+        <span id="pf-form-value-label" class="label-text mb-1 text-xs font-semibold">Valor</span>
+        <input id="pf-form-value" type="text" inputmode="decimal" class="input input-bordered input-sm" autocomplete="off">
+      </label>
+      <label class="form-control mt-3">
+        <span id="pf-form-text-label" class="label-text mb-1 text-xs font-semibold">Justificativa</span>
+        <textarea id="pf-form-text" rows="3" class="textarea textarea-bordered text-sm" maxlength="500"></textarea>
+        <span id="pf-form-hint" class="mt-1 text-xs text-base-content/55"></span>
+      </label>
+      <p id="pf-form-error" class="mt-2 hidden text-sm text-error" role="alert"></p>
+      <div class="modal-action">
+        <button type="button" id="pf-form-cancel" class="btn btn-ghost btn-sm">Cancelar</button>
+        <button type="submit" id="pf-form-ok" class="btn btn-primary btn-sm">Confirmar</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/nacionais/idf_pre_fechamento.js') }}?v=20261110-6"></script>
+{% endblock %}

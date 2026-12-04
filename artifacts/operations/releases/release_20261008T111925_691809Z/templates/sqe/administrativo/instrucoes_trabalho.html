@@ -1,0 +1,555 @@
+{% extends 'base.html' %}
+
+{% block title %}Instruções de Trabalho{% endblock %}
+
+{% block content %}
+<style>
+  main.main-content { max-width: 100%; }
+
+  #sqe-it-root {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .it-shell { display: grid; gap: 1rem; }
+
+  .it-panel {
+    border: 1px solid hsl(var(--b3) / 0.65);
+    background: hsl(var(--b1));
+    border-radius: 8px;
+    box-shadow: 0 14px 35px hsl(var(--bc) / 0.06);
+  }
+
+  .it-hero {
+    position: relative;
+    overflow: hidden;
+    background:
+      linear-gradient(135deg, hsl(var(--b1)) 0%, hsl(var(--b2) / 0.9) 58%, hsl(var(--p) / 0.12) 100%);
+  }
+
+  .it-hero::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 4px;
+    background: linear-gradient(90deg, hsl(var(--p)), hsl(var(--s)), hsl(var(--a)));
+  }
+
+  .it-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: hsl(var(--bc) / .58);
+  }
+
+  .it-icon-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 8px;
+    border: 1px solid hsl(var(--p) / .22);
+    background: hsl(var(--p) / .12);
+    color: hsl(var(--p));
+    flex: 0 0 auto;
+  }
+
+  .it-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .75rem;
+  }
+
+  .it-stat {
+    min-width: 0;
+    border: 1px solid hsl(var(--b3) / .65);
+    border-radius: 8px;
+    background: hsl(var(--b1) / .88);
+    padding: .9rem 1rem;
+  }
+
+  .it-stat-label {
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: hsl(var(--bc) / .52);
+  }
+
+  .it-stat-value {
+    margin-top: .35rem;
+    font-size: 1.75rem;
+    line-height: 1;
+    font-weight: 900;
+    color: hsl(var(--bc));
+  }
+
+  .it-tab-bar {
+    display: flex;
+    gap: .4rem;
+    overflow-x: auto;
+    padding: .45rem;
+    border: 1px solid hsl(var(--b3) / .7);
+    border-radius: 8px;
+    background: hsl(var(--b2) / .44);
+  }
+
+  .it-tab-btn {
+    min-height: 2.65rem;
+    border-radius: 7px;
+    white-space: nowrap;
+  }
+
+  [data-it-panel] { display: none; }
+  [data-it-panel].is-active { display: block; }
+
+  .it-type-toggle {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .6rem;
+  }
+
+  .it-kind-btn {
+    min-height: 4.4rem;
+    height: auto;
+    justify-content: flex-start;
+    border-radius: 8px;
+    border: 1px solid hsl(var(--b3) / .7);
+    background: hsl(var(--b1));
+    padding: .85rem .95rem;
+    text-align: left;
+  }
+
+  .it-kind-btn.btn-primary {
+    border-color: hsl(var(--p) / .7);
+    background: hsl(var(--p));
+    color: hsl(var(--pc));
+  }
+
+  .it-kind-title {
+    display: block;
+    font-size: .94rem;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  .it-kind-note {
+    display: block;
+    margin-top: .2rem;
+    font-size: .72rem;
+    font-weight: 600;
+    opacity: .72;
+    line-height: 1.2;
+  }
+
+  .it-upload-box {
+    border: 1px dashed hsl(var(--p) / .38);
+    border-radius: 8px;
+    background:
+      linear-gradient(180deg, hsl(var(--p) / .05), transparent 42%),
+      hsl(var(--b2) / .28);
+  }
+
+  .it-file-meta,
+  .it-activity-card {
+    border: 1px solid hsl(var(--b3) / .6);
+    border-radius: 8px;
+    background: hsl(var(--b1) / .84);
+  }
+
+  .it-activity-list {
+    max-height: 31rem;
+    overflow: auto;
+    display: grid;
+    gap: .55rem;
+    padding-right: .25rem;
+  }
+
+  .it-activity-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .7rem;
+    padding: .8rem;
+    cursor: pointer;
+  }
+
+  .it-activity-card:hover {
+    border-color: hsl(var(--p) / .42);
+    background: hsl(var(--p) / .035);
+  }
+
+  .it-activity-card.is-selected {
+    border-color: hsl(var(--p) / .7);
+    background: hsl(var(--p) / .08);
+  }
+
+  .it-library-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .75rem;
+    align-items: end;
+  }
+
+  .it-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--b3) / .65);
+    border-radius: 8px;
+    background: hsl(var(--b1));
+  }
+
+  .it-table { min-width: 1080px; }
+
+  .it-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    white-space: nowrap;
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: hsl(var(--bc) / .62);
+    background: hsl(var(--b2) / .74);
+    border-bottom: 1px solid hsl(var(--b3) / .65);
+  }
+
+  .it-table tbody td { vertical-align: middle; }
+
+  .it-file-title {
+    display: grid;
+    gap: .2rem;
+    min-width: 0;
+  }
+
+  .it-file-primary {
+    font-weight: 800;
+    color: hsl(var(--bc));
+    overflow-wrap: anywhere;
+  }
+
+  .it-file-secondary {
+    font-size: .78rem;
+    color: hsl(var(--bc) / .58);
+    overflow-wrap: anywhere;
+  }
+
+  .it-chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    max-width: 24rem;
+  }
+
+  .it-empty-state {
+    min-height: 12rem;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    padding: 2rem;
+    color: hsl(var(--bc) / .62);
+  }
+
+  .it-storage-note {
+    border: 1px solid hsl(var(--info) / .22);
+    background: hsl(var(--info) / .08);
+    color: hsl(var(--bc) / .74);
+    border-radius: 8px;
+    padding: .75rem .9rem;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 1024px) {
+    #sqe-it-root {
+      padding-left: .5rem !important;
+      padding-right: .5rem !important;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .it-stat-grid,
+    .it-library-toolbar {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .it-type-toggle { grid-template-columns: 1fr; }
+
+    .it-table thead th,
+    .it-table tbody td {
+      font-size: .75rem;
+      padding: .55rem .5rem;
+    }
+  }
+</style>
+
+<section
+  id="sqe-it-root"
+  class="container mx-auto px-3 md:px-4 py-4 md:py-6 max-w-screen-2xl it-shell"
+  data-list-url="{{ url_for('main.sq_adm_instrucoes_trabalho_assets') }}"
+  data-upload-url="{{ url_for('main.sq_adm_instrucoes_trabalho_upload_asset') }}"
+  data-activities-url="{{ url_for('main.sq_adm_instrucoes_trabalho_activities') }}"
+  data-link-url-template="{{ url_for('main.sq_adm_instrucoes_trabalho_asset_links', asset_id=0) }}"
+  data-title-url-template="{{ url_for('main.sq_adm_instrucoes_trabalho_asset_title', asset_id=0) }}"
+>
+  <section class="it-panel it-hero p-5 md:p-6">
+    <div class="relative z-10 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(320px,440px)] gap-5 xl:items-end">
+      <div class="flex items-start gap-4">
+        <span class="it-icon-box">
+          <span class="material-icons">assignment</span>
+        </span>
+        <div class="min-w-0">
+          <p class="it-kicker">SQE Administrativo</p>
+          <h1 class="text-2xl md:text-4xl font-black mt-2 mb-0 text-base-content">Instruções de Trabalho</h1>
+          <p class="text-sm md:text-base text-base-content/70 mt-3 max-w-3xl">
+            Biblioteca corporativa para ITs e vídeos vinculados aos IDs ativos de reparo e inspeção.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid gap-3">
+        <div class="it-stat-grid">
+          <article class="it-stat">
+            <p class="it-stat-label">Arquivos</p>
+            <p id="it-stat-total" class="it-stat-value">0</p>
+          </article>
+          <article class="it-stat">
+            <p class="it-stat-label">ITs</p>
+            <p id="it-stat-it" class="it-stat-value">0</p>
+          </article>
+          <article class="it-stat">
+            <p class="it-stat-label">Vídeos</p>
+            <p id="it-stat-video" class="it-stat-value">0</p>
+          </article>
+        </div>
+
+        <div class="flex flex-wrap gap-2 justify-start xl:justify-end">
+          <a href="{{ url_for('main.sq_registros_cadastro') }}" class="btn btn-primary btn-sm gap-2">
+            <span class="material-icons text-base">playlist_add</span>
+            Cadastro de Atividades
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="it-tab-bar" aria-label="Navegação de Instruções de Trabalho">
+    <button type="button" class="btn btn-primary it-tab-btn gap-2" data-it-tab="upload">
+      <span class="material-icons text-base">add_link</span>
+      Upload vinculado
+    </button>
+    <button type="button" class="btn btn-ghost it-tab-btn gap-2" data-it-tab="library">
+      <span class="material-icons text-base">folder_open</span>
+      Biblioteca
+    </button>
+    <button type="button" class="btn btn-ghost it-tab-btn gap-2" data-it-tab="activities">
+      <span class="material-icons text-base">account_tree</span>
+      Vínculos por ID
+    </button>
+  </nav>
+
+  <section data-it-panel="upload" class="is-active">
+    <div class="grid grid-cols-1 xl:grid-cols-[minmax(340px,.76fr)_minmax(0,1.24fr)] gap-4">
+      <section class="it-panel p-5 md:p-6">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="it-kicker">Upload</p>
+            <h2 class="text-xl md:text-2xl font-black mt-2 mb-0">Cadastrar arquivo</h2>
+            <p class="text-sm text-base-content/64 mt-2">O arquivo será aplicado aos IDs selecionados.</p>
+          </div>
+          <span class="it-icon-box w-11 h-11">
+            <span class="material-icons">upload_file</span>
+          </span>
+        </div>
+
+        <div class="it-type-toggle mt-5" role="group" aria-label="Tipo do arquivo">
+          <button type="button" class="btn it-kind-btn btn-primary" data-it-kind="it">
+            <span>
+              <span class="it-kind-title">IT</span>
+              <span class="it-kind-note">Excel e PowerPoint</span>
+            </span>
+          </button>
+          <button type="button" class="btn it-kind-btn btn-outline" data-it-kind="video_rep">
+            <span>
+              <span class="it-kind-title">Vídeo</span>
+              <span class="it-kind-note">Materiais de reparo</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="it-storage-note mt-4 text-xs">
+          Destino: <strong id="it-storage-target">{{ asset_storage_root }}</strong>
+        </div>
+
+        <div class="it-upload-box p-4 md:p-5 mt-4">
+          <p id="it-kind-copy" class="text-sm font-medium text-base-content/72">
+            Envie planilhas ou apresentações usadas como instrução de trabalho.
+          </p>
+
+          <div class="grid gap-4 mt-4">
+            <label class="form-control">
+              <div class="label pb-1"><span class="label-text font-semibold">Título opcional</span></div>
+              <input id="it-upload-title" class="input input-bordered w-full" placeholder="Ex.: IT Montagem S202" />
+            </label>
+
+            <label class="form-control">
+              <div class="label pb-1"><span class="label-text font-semibold">Arquivo</span></div>
+              <input id="it-upload-file" type="file" class="file-input file-input-bordered w-full" accept=".xlsx,.xls,.xlsm,.ppt,.pptx" />
+            </label>
+
+            <div id="it-selected-file" class="it-file-meta hidden p-3 text-sm text-base-content/70"></div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+              <button id="it-upload-submit" type="button" class="btn btn-primary gap-2">
+                <span class="material-icons text-base">cloud_upload</span>
+                Enviar e vincular
+              </button>
+              <span id="it-upload-status" class="text-sm text-base-content/70 min-h-[1.25rem]"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="it-panel p-5 md:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+          <div>
+            <p class="it-kicker">IDs ativos</p>
+            <h2 class="text-xl md:text-2xl font-black mt-2 mb-0">Reparo e Inspeção</h2>
+            <p id="it-selected-activities-count" class="text-sm text-base-content/64 mt-2">Nenhum ID selecionado.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-primary" data-it-activity-filter="">Todos</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-it-activity-filter="retrabalho">Reparo</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-it-activity-filter="inspecao">Inspeção</button>
+          </div>
+        </div>
+
+        <label class="input input-bordered flex items-center gap-2 mt-4">
+          <span class="material-icons text-base-content/45 text-lg">search</span>
+          <input id="it-activity-search" class="grow min-w-0" placeholder="Buscar ID, peça, PN, problema ou modelo..." />
+        </label>
+
+        <div id="it-activity-list" class="it-activity-list mt-4">
+          <div class="it-empty-state">
+            <span class="loading loading-spinner loading-md"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section data-it-panel="library">
+    <section class="it-panel p-5 md:p-6">
+      <div class="it-library-toolbar">
+        <div>
+          <p class="it-kicker">Biblioteca</p>
+          <h2 class="text-xl md:text-2xl font-black mt-2 mb-0">Arquivos cadastrados</h2>
+          <p id="it-library-summary" class="text-sm text-base-content/62 mt-2">Carregando biblioteca...</p>
+        </div>
+
+        <label class="form-control w-full md:w-[22rem]">
+          <div class="label pb-1"><span class="label-text font-semibold">Buscar</span></div>
+          <label class="input input-bordered flex items-center gap-2">
+            <span class="material-icons text-base-content/45 text-lg">search</span>
+            <input id="it-search" class="grow min-w-0" placeholder="Buscar por título, arquivo ou usuário..." />
+          </label>
+        </label>
+      </div>
+
+      <div class="it-type-toggle mt-5 max-w-xl" role="group" aria-label="Filtro de tipo">
+        <button type="button" class="btn it-kind-btn btn-primary" data-it-library-kind="it">
+          <span>
+            <span class="it-kind-title">ITs</span>
+            <span class="it-kind-note">Arquivos de instrução</span>
+          </span>
+        </button>
+        <button type="button" class="btn it-kind-btn btn-outline" data-it-library-kind="video_rep">
+          <span>
+            <span class="it-kind-title">Vídeos</span>
+            <span class="it-kind-note">Arquivos de reparo</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="it-table-wrap mt-5">
+        <table class="table table-zebra it-table">
+          <thead>
+            <tr>
+              <th>Título</th>
+              <th>Tipo</th>
+              <th>Arquivo</th>
+              <th>IDs vinculados</th>
+              <th>Criado em</th>
+              <th>Usuário</th>
+              <th class="w-28 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="it-assets-body">
+            <tr>
+              <td colspan="7">
+                <div class="it-empty-state">
+                  <span class="loading loading-spinner loading-md"></span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+
+  <section data-it-panel="activities">
+    <section class="it-panel p-5 md:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+        <div>
+          <p class="it-kicker">Mapa de vínculos</p>
+          <h2 class="text-xl md:text-2xl font-black mt-2 mb-0">Arquivos por ID</h2>
+          <p id="it-activity-summary" class="text-sm text-base-content/62 mt-2">Carregando vínculos...</p>
+        </div>
+        <button id="it-refresh-activities" type="button" class="btn btn-outline btn-sm gap-2">
+          <span class="material-icons text-base">refresh</span>
+          Atualizar
+        </button>
+      </div>
+
+      <div class="it-table-wrap mt-5">
+        <table class="table table-zebra it-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Tipo</th>
+              <th>Modelo</th>
+              <th>Part Number</th>
+              <th>Part Name</th>
+              <th>Problema</th>
+              <th>IT</th>
+              <th>Vídeo</th>
+            </tr>
+          </thead>
+          <tbody id="it-activity-links-body">
+            <tr>
+              <td colspan="8">
+                <div class="it-empty-state">
+                  <span class="loading loading-spinner loading-md"></span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/sqe/administrativo/instrucoes_trabalho.js') }}?v=20260619b"></script>
+{% endblock %}

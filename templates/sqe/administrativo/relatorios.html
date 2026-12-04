@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+
+{% block title %}Relatórios{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reclamacoes/fila.css', v='20261014a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/registros_relatorios.css', v='20261014a') }}">
+<div id="sqe-relatorios-root" class="rq"
+  data-api-url="{{ url_for('main.sq_registros_data') }}"
+  data-translate-url="{{ url_for('main.sq_relatorios_translate') }}"
+  data-status-url="{{ url_for('main.sq_relatorios_status') }}"
+  data-pendencia-status-url="{{ url_for('main.sq_reclamacoes_pendencias_status') }}"
+  data-mark-downloaded-url-template="/sqe/administrativo/relatorios/__RID__/mark-downloaded">
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-file-earmark-spreadsheet"></i></span>
+      <div>
+        <p class="rq-eyebrow">SQE · Administrativo</p>
+        <h1>Relatórios</h1>
+      </div>
+    </div>
+    <p class="rq-scope"><i class="bi bi-info-circle" aria-hidden="true"></i> Escolha um ID emitido para gerar o relatório XLSX (e os vídeos, quando houver)</p>
+  </header>
+
+  <section class="rq-panel" aria-label="IDs emitidos">
+    <div id="rel-tipo-bar" class="rq-statusbar" role="group" aria-label="Filtrar por tipo">
+      <button type="button" class="rq-status" data-tipo="Todos" aria-pressed="true"><span class="rq-dot" aria-hidden="true"></span>Todos</button>
+      <button type="button" class="rq-status" data-tipo="REPOSIÇÃO" data-tone="warning" aria-pressed="false"><span class="rq-dot" aria-hidden="true"></span>Reposição</button>
+      <button type="button" class="rq-status" data-tipo="MELHORIA" data-tone="success" aria-pressed="false"><span class="rq-dot" aria-hidden="true"></span>Melhoria</button>
+      <button type="button" class="rq-status" data-tipo="SUB-PARTES" data-tone="neutral" aria-pressed="false"><span class="rq-dot" aria-hidden="true"></span>Sub-partes</button>
+    </div>
+
+    <div class="rq-toolbar is-compact">
+      <label class="input input-bordered input-sm rq-search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="rel-busca" type="search" class="grow" placeholder="BQR, PN, nome, versão ou marca" aria-label="Buscar" autocomplete="off" />
+      </label>
+      <select id="rel-marca" class="select select-bordered select-sm" aria-label="Marca">
+        <option value="">Todas as marcas</option>
+      </select>
+      <button id="rel-clear" type="button" class="btn btn-ghost btn-sm hidden"><i class="bi bi-x-circle" aria-hidden="true"></i> Limpar</button>
+    </div>
+
+    <div class="rq-table-wrap">
+      <table class="table table-sm rq-table">
+        <thead>
+          <tr>
+            <th class="rq-col-action"><span class="sr-only">Ação</span></th>
+            <th data-sort="bqr" aria-sort="none"><button type="button" class="rq-sort">BQR <span class="material-icons" aria-hidden="true">unfold_more</span></button></th>
+            <th>Situação</th>
+            <th data-sort="data" aria-sort="none"><button type="button" class="rq-sort">Data <span class="material-icons" aria-hidden="true">unfold_more</span></button></th>
+            <th data-sort="part_number" aria-sort="none"><button type="button" class="rq-sort">Peça <span class="material-icons" aria-hidden="true">unfold_more</span></button></th>
+            <th data-sort="modelo" aria-sort="none"><button type="button" class="rq-sort">Versão <span class="material-icons" aria-hidden="true">unfold_more</span></button></th>
+            <th data-sort="id" aria-sort="none" class="rq-col-num"><button type="button" class="rq-sort">ID <span class="material-icons" aria-hidden="true">unfold_more</span></button></th>
+          </tr>
+        </thead>
+        <tbody id="rel-tbody" aria-live="polite" aria-busy="true">
+          <tr><td colspan="7" class="rq-empty"><span class="loading loading-spinner loading-sm"></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="rq-foot">
+      <div id="rel-page-label">Carregando…</div>
+      <div class="rq-pager">
+        <label class="flex items-center gap-2">Por página
+          <select id="rel-page-size" class="select select-bordered select-xs">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+        <button id="rel-prev" type="button" class="btn btn-sm btn-ghost btn-square" aria-label="Página anterior" title="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <span id="rel-page-info" class="rq-page-info">Página 1</span>
+        <button id="rel-next" type="button" class="btn btn-sm btn-ghost btn-square" aria-label="Próxima página" title="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+    </footer>
+  </section>
+</div>
+
+<dialog id="modal-relatorio" class="modal rq-modal" aria-labelledby="modal-rel-title">
+  <div class="modal-box max-w-3xl">
+    <div class="rq-modal-head">
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Gerar relatório</p>
+        <h3 id="modal-rel-title" class="rq-mono">ID</h3>
+        <p id="modal-rel-subtitle" class="rq-sub"></p>
+      </div>
+      <form method="dialog"><button class="btn btn-ghost btn-sm btn-square" aria-label="Fechar" title="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button></form>
+    </div>
+    <div class="rq-modal-body">
+      <dl id="relatorio-summary" class="rr-facts"></dl>
+      <p class="rq-sub mb-3"><i class="bi bi-pencil" aria-hidden="true"></i> Os textos vêm do ID. Editar ou traduzir aqui altera só este relatório, não o registro.</p>
+
+      <div class="rr-field">
+        <div class="rr-field-head">
+          <label for="form-defeito">Defeito</label>
+          <div class="join">
+            <button type="button" class="btn btn-ghost btn-xs join-item" id="btn-edit-defeito"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</button>
+            <button type="button" class="btn btn-ghost btn-xs join-item" id="btn-traduz-defeito"><i class="bi bi-translate" aria-hidden="true"></i> Traduzir</button>
+          </div>
+        </div>
+        <textarea id="form-defeito" class="textarea textarea-bordered textarea-sm" rows="4" placeholder="Descreva o defeito"></textarea>
+      </div>
+      <div class="rr-field">
+        <div class="rr-field-head">
+          <label for="form-dif-okng">Diferença OK e NG</label>
+          <div class="join">
+            <button type="button" class="btn btn-ghost btn-xs join-item" id="btn-edit-dif"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</button>
+            <button type="button" class="btn btn-ghost btn-xs join-item" id="btn-traduz-dif"><i class="bi bi-translate" aria-hidden="true"></i> Traduzir</button>
+          </div>
+        </div>
+        <textarea id="form-dif-okng" class="textarea textarea-bordered textarea-sm" rows="3" placeholder="Explique a diferença entre OK e NG"></textarea>
+      </div>
+      <div id="wrap-res-aba" class="rr-field hidden">
+        <div class="rr-field-head">
+          <label for="form-res-aba">Resultado ABA</label>
+          <div class="join">
+            <button type="button" class="btn btn-ghost btn-xs join-item" id="btn-edit-aba"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</button>
+            <button type="button" class="btn btn-ghost btn-xs join-item" id="btn-traduz-aba"><i class="bi bi-translate" aria-hidden="true"></i> Traduzir</button>
+          </div>
+        </div>
+        <textarea id="form-res-aba" class="textarea textarea-bordered textarea-sm" rows="3" placeholder="Resultado do teste ABA"></textarea>
+      </div>
+    </div>
+    <div class="rq-modal-foot">
+      <div id="dl-progress-wrap" class="rr-progress hidden" aria-live="polite">
+        <progress id="dl-progress" class="progress progress-primary w-32" value="0" max="100"></progress>
+        <span id="dl-progress-label" class="rq-hint">0%</span>
+      </div>
+      <div class="flex gap-2 ml-auto">
+        <form method="dialog"><button class="btn btn-sm">Cancelar</button></form>
+        <button id="btn-gerar-relatorio" type="button" class="btn btn-sm btn-primary"><i class="bi bi-download" aria-hidden="true"></i> Gerar e baixar</button>
+      </div>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">close</button></form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/sqe/administrativo/relatorios.js', v='20261014a') }}"></script>
+{% endblock %}

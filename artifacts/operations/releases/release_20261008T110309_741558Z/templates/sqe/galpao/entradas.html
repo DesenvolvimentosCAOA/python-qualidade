@@ -1,0 +1,1424 @@
+{% extends 'base.html' %}
+
+{% block title %}Galpão - Entradas{% endblock %}
+
+{% block content %}
+<style>
+  main.main-content {
+    max-width: 100%;
+  }
+  #sqe-galpao-entradas-root {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .entradas-shell {
+    display: grid;
+    gap: 1rem;
+  }
+  .entradas-panel {
+    border: 1px solid hsl(var(--b3) / 0.55);
+    background-color: hsl(var(--b1) / 0.985);
+    box-shadow: 0 14px 32px hsl(var(--bc) / 0.06);
+  }
+  .entradas-hero-panel {
+    background-color: hsl(var(--b1) / 0.99);
+    background-image:
+      radial-gradient(circle at top left, hsl(var(--p) / 0.14), transparent 34%),
+      linear-gradient(155deg, hsl(var(--b1) / 1), hsl(var(--b2) / 0.88));
+    overflow: hidden;
+    position: relative;
+  }
+  .entradas-hero-copy {
+    max-width: 42rem;
+  }
+  .entradas-hero-kicker {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: hsl(var(--bc) / 0.5);
+  }
+  .entradas-hero-pills {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    min-width: min(100%, 28rem);
+  }
+  .entradas-hero-pill {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    border-radius: 1.15rem;
+    border: 1px solid hsl(var(--b3) / 0.58);
+    background-color: hsl(var(--b1) / 0.97);
+    box-shadow: 0 12px 28px hsl(var(--bc) / 0.08);
+  }
+  .entradas-hero-pill i {
+    font-size: 1.1rem;
+    line-height: 1;
+    color: hsl(var(--p) / 1);
+    margin-top: 0.15rem;
+    flex: 0 0 auto;
+  }
+  .entradas-hero-pill strong {
+    display: block;
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: hsl(var(--bc) / 0.92);
+  }
+  .entradas-hero-pill span {
+    display: block;
+    margin-top: 0.18rem;
+    font-size: 0.8rem;
+    color: hsl(var(--bc) / 0.62);
+    line-height: 1.4;
+  }
+  .entradas-launcher-grid {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .entradas-mode-card {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-height: 15.5rem;
+    border: 1px solid hsl(var(--b3) / 0.55);
+    color: inherit;
+    background-color: hsl(var(--b1) / 0.985);
+    background-image:
+      radial-gradient(circle at top left, hsl(var(--p) / 0.12), transparent 42%),
+      linear-gradient(160deg, hsl(var(--b1) / 1), hsl(var(--b2) / 0.85));
+    box-shadow: 0 12px 28px hsl(var(--bc) / 0.08);
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+  .entradas-mode-card:hover {
+    transform: translateY(-3px);
+    border-color: hsl(var(--p) / 0.4);
+    box-shadow: 0 18px 40px hsl(var(--bc) / 0.12);
+  }
+  .entradas-mode-card.is-active {
+    border-color: hsl(var(--p) / 0.45);
+    box-shadow: inset 0 0 0 1px hsl(var(--p) / 0.22);
+  }
+  .entradas-mode-copy {
+    display: grid;
+    gap: 0.65rem;
+    flex: 1 1 auto;
+  }
+  .entradas-mode-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: hsl(var(--bc) / 0.45);
+  }
+  .entradas-mode-desc {
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: hsl(var(--bc) / 0.68);
+  }
+  .entradas-mode-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 0.95rem;
+    border-top: 1px solid hsl(var(--b3) / 0.45);
+    color: hsl(var(--bc) / 0.72);
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+  .entradas-mode-footer .badge {
+    flex: 0 0 auto;
+  }
+  .entradas-mode-icon {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid hsl(var(--b3) / 0.55);
+    background: hsl(var(--b1) / 0.92);
+    color: hsl(var(--p) / 1);
+    box-shadow: inset 0 1px 0 hsl(var(--b1) / 0.5);
+  }
+  .entradas-mode-icon i {
+    font-size: 1.35rem;
+    line-height: 1;
+  }
+  .entradas-mode-arrow {
+    font-size: 1.1rem;
+    line-height: 1;
+    color: hsl(var(--bc) / 0.32);
+    transition: transform 180ms ease, color 180ms ease;
+  }
+  .entradas-mode-card:hover .entradas-mode-arrow {
+    transform: translateX(3px);
+    color: hsl(var(--p) / 1);
+  }
+  .entradas-quicknav {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem;
+    border-radius: 999px;
+    border: 1px solid hsl(var(--b3) / 0.55);
+    background: hsl(var(--b1) / 0.92);
+  }
+  .entradas-mini-mode {
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: hsl(var(--bc) / 0.58);
+    transition: background 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease;
+  }
+  .entradas-mini-mode:hover {
+    transform: translateY(-1px);
+    color: hsl(var(--bc) / 0.9);
+  }
+  .entradas-mini-mode.is-active {
+    border-color: hsl(var(--p) / 0.35);
+    background: hsl(var(--p) / 0.14);
+    color: hsl(var(--p) / 1);
+    box-shadow: 0 8px 18px hsl(var(--p) / 0.12);
+  }
+  .entradas-mini-mode i {
+    font-size: 1rem;
+    line-height: 1;
+  }
+  .entradas-workspace-copy {
+    max-width: 34rem;
+    color: hsl(var(--bc) / 0.66);
+  }
+  .entradas-screen.hidden,
+  .entradas-mode-panel.hidden,
+  .entradas-feedback.hidden,
+  .wizard-step.hidden {
+    display: none;
+  }
+  .entradas-table-wrap,
+  .wizard-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  .entradas-table,
+  .wizard-table {
+    width: max-content;
+    min-width: 920px;
+  }
+  .entradas-table thead th,
+  .wizard-table thead th {
+    white-space: nowrap;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: hsl(var(--bc) / 0.6);
+  }
+  .wizard-choice-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 0;
+    height: auto;
+    gap: 0.9rem;
+    border: 1px solid hsl(var(--b3) / 0.55);
+    background: hsl(var(--b1) / 1);
+    border-radius: 1rem;
+    padding: 0.8rem 0.95rem;
+    transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    text-align: left;
+  }
+  .wizard-choice-btn:hover {
+    transform: translateY(-2px);
+    border-color: hsl(var(--p) / 0.45);
+    box-shadow: 0 10px 25px hsl(var(--bc) / 0.12);
+  }
+  .wizard-choice-media {
+    width: 44px;
+    height: 44px;
+    border-radius: 0.75rem;
+    border: 1px solid hsl(var(--b3) / 0.55);
+    background: hsl(var(--b2) / 0.55);
+    overflow: hidden;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wizard-choice-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 0.2rem;
+  }
+  .wizard-choice-media .material-icons {
+    font-size: 1.35rem;
+    color: hsl(var(--p) / 1);
+  }
+  .wizard-choice-body {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .wizard-choice-trail {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    flex: 0 0 auto;
+  }
+  .wizard-choice-count {
+    min-width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.55rem;
+    background: hsl(var(--b2) / 0.9);
+    color: hsl(var(--bc) / 0.66);
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+  .wizard-choice-check {
+    font-size: 1.25rem;
+    color: hsl(var(--bc) / 0.34);
+  }
+  .wizard-choice-btn.is-selected {
+    border-color: hsl(var(--p) / 0.48);
+    background:
+      radial-gradient(circle at top right, hsl(var(--p) / 0.12), transparent 40%),
+      linear-gradient(160deg, hsl(var(--b1) / 1), hsl(var(--b2) / 0.88));
+    box-shadow: 0 14px 30px hsl(var(--p) / 0.12);
+  }
+  .wizard-choice-btn.is-selected .wizard-choice-count {
+    background: hsl(var(--p) / 0.14);
+    color: hsl(var(--p) / 1);
+  }
+  .wizard-choice-btn.is-selected .wizard-choice-check {
+    color: hsl(var(--p) / 1);
+  }
+  .wizard-progress {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.7rem;
+    margin-top: 1.25rem;
+  }
+  .wizard-progress::before {
+    content: '';
+    position: absolute;
+    left: clamp(1rem, 4vw, 2rem);
+    right: clamp(1rem, 4vw, 2rem);
+    top: 1.32rem;
+    height: 2px;
+    background: hsl(var(--b3) / 0.72);
+  }
+  .wizard-progress-node {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+  }
+  .wizard-progress-bubble {
+    width: 2.65rem;
+    height: 2.65rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid hsl(var(--b3) / 0.6);
+    background: hsl(var(--b1) / 1);
+    color: hsl(var(--bc) / 0.48);
+    transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, color 180ms ease;
+    box-shadow: 0 8px 18px hsl(var(--bc) / 0.08);
+  }
+  .wizard-progress-node.is-active .wizard-progress-bubble {
+    transform: translateY(-2px) scale(1.04);
+    border-color: hsl(var(--p) / 0.52);
+    background: hsl(var(--p) / 1);
+    color: hsl(var(--pc) / 1);
+    box-shadow: 0 12px 24px hsl(var(--p) / 0.18);
+  }
+  .wizard-progress-node.is-done .wizard-progress-bubble {
+    border-color: hsl(var(--su) / 0.5);
+    background: hsl(var(--su) / 0.14);
+    color: hsl(var(--su) / 1);
+  }
+  .wizard-selection-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+  .wizard-token {
+    min-width: 0;
+    min-height: 3rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: 1rem;
+    border: 1px dashed hsl(var(--b3) / 0.7);
+    background: hsl(var(--b2) / 0.35);
+    color: hsl(var(--bc) / 0.42);
+  }
+  .wizard-token .material-icons {
+    font-size: 1.1rem;
+    flex: 0 0 auto;
+  }
+  .wizard-token span:last-child {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .wizard-token.is-filled {
+    border-style: solid;
+    border-color: hsl(var(--p) / 0.26);
+    background:
+      radial-gradient(circle at top left, hsl(var(--p) / 0.1), transparent 42%),
+      linear-gradient(165deg, hsl(var(--b1) / 1), hsl(var(--b2) / 0.82));
+    color: hsl(var(--bc) / 0.92);
+  }
+  .wizard-token.is-filled .material-icons {
+    color: hsl(var(--p) / 1);
+  }
+  .wizard-compact-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 112px;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+  .wizard-peca-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.85rem;
+    margin-top: 1rem;
+  }
+  .wizard-peca-card {
+    width: 100%;
+    border: 1px solid hsl(var(--b3) / 0.58);
+    background:
+      radial-gradient(circle at top right, hsl(var(--p) / 0.07), transparent 38%),
+      linear-gradient(160deg, hsl(var(--b1) / 1), hsl(var(--b2) / 0.82));
+    border-radius: 1.35rem;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    text-align: left;
+    transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  }
+  .wizard-peca-card:hover {
+    transform: translateY(-2px);
+    border-color: hsl(var(--p) / 0.4);
+    box-shadow: 0 12px 26px hsl(var(--bc) / 0.1);
+  }
+  .wizard-peca-card.is-selected {
+    border-color: hsl(var(--p) / 0.48);
+    box-shadow: 0 14px 28px hsl(var(--p) / 0.14);
+  }
+  .wizard-peca-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .wizard-peca-code {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.88rem;
+    color: hsl(var(--p) / 1);
+    letter-spacing: 0.05em;
+    word-break: break-word;
+  }
+  .wizard-peca-name {
+    min-height: 2.8rem;
+    font-weight: 800;
+    color: hsl(var(--bc) / 0.9);
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .wizard-peca-action {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.9rem;
+    border: 1px solid hsl(var(--b3) / 0.72);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: hsl(var(--b1) / 0.96);
+    color: hsl(var(--bc) / 0.48);
+    flex: 0 0 auto;
+  }
+  .wizard-peca-card.is-selected .wizard-peca-action {
+    border-color: hsl(var(--p) / 1);
+    background: hsl(var(--p) / 1);
+    color: hsl(var(--pc) / 1);
+  }
+  .wizard-empty-state {
+    min-height: 180px;
+    border-radius: 1.35rem;
+    border: 1px dashed hsl(var(--b3) / 0.7);
+    background: hsl(var(--b2) / 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: hsl(var(--bc) / 0.45);
+    font-size: 0.85rem;
+  }
+  .wizard-summary-card,
+  .wizard-form-card {
+    border: 1px solid hsl(var(--b3) / 0.55);
+    border-radius: 1.5rem;
+    background:
+      radial-gradient(circle at top left, hsl(var(--p) / 0.08), transparent 38%),
+      linear-gradient(165deg, hsl(var(--b1) / 1), hsl(var(--b2) / 0.82));
+    padding: 1rem;
+  }
+  .wizard-form-card {
+    display: grid;
+    gap: 1rem;
+  }
+  .wizard-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .wizard-summary-item {
+    min-width: 0;
+    min-height: 3.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.85rem 0.9rem;
+    border-radius: 1rem;
+    border: 1px solid hsl(var(--b3) / 0.5);
+    background: hsl(var(--b1) / 0.92);
+  }
+  .wizard-summary-item .material-icons {
+    color: hsl(var(--p) / 1);
+    flex: 0 0 auto;
+  }
+  .wizard-summary-item-value {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 800;
+    color: hsl(var(--bc) / 0.92);
+  }
+  @media (max-width: 1024px) {
+    #sqe-galpao-entradas-root {
+      padding-left: 0.5rem !important;
+      padding-right: 0.5rem !important;
+    }
+    .entradas-hero-pills {
+      grid-template-columns: 1fr;
+    }
+    .entradas-launcher-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .wizard-selection-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .entradas-launcher-grid {
+      grid-template-columns: 1fr;
+    }
+    .entradas-quicknav {
+      width: 100%;
+      justify-content: space-between;
+    }
+    .wizard-progress {
+      gap: 0.45rem;
+    }
+    .wizard-progress-bubble {
+      width: 2.35rem;
+      height: 2.35rem;
+    }
+    .wizard-selection-strip,
+    .wizard-summary-grid,
+    .wizard-compact-toolbar {
+      grid-template-columns: 1fr;
+    }
+    .entradas-table thead th,
+    .entradas-table tbody td,
+    .wizard-table thead th,
+    .wizard-table tbody td {
+      font-size: 0.72rem;
+      padding: 0.45rem 0.4rem;
+    }
+  }
+
+  /* Fluxo operacional: hierarquia semelhante ao cadastro de ID do SQE. */
+  .entradas-page-header,
+  .entradas-workspace-bar {
+    border: 1px solid hsl(var(--b3) / 0.72);
+    border-radius: 8px;
+    background: hsl(var(--b1) / 1);
+    box-shadow: 0 4px 16px hsl(var(--bc) / 0.05);
+  }
+  .entradas-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.15rem 1.25rem;
+  }
+  .entradas-page-title {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-width: 0;
+  }
+  .entradas-page-icon {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    background: hsl(var(--p) / 0.12);
+    color: hsl(var(--p) / 1);
+  }
+  .entradas-page-icon i { font-size: 1.35rem; }
+  .entradas-page-kicker {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: hsl(var(--bc) / 0.52);
+  }
+  .entradas-page-heading {
+    margin-top: 0.15rem;
+    font-size: clamp(1.55rem, 2.5vw, 2.1rem);
+    font-weight: 900;
+    line-height: 1.1;
+  }
+  .entradas-launcher-grid { gap: 0.75rem; }
+  .entradas-mode-card {
+    min-height: 9rem;
+    border-radius: 8px !important;
+    padding: 1rem !important;
+    gap: 0.7rem;
+    background: hsl(var(--b1) / 1);
+    box-shadow: 0 3px 12px hsl(var(--bc) / 0.05);
+  }
+  .entradas-mode-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 7px 18px hsl(var(--bc) / 0.08);
+  }
+  .entradas-mode-card.is-active { border-left: 3px solid hsl(var(--p) / 1); }
+  .entradas-mode-icon {
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: 8px;
+    box-shadow: none;
+  }
+  .entradas-mode-copy { gap: 0.25rem; }
+  .entradas-mode-copy h2 { font-size: 1rem; line-height: 1.3; }
+  .entradas-mode-desc { font-size: 0.8rem; line-height: 1.4; }
+  .entradas-mode-footer { display: none; }
+  .entradas-workspace-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 1rem;
+  }
+  .entradas-action-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+  .entradas-action-tab {
+    min-height: 2.45rem;
+    padding: 0 0.8rem;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border: 1px solid transparent;
+    color: hsl(var(--bc) / 0.65);
+    font-size: 0.78rem;
+    font-weight: 750;
+  }
+  .entradas-action-tab:hover { background: hsl(var(--b2) / 0.75); }
+  .entradas-action-tab.is-active {
+    border-color: hsl(var(--p) / 0.28);
+    background: hsl(var(--p) / 0.1);
+    color: hsl(var(--p) / 1);
+  }
+  .entradas-panel { border-radius: 8px !important; box-shadow: 0 4px 16px hsl(var(--bc) / 0.05); }
+  .idmov-flow-card { padding: 1.1rem 1.25rem !important; }
+  .wizard-progress {
+    margin-top: 1.25rem;
+    gap: 0;
+  }
+  .wizard-progress::before {
+    left: 10%;
+    right: 10%;
+    top: 1rem;
+  }
+  .wizard-progress-node {
+    display: grid;
+    justify-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+    color: hsl(var(--bc) / 0.48);
+  }
+  .wizard-progress-bubble {
+    width: 2rem;
+    height: 2rem;
+    box-shadow: none;
+  }
+  .wizard-progress-bubble .material-icons { font-size: 1rem; }
+  .wizard-progress-label {
+    font-size: 0.7rem;
+    font-weight: 750;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .wizard-progress-node.is-active .wizard-progress-label,
+  .wizard-progress-node.is-done .wizard-progress-label { color: hsl(var(--bc) / 0.9); }
+  .wizard-selection-strip {
+    padding: 0.7rem;
+    border: 1px solid hsl(var(--b3) / 0.6);
+    border-radius: 8px;
+    background: hsl(var(--b2) / 0.32);
+  }
+  .wizard-token {
+    min-height: 2.45rem;
+    padding: 0.55rem 0.65rem;
+    border-radius: 6px;
+    background: hsl(var(--b1) / 0.86);
+  }
+  .wizard-choice-btn,
+  .wizard-peca-card,
+  .wizard-empty-state,
+  .wizard-summary-card,
+  .wizard-form-card,
+  .wizard-summary-item {
+    border-radius: 8px;
+    background: hsl(var(--b1) / 1);
+  }
+  .wizard-choice-btn:hover,
+  .wizard-peca-card:hover { transform: none; box-shadow: 0 4px 12px hsl(var(--bc) / 0.07); }
+  .wizard-choice-btn.is-selected,
+  .wizard-peca-card.is-selected { background: hsl(var(--p) / 0.07); box-shadow: none; }
+  .wizard-step-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid hsl(var(--b3) / 0.55);
+  }
+  .wizard-step-number {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: hsl(var(--p) / 1);
+  }
+  .wizard-step-title { margin-top: 0.15rem; font-size: 1.05rem; font-weight: 850; }
+  .wizard-step-copy { margin-top: 0.2rem; font-size: 0.78rem; color: hsl(var(--bc) / 0.58); }
+  .idmov-review-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+    gap: 1.25rem;
+    margin-top: 1rem;
+  }
+  .wizard-summary-card,
+  .wizard-form-card { padding: 0; border: 0; }
+  .wizard-form-card {
+    padding-left: 1.25rem;
+    border-left: 1px solid hsl(var(--b3) / 0.62);
+  }
+  .idmov-section-label {
+    margin-bottom: 0.65rem;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: hsl(var(--bc) / 0.52);
+  }
+  .idmov-created-code {
+    padding: 0.85rem 1rem;
+    border-radius: 8px;
+    background: hsl(var(--su) / 0.1);
+    color: hsl(var(--bc) / 0.95);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.35rem;
+    font-weight: 800;
+    text-align: center;
+  }
+  #idmov-success-modal .modal-box { border-radius: 8px !important; }
+  @media (max-width: 900px) {
+    .entradas-workspace-bar { align-items: flex-start; flex-direction: column; }
+    .entradas-action-nav { width: 100%; }
+    .idmov-review-layout { grid-template-columns: 1fr; }
+    .wizard-form-card { padding-left: 0; padding-top: 1rem; border-left: 0; border-top: 1px solid hsl(var(--b3) / 0.62); }
+  }
+  @media (max-width: 640px) {
+    .entradas-page-header { align-items: flex-start; }
+    .entradas-page-header > .badge { display: none; }
+    .entradas-action-tab span:last-child { display: none; }
+    .entradas-action-tab { flex: 1 1 0; justify-content: center; padding: 0; }
+    .wizard-progress-label { font-size: 0.58rem; white-space: normal; }
+    .wizard-selection-strip { grid-template-columns: 1fr 1fr; }
+    .wizard-token:last-child { grid-column: 1 / -1; }
+  }
+  /* DaisyUI neste projeto expõe os canais de tema em OKLCH. */
+  .entradas-page-header,
+  .entradas-workspace-bar,
+  .entradas-panel,
+  .entradas-mode-card {
+    border: 1px solid oklch(var(--b3) / 0.75);
+    background-color: oklch(var(--b1) / 1);
+  }
+  .entradas-page-icon {
+    background-color: oklch(var(--p) / 0.12);
+    color: oklch(var(--p) / 1);
+  }
+  .entradas-page-kicker,
+  .wizard-step-copy,
+  .idmov-section-label { color: oklch(var(--bc) / 0.58); }
+  .entradas-mode-card {
+    border: 1px solid oklch(var(--b3) / 0.82);
+    background-image: none;
+  }
+  .entradas-mode-card:hover { border-color: oklch(var(--p) / 0.42); }
+  .entradas-mode-card.is-active { border-left-color: oklch(var(--p) / 1); }
+  .entradas-mode-icon {
+    border-color: oklch(var(--b3) / 0.75);
+    background: oklch(var(--b2) / 0.62);
+    color: oklch(var(--p) / 1);
+  }
+  .entradas-action-tab { color: oklch(var(--bc) / 0.7); }
+  .entradas-action-tab:hover { background: oklch(var(--b2) / 0.82); }
+  .entradas-action-tab.is-active {
+    border-color: oklch(var(--p) / 0.3);
+    background: oklch(var(--p) / 0.1);
+    color: oklch(var(--p) / 1);
+  }
+  .wizard-progress::before { background: oklch(var(--b3) / 0.85); }
+  .wizard-progress-node { color: oklch(var(--bc) / 0.5); }
+  .wizard-progress-bubble {
+    border-color: oklch(var(--b3) / 0.85);
+    background: oklch(var(--b1) / 1);
+    color: oklch(var(--bc) / 0.55);
+  }
+  .wizard-progress-node.is-active .wizard-progress-bubble {
+    border-color: oklch(var(--p) / 1);
+    background: oklch(var(--p) / 1);
+    color: oklch(var(--pc) / 1);
+  }
+  .wizard-progress-node.is-done .wizard-progress-bubble {
+    border-color: oklch(var(--su) / 0.55);
+    background: oklch(var(--su) / 0.14);
+    color: oklch(var(--su) / 1);
+  }
+  .wizard-progress-node.is-active .wizard-progress-label,
+  .wizard-progress-node.is-done .wizard-progress-label { color: oklch(var(--bc) / 0.92); }
+  .wizard-selection-strip {
+    border-color: oklch(var(--b3) / 0.72);
+    background: oklch(var(--b2) / 0.42);
+  }
+  .wizard-token,
+  .wizard-choice-btn,
+  .wizard-peca-card,
+  .wizard-summary-item {
+    border: 1px solid oklch(var(--b3) / 0.76);
+    background: oklch(var(--b1) / 1);
+  }
+  .wizard-choice-btn.is-selected,
+  .wizard-peca-card.is-selected { border-color: oklch(var(--p) / 0.52); background: oklch(var(--p) / 0.07); }
+  .wizard-step-header,
+  .wizard-form-card { border-color: oklch(var(--b3) / 0.7); }
+  .wizard-step-number { color: oklch(var(--p) / 1); }
+  .idmov-created-code { background: oklch(var(--su) / 0.12); color: oklch(var(--bc) / 0.96); }
+  @media (min-width: 768px) {
+    .entradas-launcher-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1280px) {
+    .entradas-launcher-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1600px) {
+    .entradas-launcher-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+</style>
+
+<div
+  id="sqe-galpao-entradas-root"
+  class="container mx-auto px-3 md:px-4 py-4 md:py-6 max-w-screen-2xl"
+  data-marcas-url="{{ url_for('main.sq_galpao_entradas_wizard_marcas') }}"
+  data-carros-url="{{ url_for('main.sq_galpao_entradas_wizard_carros') }}"
+  data-versoes-url="{{ url_for('main.sq_galpao_entradas_wizard_versoes') }}"
+  data-pecas-url="{{ url_for('main.sq_galpao_entradas_wizard_pecas') }}"
+  data-create-idmov-url="{{ url_for('main.sq_galpao_entradas_idmov_create') }}"
+  data-registros-url="{{ url_for('main.sq_galpao_entradas_registros_data') }}"
+  data-registros-export-url="{{ url_for('main.sq_galpao_entradas_registros_export') }}"
+  data-registros-delete-url-template="{{ url_for('main.sq_galpao_entradas_registros_delete', rid=0) }}"
+  data-registros-update-url-template="{{ url_for('main.sq_galpao_entradas_registros_update', rid=0) }}"
+  data-entrada-peca-data-url="{{ url_for('main.sq_galpao_entradas_entrada_peca_data') }}"
+  data-entrada-peca-export-url="{{ url_for('main.sq_galpao_entradas_entrada_peca_export') }}"
+  data-cancel-data-url="{{ url_for('main.sq_galpao_entradas_cancelamento_data') }}"
+  data-cancel-url-template="{{ url_for('main.sq_galpao_entradas_cancelamento_cancelar', rid=0) }}"
+  data-is-admin="{{ 'true' if is_admin else 'false' }}"
+  data-default-data="{{ default_data }}"
+  data-initial-mode="{{ initial_mode or '' }}"
+>
+  <div class="entradas-shell">
+    <section class="entradas-page-header">
+      <div class="entradas-page-title">
+        <span class="entradas-page-icon"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i></span>
+        <div>
+          <p class="entradas-page-kicker">SQE · Galpão</p>
+          <h1 class="entradas-page-heading">Gestão de Entradas</h1>
+          <p class="text-sm text-base-content/60 mt-1">Crie, consulte e acompanhe movimentações de peças.</p>
+        </div>
+      </div>
+      <span class="badge badge-primary badge-outline">Movimentação de estoque</span>
+    </section>
+
+    <section id="entradas-launcher-screen" class="entradas-screen grid gap-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <p class="text-xs uppercase tracking-[0.18em] text-base-content/45">Início</p>
+          <h2 class="text-xl font-black mt-1">O que deseja fazer?</h2>
+          <p class="text-sm text-base-content/60 mt-1">Escolha um fluxo para continuar.</p>
+        </div>
+      </div>
+
+      <div class="entradas-launcher-grid md:grid-cols-2 xl:grid-cols-4">
+        <button id="entradas-mode-criar-id-btn" class="entradas-mode-card text-left" type="button" data-mode="criar-id">
+          <div class="flex items-start justify-between gap-3">
+            <span class="entradas-mode-icon"><i class="bi bi-upc-scan" aria-hidden="true"></i></span>
+            <i class="bi bi-arrow-right-circle entradas-mode-arrow" aria-hidden="true"></i>
+          </div>
+          <div class="entradas-mode-copy">
+            <p class="entradas-mode-label">Cadastro</p>
+            <h2 class="font-black">Gerar ID de movimentação</h2>
+            <p class="entradas-mode-desc">Selecione marca, veículo, versão e peça para criar um novo IDMOV.</p>
+          </div>
+          <div class="entradas-mode-footer">
+            <span>Abrir</span>
+            <span class="badge badge-primary badge-outline">Principal</span>
+          </div>
+        </button>
+
+        <button id="entradas-mode-entrada-peca-btn" class="entradas-mode-card text-left" type="button" data-mode="entrada-peca">
+          <div class="flex items-start justify-between gap-3">
+            <span class="entradas-mode-icon"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i></span>
+            <i class="bi bi-arrow-right-circle entradas-mode-arrow" aria-hidden="true"></i>
+          </div>
+          <div class="entradas-mode-copy">
+            <p class="entradas-mode-label">Estoque</p>
+            <h2 class="font-black">Consultar entradas</h2>
+            <p class="entradas-mode-desc">Veja os IDs de movimentação já enviados ao estoque.</p>
+          </div>
+          <div class="entradas-mode-footer">
+            <span>Abrir</span>
+            <span class="badge badge-outline">Entrada</span>
+          </div>
+        </button>
+
+        <button id="entradas-mode-registros-btn" class="entradas-mode-card text-left" type="button" data-mode="registros">
+          <div class="flex items-start justify-between gap-3">
+            <span class="entradas-mode-icon"><i class="bi bi-table" aria-hidden="true"></i></span>
+            <i class="bi bi-arrow-right-circle entradas-mode-arrow" aria-hidden="true"></i>
+          </div>
+          <div class="entradas-mode-copy">
+            <p class="entradas-mode-label">Histórico</p>
+            <h2 class="font-black">Histórico de IDs</h2>
+            <p class="entradas-mode-desc">Consulte, exporte e administre os registros criados.</p>
+          </div>
+          <div class="entradas-mode-footer">
+            <span>Abrir</span>
+            <span class="badge badge-outline">Histórico</span>
+          </div>
+        </button>
+
+        <button id="entradas-mode-cancelar-btn" class="entradas-mode-card text-left" type="button" data-mode="cancelar">
+          <div class="flex items-start justify-between gap-3">
+            <span class="entradas-mode-icon"><i class="bi bi-x-octagon" aria-hidden="true"></i></span>
+            <i class="bi bi-arrow-right-circle entradas-mode-arrow" aria-hidden="true"></i>
+          </div>
+          <div class="entradas-mode-copy">
+            <p class="entradas-mode-label">Correção</p>
+            <h2 class="font-black">Cancelar ID pendente</h2>
+            <p class="entradas-mode-desc">Remova IDs que ainda não foram coletados.</p>
+          </div>
+          <div class="entradas-mode-footer">
+            <span>Abrir</span>
+            <span class="badge badge-outline">Pendências</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <section id="entradas-workspace-screen" class="entradas-screen hidden">
+      <section class="entradas-workspace-bar">
+        <div class="min-w-0">
+          <p id="entradas-workspace-kicker" class="text-xs uppercase tracking-[0.18em] text-base-content/45">Fluxo ativo</p>
+          <h2 id="entradas-workspace-title" class="text-xl font-black mt-1">Entradas</h2>
+          <p id="entradas-workspace-copy" class="entradas-workspace-copy text-sm mt-1">Use as opções ao lado para trocar de fluxo.</p>
+        </div>
+        <div class="entradas-action-nav" aria-label="Fluxos de entrada">
+          <button class="entradas-action-tab" type="button" data-mode="criar-id"><i class="bi bi-upc-scan" aria-hidden="true"></i><span>Gerar ID</span></button>
+          <button class="entradas-action-tab" type="button" data-mode="entrada-peca"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i><span>Entradas</span></button>
+          <button class="entradas-action-tab" type="button" data-mode="registros"><i class="bi bi-table" aria-hidden="true"></i><span>Histórico</span></button>
+          <button class="entradas-action-tab" type="button" data-mode="cancelar"><i class="bi bi-x-octagon" aria-hidden="true"></i><span>Cancelar</span></button>
+          <button id="entradas-back-btn" class="btn btn-ghost btn-sm gap-2" type="button" title="Voltar ao início" aria-label="Voltar ao início"><i class="bi bi-grid" aria-hidden="true"></i> Início</button>
+        </div>
+      </section>
+
+      <section id="entradas-panel-criar-id" class="entradas-mode-panel mt-4 grid gap-4">
+        <article class="entradas-panel idmov-flow-card">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-3">
+                <span class="entradas-mode-icon"><i class="bi bi-upc-scan" aria-hidden="true"></i></span>
+                <div>
+                  <p class="text-xs uppercase tracking-[0.14em] text-base-content/45">Novo registro</p>
+                  <h3 class="text-xl font-black mt-1">Gerar ID de movimentação</h3>
+                </div>
+              </div>
+              <p class="text-sm text-base-content/65 mt-3">Siga as etapas para identificar a peça e revisar os dados antes de salvar.</p>
+            </div>
+            <div class="badge badge-primary badge-outline font-mono" id="idmov-step-badge">Etapa 1 de 5</div>
+          </div>
+
+          <ol class="wizard-progress" aria-label="Etapas da geração do ID">
+            <li class="wizard-progress-node" data-step-node="1"><div class="wizard-progress-bubble"><span class="material-icons">flag</span></div><span class="wizard-progress-label">Marca</span></li>
+            <li class="wizard-progress-node" data-step-node="2"><div class="wizard-progress-bubble"><span class="material-icons">directions_car</span></div><span class="wizard-progress-label">Carro</span></li>
+            <li class="wizard-progress-node" data-step-node="3"><div class="wizard-progress-bubble"><span class="material-icons">tune</span></div><span class="wizard-progress-label">Versão</span></li>
+            <li class="wizard-progress-node" data-step-node="4"><div class="wizard-progress-bubble"><span class="material-icons">inventory_2</span></div><span class="wizard-progress-label">Peça</span></li>
+            <li class="wizard-progress-node" data-step-node="5"><div class="wizard-progress-bubble"><span class="material-icons">task_alt</span></div><span class="wizard-progress-label">Formulário</span></li>
+          </ol>
+
+          <div id="idmov-selection-strip" class="wizard-selection-strip"></div>
+
+          <div id="idmov-feedback" class="entradas-feedback hidden alert mt-4"></div>
+
+          <div id="idmov-step-1" class="wizard-step mt-5">
+            <div class="wizard-step-header">
+              <div><span class="wizard-step-number">Etapa 1</span><h4 class="wizard-step-title">Selecione a marca</h4><p class="wizard-step-copy">Apenas marcas disponíveis para o processo são exibidas.</p></div>
+            </div>
+            <div id="idmov-marcas-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-4"></div>
+          </div>
+
+          <div id="idmov-step-2" class="wizard-step hidden mt-5">
+            <div class="wizard-step-header">
+              <div><span class="wizard-step-number">Etapa 2</span><h4 class="wizard-step-title">Selecione o carro</h4><p class="wizard-step-copy">Os veículos seguem a marca escolhida na etapa anterior.</p></div>
+              <button id="idmov-step2-back" class="btn btn-ghost btn-sm gap-2" type="button"><span class="material-icons">west</span> Voltar</button>
+            </div>
+            <div id="idmov-carros-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-4"></div>
+          </div>
+
+          <div id="idmov-step-3" class="wizard-step hidden mt-5">
+            <div class="wizard-step-header">
+              <div><span class="wizard-step-number">Etapa 3</span><h4 class="wizard-step-title">Selecione a versão</h4><p class="wizard-step-copy">Escolha a configuração correta do veículo.</p></div>
+              <button id="idmov-step3-back" class="btn btn-ghost btn-sm gap-2" type="button"><span class="material-icons">west</span> Voltar</button>
+            </div>
+
+            <div id="idmov-versoes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-4"></div>
+          </div>
+
+          <div id="idmov-step-4" class="wizard-step hidden mt-5">
+            <div class="wizard-step-header">
+              <div><span class="wizard-step-number">Etapa 4</span><h4 class="wizard-step-title">Selecione a peça</h4><p class="wizard-step-copy">Busque pelo Part Number ou nome da peça.</p></div>
+              <button id="idmov-step4-back" class="btn btn-ghost btn-sm gap-2" type="button"><span class="material-icons">west</span> Voltar</button>
+            </div>
+
+            <div class="wizard-compact-toolbar">
+              <label class="form-control">
+                <span class="sr-only">Buscar peça</span>
+                <input id="idmov-pecas-search" class="input input-bordered w-full" placeholder="Buscar por Part Number ou nome da peça" />
+              </label>
+              <label class="form-control">
+                <span class="sr-only">Itens por página</span>
+                <select id="idmov-pecas-page-size" class="select select-bordered w-full">
+                  <option value="10">10</option>
+                  <option value="20" selected>20</option>
+                  <option value="50">50</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="idmov-pecas-body" class="wizard-peca-grid">
+              <div class="wizard-empty-state">
+                <span class="material-icons">inventory_2</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 mt-4">
+              <button id="idmov-pecas-first" class="btn btn-sm btn-outline btn-square" type="button">«</button>
+              <button id="idmov-pecas-prev" class="btn btn-sm btn-outline btn-square" type="button">‹</button>
+              <span id="idmov-pecas-page-label" class="px-3 py-2 rounded-xl bg-base-200 text-sm min-w-[110px] text-center">0 / 0</span>
+              <button id="idmov-pecas-next" class="btn btn-sm btn-outline btn-square" type="button">›</button>
+              <button id="idmov-pecas-last" class="btn btn-sm btn-outline btn-square" type="button">»</button>
+            </div>
+          </div>
+
+          <div id="idmov-step-5" class="wizard-step hidden mt-5">
+            <div class="wizard-step-header">
+              <div><span class="wizard-step-number">Etapa 5</span><h4 class="wizard-step-title">Revise e gere o ID</h4><p class="wizard-step-copy">Confirme a seleção e informe os dados da movimentação.</p></div>
+              <button id="idmov-step5-back" class="btn btn-ghost btn-sm gap-2" type="button"><span class="material-icons">west</span> Trocar peça</button>
+            </div>
+
+            <div class="idmov-review-layout">
+              <div class="wizard-summary-card">
+                <p class="idmov-section-label">Dados selecionados</p>
+                <div id="idmov-selected-resume" class="wizard-summary-grid">
+                  <div class="wizard-summary-item">
+                    <span class="material-icons">inventory_2</span>
+                    <span class="wizard-summary-item-value">—</span>
+                  </div>
+                </div>
+              </div>
+
+              <form id="idmov-create-form" class="wizard-form-card">
+                <p class="idmov-section-label">Dados da movimentação</p>
+                <label class="form-control">
+                  <div class="label pb-1"><span class="label-text font-medium">Motivo da movimentação</span></div>
+                  <textarea id="idmov-motivo" class="textarea textarea-bordered w-full min-h-24" placeholder="Descreva por que esta peça está entrando no estoque"></textarea>
+                </label>
+
+                <label class="form-control">
+                  <div class="label pb-1"><span class="label-text font-medium">Quantidade de peças</span></div>
+                  <input id="idmov-qtd" type="number" min="1" step="1" class="input input-bordered w-full" placeholder="Ex.: 10" />
+                </label>
+
+                <button id="idmov-create-submit" class="btn btn-primary gap-2" type="submit"><i class="bi bi-upc-scan" aria-hidden="true"></i><span data-submit-label>Criar ID de movimentação</span></button>
+              </form>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section id="entradas-panel-entrada-peca" class="entradas-mode-panel hidden mt-4">
+        <article class="entradas-panel rounded-[28px] p-5 md:p-6 shadow-sm">
+          <h3 class="text-2xl font-black">Entrada de Peça</h3>
+          <p class="text-sm text-base-content/65 mt-2">Consulte IDs lançados.</p>
+
+          <div class="flex flex-col md:flex-row gap-3 items-end mt-4">
+            <label class="form-control flex-1">
+              <div class="label pb-1"><span class="label-text font-medium">Buscar IDs de movimentação</span></div>
+              <input id="entradas-peca-search" class="input input-bordered w-full" placeholder="ID estoque, BQRMOV, PN, peça, colaborador ou motivo..." />
+            </label>
+            <label class="form-control w-full md:w-32">
+              <div class="label pb-1"><span class="label-text font-medium">Itens</span></div>
+              <select id="entradas-peca-page-size" class="select select-bordered w-full">
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+              </select>
+            </label>
+            <button id="entradas-peca-export" class="btn btn-outline w-full md:w-auto" type="button">Baixar tabela toda (XLSX)</button>
+          </div>
+
+          <div id="entradas-peca-feedback" class="entradas-feedback hidden alert mt-4"></div>
+
+          <div class="flex items-center justify-between gap-3 flex-wrap mt-4">
+            <p id="entradas-peca-total" class="text-sm font-medium text-base-content/70">0 registro(s)</p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="entradas-peca-first" class="btn btn-sm btn-outline btn-square" type="button">«</button>
+              <button id="entradas-peca-prev" class="btn btn-sm btn-outline btn-square" type="button">‹</button>
+              <span id="entradas-peca-page-label" class="px-3 py-2 rounded-xl bg-base-200 text-sm min-w-[110px] text-center">0 / 0</span>
+              <button id="entradas-peca-next" class="btn btn-sm btn-outline btn-square" type="button">›</button>
+              <button id="entradas-peca-last" class="btn btn-sm btn-outline btn-square" type="button">»</button>
+            </div>
+          </div>
+
+          <div class="entradas-table-wrap rounded-2xl border border-base-300/50 mt-4">
+            <table class="table table-zebra entradas-table">
+              <thead class="bg-base-200/70">
+                <tr>
+                  <th>ID Estoque</th>
+                  <th>BQRMOV</th>
+                  <th>Part Number</th>
+                  <th>Part Name</th>
+                  <th>Qtde</th>
+                  <th>Coletado</th>
+                  <th>Colaborador</th>
+                  <th>Motivo</th>
+                  <th>Data</th>
+                </tr>
+              </thead>
+              <tbody id="entradas-peca-body">
+                <tr>
+                  <td colspan="9" class="text-center py-10 text-base-content/55">Carregando IDs de movimentação...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section id="entradas-panel-registros" class="entradas-mode-panel hidden mt-4">
+        <article class="entradas-panel rounded-[28px] p-4 md:p-5 shadow-sm">
+          <div>
+            <h3 class="text-2xl font-black">Registros</h3>
+            <p class="text-sm text-base-content/65 mt-2">Veja os registros salvos.</p>
+          </div>
+
+          <div class="flex flex-col md:flex-row gap-3 items-end">
+            <label class="form-control flex-1">
+              <div class="label pb-1"><span class="label-text font-medium">Buscar registros</span></div>
+              <input id="entradas-registros-search" class="input input-bordered w-full" placeholder="BQR, tipo, PN, peça, modelo, prédio, marca ou colaborador..." />
+            </label>
+            <label class="form-control w-full md:w-40">
+              <div class="label pb-1"><span class="label-text font-medium">Itens</span></div>
+              <select id="entradas-registros-page-size" class="select select-bordered w-full">
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+              </select>
+            </label>
+            <button id="entradas-registros-export" class="btn btn-outline w-full md:w-auto" type="button">Baixar tabela (XLSX)</button>
+          </div>
+
+          <div id="entradas-registros-feedback" class="entradas-feedback hidden alert mt-4"></div>
+
+          <div class="flex items-center justify-between gap-3 flex-wrap mt-4">
+            <p id="entradas-registros-total" class="text-sm font-medium text-base-content/70">0 registro(s)</p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="entradas-registros-first" class="btn btn-sm btn-outline btn-square" type="button">«</button>
+              <button id="entradas-registros-prev" class="btn btn-sm btn-outline btn-square" type="button">‹</button>
+              <span id="entradas-registros-page-label" class="px-3 py-2 rounded-xl bg-base-200 text-sm min-w-[110px] text-center">0 / 0</span>
+              <button id="entradas-registros-next" class="btn btn-sm btn-outline btn-square" type="button">›</button>
+              <button id="entradas-registros-last" class="btn btn-sm btn-outline btn-square" type="button">»</button>
+            </div>
+          </div>
+
+          <div class="entradas-table-wrap rounded-2xl border border-base-300/50 mt-4">
+            <table class="table table-zebra entradas-table">
+              <thead class="bg-base-200/70">
+                <tr>
+                  {% if is_admin %}<th class="w-32 text-center">Ações</th>{% endif %}
+                  <th>BQR</th>
+                  <th>Tipo</th>
+                  <th>Part Number</th>
+                  <th>Part Name</th>
+                  <th>Modelo</th>
+                  <th>Prédio</th>
+                  <th>Qtd</th>
+                  <th>Data</th>
+                  <th>Marca</th>
+                  <th>Colaborador</th>
+                </tr>
+              </thead>
+              <tbody id="entradas-registros-body">
+                <tr>
+                  <td colspan="{{ 11 if is_admin else 10 }}" class="text-center py-10 text-base-content/55">Carregando registros...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section id="entradas-panel-cancelar" class="entradas-mode-panel hidden mt-4">
+        <article class="entradas-panel rounded-[28px] p-5 md:p-6 shadow-sm">
+          <h3 class="text-2xl font-black">Cancelar IDs Não Coletados</h3>
+          <p class="text-sm text-base-content/65 mt-2">Remova IDs pendentes.</p>
+
+          <div class="flex flex-col md:flex-row gap-3 items-end mt-4">
+            <label class="form-control flex-1">
+              <div class="label pb-1"><span class="label-text font-medium">Buscar IDs para cancelamento</span></div>
+              <input id="entradas-cancel-search" class="input input-bordered w-full" placeholder="ID, BQRMOV, PN, peça, colaborador ou motivo..." />
+            </label>
+            <label class="form-control w-full md:w-32">
+              <div class="label pb-1"><span class="label-text font-medium">Itens</span></div>
+              <select id="entradas-cancel-page-size" class="select select-bordered w-full">
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="entradas-cancel-feedback" class="entradas-feedback hidden alert mt-4"></div>
+
+          <div id="entradas-cancel-confirm" class="hidden rounded-2xl border border-success/35 bg-success/10 p-4 mt-4">
+            <p class="text-xs uppercase tracking-[0.18em] text-success">Confirmação</p>
+            <h4 class="text-lg font-black mt-2">ID cancelado com sucesso</h4>
+            <p id="entradas-cancel-confirm-text" class="text-sm text-base-content/75 mt-1">O registro foi removido.</p>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 flex-wrap mt-4">
+            <p id="entradas-cancel-total" class="text-sm font-medium text-base-content/70">0 registro(s)</p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="entradas-cancel-first" class="btn btn-sm btn-outline btn-square" type="button">«</button>
+              <button id="entradas-cancel-prev" class="btn btn-sm btn-outline btn-square" type="button">‹</button>
+              <span id="entradas-cancel-page-label" class="px-3 py-2 rounded-xl bg-base-200 text-sm min-w-[110px] text-center">0 / 0</span>
+              <button id="entradas-cancel-next" class="btn btn-sm btn-outline btn-square" type="button">›</button>
+              <button id="entradas-cancel-last" class="btn btn-sm btn-outline btn-square" type="button">»</button>
+            </div>
+          </div>
+
+          <div class="entradas-table-wrap rounded-2xl border border-base-300/50 mt-4">
+            <table class="table table-zebra entradas-table">
+              <thead class="bg-base-200/70">
+                <tr>
+                  <th class="w-24 text-center">Ação</th>
+                  <th>ID</th>
+                  <th>BQRMOV</th>
+                  <th>Part Number</th>
+                  <th>Part Name</th>
+                  <th>Qtde</th>
+                  <th>Coletado</th>
+                  <th>Colaborador</th>
+                  <th>Data</th>
+                </tr>
+              </thead>
+              <tbody id="entradas-cancel-body">
+                <tr>
+                  <td colspan="9" class="text-center py-10 text-base-content/55">Carregando IDs não coletados...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </section>
+  </div>
+</div>
+
+<dialog id="idmov-success-modal" class="modal">
+  <div class="modal-box max-w-2xl">
+    <div class="flex items-start gap-3">
+      <div class="w-11 h-11 rounded-xl bg-success/15 text-success flex items-center justify-center shrink-0">
+        <i class="bi bi-check2-circle text-2xl leading-none" aria-hidden="true"></i>
+      </div>
+      <div>
+        <p class="text-xs uppercase tracking-[0.14em] text-success font-bold">Movimentação registrada</p>
+        <h3 class="text-xl font-black mt-1">ID criado com sucesso</h3>
+        <p id="idmov-success-message" class="text-sm text-base-content/70 mt-1">O item já está disponível no estoque.</p>
+      </div>
+    </div>
+
+    <div id="idmov-success-code" class="idmov-created-code mt-4">—</div>
+    <div class="border border-base-300/60 rounded-lg p-4 mt-3">
+      <div id="idmov-success-summary" class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 text-sm text-base-content/75">
+        <div>Sem detalhes.</div>
+      </div>
+    </div>
+
+    <div class="modal-action">
+      <button id="idmov-success-view-records" class="btn btn-outline" type="button"><i class="bi bi-table" aria-hidden="true"></i> Ver registros</button>
+      <button id="idmov-success-new" class="btn btn-primary" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Criar outro ID</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+{% if is_admin %}
+<dialog id="idmov-edit-modal" class="modal">
+  <div class="modal-box max-w-4xl rounded-[28px]">
+    <h3 class="text-xl font-black">Editar Registro de IDMOV</h3>
+
+    <form id="idmov-edit-form" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+      <label class="form-control">
+        <div class="label pb-1"><span class="label-text font-medium">BQR</span></div>
+        <input id="idmov-edit-bqrmov" class="input input-bordered w-full" required />
+      </label>
+
+      <label class="form-control">
+        <div class="label pb-1"><span class="label-text font-medium">Tipo</span></div>
+        <input id="idmov-edit-tipo" class="input input-bordered w-full" value="MOVIMENTACAO" />
+      </label>
+
+      <label class="form-control">
+        <div class="label pb-1"><span class="label-text font-medium">Part Number</span></div>
+        <input id="idmov-edit-part-number" class="input input-bordered w-full" required />
+      </label>
+
+      <label class="form-control">
+        <div class="label pb-1"><span class="label-text font-medium">Part Name</span></div>
+        <input id="idmov-edit-part-name" class="input input-bordered w-full" required />
+      </label>
+
+      <label class="form-control">
+        <div class="label pb-1"><span class="label-text font-medium">Modelo</span></div>
+        <input id="idmov-edit-modelo" class="input input-bordered w-full" />
+      </label>
+
+      <label class="form-control">
+        <div class="label pb-1"><span class="label-text font-medium">Prédio</span></div>
+        <input id="idmov-edit-predio" class="input input-bordered w-full" value="Prédio 11" />
+      </label>
+
+      <label class="form-control">
+        <div class="label pb-1"><span class="label-text font-medium">Quantidade</span></div>
+        <input id="idmov-edit-qtd" type="number" min="1" class="input input-bordered w-full" required />
+      </label>
+
+      <label class="form-control">
+        <div class="label pb-1"><span class="label-text font-medium">Data</span></div>
+        <input id="idmov-edit-data" class="input input-bordered w-full" required />
+      </label>
+
+      <label class="form-control">
+        <div class="label pb-1"><span class="label-text font-medium">Marca</span></div>
+        <select id="idmov-edit-marca" class="select select-bordered w-full" required>
+          <option value="Chery">Chery</option>
+          <option value="Changan">Changan</option>
+          <option value="Nacional">Nacional</option>
+        </select>
+      </label>
+
+      <label class="form-control">
+        <div class="label pb-1"><span class="label-text font-medium">Colaborador</span></div>
+        <input id="idmov-edit-colaborador" class="input input-bordered w-full" required />
+      </label>
+
+      <label class="form-control md:col-span-2">
+        <div class="label pb-1"><span class="label-text font-medium">Motivo</span></div>
+        <input id="idmov-edit-motivo" class="input input-bordered w-full" />
+      </label>
+    </form>
+
+    <div class="modal-action">
+      <form method="dialog">
+        <button id="idmov-edit-cancel" class="btn btn-ghost" type="button">Cancelar</button>
+      </form>
+      <button id="idmov-edit-save" class="btn btn-primary" type="button">Salvar alterações</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/sqe/galpao/entradas.js', v='20260728-c928-versions') }}"></script>
+{% endblock %}

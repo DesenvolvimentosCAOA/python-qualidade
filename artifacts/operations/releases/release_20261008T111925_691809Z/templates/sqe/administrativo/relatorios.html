@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}Relatórios{% endblock %}
+
+{% block content %}
+<div id="sqe-relatorios-root" class="px-4 w-full"
+  data-api-url="{{ url_for('main.sq_registros_data') }}"
+  data-translate-url="{{ url_for('main.sq_relatorios_translate') }}"
+  data-status-url="{{ url_for('main.sq_relatorios_status') }}"
+  data-pendencia-status-url="{{ url_for('main.sq_reclamacoes_pendencias_status') }}"
+  data-mark-downloaded-url-template="/sqe/administrativo/relatorios/__RID__/mark-downloaded">
+  <div class="w-full">
+    <h1 class="page-title">Relatórios</h1>
+    <p class="text-sm text-muted mb-4">Lista de IDs emitidos (id_ckd). Selecione um para abrir o card de criação de relatório. Não inclui o arquivo do relatório.</p>
+
+    <div class="mb-4 rounded-xl border border-base-300 bg-base-100 p-3">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3 items-end">
+        <label class="form-control md:col-span-2 xl:col-span-6">
+          <div class="label py-1"><span class="label-text text-xs">Pesquisa</span></div>
+          <input id="rel-busca" class="input input-bordered" placeholder="Buscar por BQR, PN, nome, versão ou marca..." />
+        </label>
+        <label class="form-control xl:col-span-2">
+          <div class="label py-1"><span class="label-text text-xs">Tipo</span></div>
+          <select id="rel-tipo" class="select select-bordered" title="Filtrar por Tipo">
+            <option value="Todos" selected>Todos</option>
+            <option value="REPOSIÇÃO">REPOSIÇÃO</option>
+            <option value="MELHORIA">MELHORIA</option>
+            <option value="SUB-PARTES">SUB-PARTES</option>
+          </select>
+        </label>
+        <label class="form-control xl:col-span-2">
+          <div class="label py-1"><span class="label-text text-xs">Marca</span></div>
+          <select id="rel-marca" class="select select-bordered" title="Filtrar por Marca">
+            <option value="">Todas</option>
+          </select>
+        </label>
+        <label class="form-control xl:col-span-2">
+          <div class="label py-1"><span class="label-text text-xs">Por página</span></div>
+          <select id="rel-page-size" class="select select-bordered" title="Itens por página">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="mb-4 flex items-center justify-end gap-2">
+        <span id="rel-page-label" class="text-sm opacity-80 self-center min-w-[180px] text-right"></span>
+        <button id="rel-prev" class="btn btn-outline btn-sm">Anterior</button>
+        <button id="rel-next" class="btn btn-outline btn-sm">Próxima</button>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl shadow">
+      <table class="table w-full">
+        <thead class="sticky top-0 bg-base-300 z-10 shadow-sm">
+          <tr>
+            <th class="py-2 px-3 w-20">Selecionar</th>
+            <th class="py-2 px-3 w-16 text-right select-none cursor-pointer" data-sort="id" title="Ordenar por ID">ID <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+            <th class="py-2 px-3 w-44">Status Relatório</th>
+            <th class="py-2 px-3 w-44 select-none cursor-pointer" data-sort="bqr" title="Ordenar por BQR">BQR <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+            <th class="py-2 px-3 w-28 select-none cursor-pointer" data-sort="tipo_id" title="Ordenar por Tipo">Tipo <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+            <th class="py-2 px-3 w-28 select-none cursor-pointer" data-sort="data" title="Ordenar por Data">Data <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+            <th class="py-2 px-3 w-48 select-none cursor-pointer" data-sort="modelo" title="Ordenar por Versão">Versão <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+            <th class="py-2 px-3 w-44 select-none cursor-pointer" data-sort="part_number" title="Ordenar por PN">Part Number <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+            <th class="py-2 px-3 select-none cursor-pointer" data-sort="part_name" title="Ordenar por Part Name">Part Name <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+          </tr>
+        </thead>
+        <tbody id="rel-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<dialog id="modal-relatorio" class="modal">
+  <div class="modal-box max-w-3xl">
+    <h3 id="modal-rel-title" class="font-bold text-lg">ID</h3>
+    <div id="relatorio-summary" class="mt-2 p-3 rounded-lg bg-base-200 text-sm"></div>
+    <div class="grid grid-cols-1 gap-3 py-4">
+      <label class="form-control">
+        <div class="label flex items-center justify-between gap-2">
+          <span class="label-text">Defeito</span>
+          <div class="join">
+            <button type="button" class="btn btn-ghost btn-xs join-item" id="btn-edit-defeito"><span class="material-icons text-base">edit</span> Editar Texto</button>
+            <button type="button" class="btn btn-ghost btn-xs join-item" id="btn-traduz-defeito"><span class="material-icons text-base">translate</span> Traduzir</button>
+          </div>
+        </div>
+        <textarea id="form-defeito" class="textarea textarea-bordered" rows="4" placeholder="Descreva o defeito"></textarea>
+      </label>
+      <label class="form-control">
+        <div class="label flex items-center justify-between gap-2">
+          <span class="label-text">Diferença Ok e NG</span>
+          <div class="join">
+            <button type="button" class="btn btn-ghost btn-xs join-item" id="btn-edit-dif"><span class="material-icons text-base">edit</span> Editar Texto</button>
+            <button type="button" class="btn btn-ghost btn-xs join-item" id="btn-traduz-dif"><span class="material-icons text-base">translate</span> Traduzir</button>
+          </div>
+        </div>
+        <textarea id="form-dif-okng" class="textarea textarea-bordered" rows="3" placeholder="Explique a diferença entre OK e NG"></textarea>
+      </label>
+      <label id="wrap-res-aba" class="form-control hidden">
+        <div class="label flex items-center justify-between gap-2">
+          <span class="label-text">Resultado ABA</span>
+          <div class="join">
+            <button type="button" class="btn btn-ghost btn-xs join-item" id="btn-edit-aba"><span class="material-icons text-base">edit</span> Editar Texto</button>
+            <button type="button" class="btn btn-ghost btn-xs join-item" id="btn-traduz-aba"><span class="material-icons text-base">translate</span> Traduzir</button>
+          </div>
+        </div>
+        <textarea id="form-res-aba" class="textarea textarea-bordered" rows="3" placeholder="Resultado do teste ABA"></textarea>
+      </label>
+    </div>
+    <div class="modal-action">
+      <div id="dl-progress-wrap" class="flex items-center gap-2 mr-auto hidden">
+        <progress id="dl-progress" class="progress progress-primary w-40" value="0" max="100"></progress>
+        <span id="dl-progress-label" class="text-sm opacity-80">0%</span>
+      </div>
+      <button id="btn-gerar-relatorio" class="btn btn-primary">Download</button>
+      <form method="dialog"><button class="btn">Cancelar</button></form>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/sqe/administrativo/relatorios.js', v='20260917-translation') }}"></script>
+{% endblock %}

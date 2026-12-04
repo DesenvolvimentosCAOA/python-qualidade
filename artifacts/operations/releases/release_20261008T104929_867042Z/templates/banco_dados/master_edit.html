@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Editar linha Master{% endblock %}
+{% block content %}
+<div class="w-full px-4 mt-4">
+  <h2>Editar linha Master (rowid {{ row.rowid }})</h2>
+  <form method="post" action="{{ url_for('main.master_update_row') }}" class="space-y-3">
+    <input type="hidden" name="rowid" value="{{ row.rowid }}">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <label class="form-control"><span class="label-text">seq</span><input class="input input-bordered" type="text" name="seq" value="{{ row.seq }}"></label>
+      <label class="form-control"><span class="label-text">data_it</span><input class="input input-bordered" type="text" name="data_it" value="{{ row.data_it }}"></label>
+      <label class="form-control"><span class="label-text">predio</span><input class="input input-bordered" type="text" name="predio" value="{{ row.predio }}"></label>
+      <label class="form-control"><span class="label-text">aps</span><input class="input input-bordered" type="text" name="aps" value="{{ row.aps }}"></label>
+      <label class="form-control"><span class="label-text">titulo_op</span><input class="input input-bordered" type="text" name="titulo_op" value="{{ row.titulo_op }}"></label>
+      <label class="form-control"><span class="label-text">part_number</span><input class="input input-bordered" type="text" name="part_number" value="{{ row.part_number }}"></label>
+      <label class="form-control"><span class="label-text">part_name_eng</span><input class="input input-bordered" type="text" name="part_name_eng" value="{{ row.part_name_eng }}"></label>
+      <label class="form-control"><span class="label-text">part_name</span><input class="input input-bordered" type="text" name="part_name" value="{{ row.part_name }}"></label>
+      <label class="form-control"><span class="label-text">versao</span><input class="input input-bordered" type="text" name="versao" value="{{ row.versao }}"></label>
+      <label class="form-control"><span class="label-text">estacao</span><input class="input input-bordered" type="text" name="estacao" value="{{ row.estacao }}"></label>
+      <label class="form-control"><span class="label-text">lado</span><input class="input input-bordered" type="text" name="lado" value="{{ row.lado }}"></label>
+      <label class="form-control"><span class="label-text">grupo_envio</span><input class="input input-bordered" type="text" name="grupo_envio" value="{{ row.grupo_envio }}"></label>
+      <label class="form-control"><span class="label-text">range</span><input class="input input-bordered" type="text" name="range" value="{{ row.range }}"></label>
+      <label class="form-control"><span class="label-text">qtd_carro</span><input class="input input-bordered" type="number" name="qtd_carro" value="{{ row.qtd_carro }}"></label>
+      <label class="form-control"><span class="label-text">imagem_url</span><input class="input input-bordered" type="text" name="imagem_url" value="{{ row.imagem_url }}"></label>
+      <label class="form-control"><span class="label-text">grau_peca</span><input class="input input-bordered" type="text" name="grau_peca" value="{{ row.grau_peca }}"></label>
+    </div>
+    <div class="mt-4 flex gap-2">
+      <button type="submit" class="btn btn-primary">Salvar</button>
+      <a href="{{ url_for('main.visualizar_job_carros') }}" class="btn">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

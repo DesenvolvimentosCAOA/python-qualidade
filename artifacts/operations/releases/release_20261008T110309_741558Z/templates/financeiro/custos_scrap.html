@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+
+{% block title %}Custos - Scrap{% endblock %}
+
+{% block content %}
+<style>
+  .scrap-page { width: min(1780px, 100%); margin: 0 auto; }
+  .scrap-panel { border: 1px solid hsl(var(--bc) / .12); border-radius: 8px; background: hsl(var(--b1)); }
+  .scrap-table th { position: sticky; top: 0; z-index: 2; white-space: nowrap; background: hsl(var(--b2)); }
+  .scrap-table td { white-space: nowrap; vertical-align: middle; }
+  .scrap-debit-table { width: 100%; min-width: 980px; border-collapse: collapse; font-size: .78rem; color: #111827; background: #fff; }
+  .scrap-debit-table th, .scrap-debit-table td { border: 1px solid #1f2937; padding: .48rem .55rem; }
+  .scrap-debit-table th { background: #f4b183; text-align: center; font-weight: 800; }
+  .scrap-debit-table .intro td { min-height: 7rem; height: 7rem; vertical-align: middle; }
+  .scrap-debit-table .amount td { background: #f4b183; font-weight: 900; }
+  .scrap-debit-value { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .scrap-debit-dms { min-height: 9rem; vertical-align: top; line-height: 1.65; }
+</style>
+
+<main
+  id="scrap-cost-root"
+  class="scrap-page space-y-4"
+  data-data-url="{{ url_for('main.financeiro_custos_scrap_data') }}"
+  data-settings-url="{{ url_for('main.financeiro_custos_scrap_settings') }}"
+  data-import-url="{{ url_for('main.financeiro_custos_scrap_import') }}"
+  data-delete-url="{{ url_for('main.financeiro_custos_scrap_delete', item_id=0) }}"
+  data-template-url="{{ url_for('main.financeiro_custos_scrap_template') }}"
+  data-export-url="{{ url_for('main.financeiro_custos_scrap_export') }}"
+  data-can-edit="{{ 'true' if can_edit else 'false' }}"
+>
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-5 xl:flex-row xl:items-end xl:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-error/20 bg-error/10 text-error">
+        <span class="material-icons text-2xl">delete_sweep</span>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Financeiro · Custos - Não Qualidade</p>
+        <h1 class="page-title m-0 mt-1">Custos - Scrap</h1>
+        <p class="mt-1 text-sm text-base-content/60">Apuração fiscal por BQRC com entrada manual e sincronização dos descartes do Galpão.</p>
+        <div class="mt-2 flex flex-wrap gap-2 text-xs">
+          <span class="badge badge-info badge-sm gap-1"><span class="material-icons text-xs">sync</span>Automático · Galpão</span>
+          <span class="badge badge-outline badge-sm gap-1"><span class="material-icons text-xs">upload_file</span>Manual · XLSX</span>
+        </div>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      {% if can_edit %}
+      <button id="scrap-import-open" type="button" class="btn btn-primary btn-sm gap-2">
+        <span class="material-icons text-base">upload_file</span>Importar manual
+      </button>
+      {% endif %}
+      <a href="{{ url_for('main.financeiro_custos_scrap_template') }}" class="btn btn-outline btn-sm gap-2">
+        <span class="material-icons text-base">description</span>Modelo XLSX
+      </a>
+      <button id="scrap-export" type="button" class="btn btn-outline btn-sm gap-2">
+        <span class="material-icons text-base">download</span>Exportar
+      </button>
+      <button id="scrap-refresh" type="button" class="btn btn-outline btn-sm btn-square" title="Atualizar" aria-label="Atualizar">
+        <span class="material-icons text-base">refresh</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="scrap-panel overflow-x-auto px-2" aria-label="Visões de Scrap">
+    <div class="tabs tabs-bordered min-w-max" role="tablist">
+      <button type="button" class="tab tab-active font-bold" data-scrap-tab="debit" role="tab" aria-selected="true">Debit Note</button>
+      <button type="button" class="tab font-bold" data-scrap-tab="cost" role="tab" aria-selected="false">Scrap Cost</button>
+    </div>
+  </nav>
+
+  <section class="scrap-panel p-4">
+    <div class="grid gap-4 xl:grid-cols-[auto_minmax(15rem,1fr)_repeat(2,minmax(10rem,13rem))] xl:items-end">
+      <div>
+        <span class="mb-1 block text-xs font-semibold text-base-content/55">Marca</span>
+        <div class="join" role="tablist" aria-label="Marca">
+          <button type="button" class="btn btn-primary btn-sm join-item" data-scrap-brand="CHERY" role="tab" aria-selected="true">Chery</button>
+          <button type="button" class="btn btn-ghost btn-sm join-item" data-scrap-brand="CHANGAN" role="tab" aria-selected="false">Changan</button>
+        </div>
+      </div>
+      <label class="form-control">
+        <span class="label-text mb-1 text-xs font-semibold">Buscar</span>
+        <span class="input input-bordered input-sm flex items-center gap-2">
+          <span class="material-icons text-base text-base-content/40">search</span>
+          <input id="scrap-search" type="search" class="grow" placeholder="BQRC, PN, peça, modelo ou DMS">
+        </span>
+      </label>
+      <label class="form-control">
+        <span class="label-text mb-1 text-xs font-semibold">Data inicial</span>
+        <input id="scrap-start-date" type="date" class="input input-bordered input-sm">
+      </label>
+      <label class="form-control">
+        <span class="label-text mb-1 text-xs font-semibold">Data final</span>
+        <input id="scrap-end-date" type="date" class="input input-bordered input-sm">
+      </label>
+    </div>
+  </section>
+
+  {% if can_edit %}
+  <section class="scrap-panel p-4" aria-label="Parâmetros fiscais">
+    <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-[repeat(5,minmax(9rem,1fr))_auto] xl:items-end">
+      <label class="form-control"><span class="label-text mb-1 text-xs font-semibold">ICMS (%)</span><input id="scrap-rate-icms" type="number" min="0" max="100" step="0.0001" class="input input-bordered input-sm" inputmode="decimal"></label>
+      <label class="form-control"><span class="label-text mb-1 text-xs font-semibold">COFINS (%)</span><input id="scrap-rate-cofins" type="number" min="0" max="100" step="0.0001" class="input input-bordered input-sm" inputmode="decimal"></label>
+      <label class="form-control"><span class="label-text mb-1 text-xs font-semibold">PIS (%)</span><input id="scrap-rate-pis" type="number" min="0" max="100" step="0.0001" class="input input-bordered input-sm" inputmode="decimal"></label>
+      <label class="form-control"><span class="label-text mb-1 text-xs font-semibold">Data da cotação</span><input id="scrap-quote-date" type="date" class="input input-bordered input-sm"></label>
+      <label class="form-control"><span class="label-text mb-1 text-xs font-semibold">1 USD em BRL</span><input id="scrap-dollar-rate" type="number" min="0" max="1000" step="0.0001" class="input input-bordered input-sm" inputmode="decimal"></label>
+      <button id="scrap-save-settings" type="button" class="btn btn-primary btn-sm gap-2"><span class="material-icons text-base">save</span>Salvar</button>
+    </div>
+  </section>
+  {% endif %}
+
+  <div id="scrap-feedback" class="hidden alert" role="status"></div>
+
+  <section id="scrap-loading" class="scrap-panel grid min-h-72 place-items-center">
+    <div class="text-center"><span class="loading loading-spinner loading-lg text-primary"></span><p class="mt-3 text-sm text-base-content/55">Calculando custos...</p></div>
+  </section>
+
+  <div id="scrap-content" class="hidden space-y-4">
+    <section class="stats stats-vertical w-full border border-base-300 bg-base-100 shadow-sm md:stats-horizontal">
+      <div class="stat"><div class="stat-title">BQRC</div><div id="scrap-stat-bqrc" class="stat-value text-2xl">0</div><div id="scrap-stat-records" class="stat-desc">0 linhas</div></div>
+      <div class="stat"><div class="stat-title">Quantidade</div><div id="scrap-stat-qty" class="stat-value text-2xl">0</div><div class="stat-desc">Peças direcionadas a Scrap</div></div>
+      <div class="stat"><div class="stat-title">Valor das peças</div><div id="scrap-stat-base" class="stat-value text-2xl text-primary">R$ 0,00</div><div class="stat-desc">Preço SB9 × quantidade</div></div>
+      <div class="stat"><div class="stat-title">Custo de taxas</div><div id="scrap-stat-taxes" class="stat-value text-2xl text-error">R$ 0,00</div><div id="scrap-stat-usd" class="stat-desc">Sem cotação</div></div>
+    </section>
+
+    <div id="scrap-data-warning" class="hidden alert alert-warning" role="status"></div>
+
+    <section id="scrap-debit-view" class="scrap-panel overflow-hidden">
+      <div class="flex flex-col gap-2 border-b border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div><h2 class="font-black">Debit Note · <span id="scrap-debit-brand">Chery</span></h2><p class="text-xs text-base-content/55">Impostos não recuperáveis no processo de nacionalização.</p></div>
+        <span id="scrap-debit-context" class="badge badge-outline">Sem cotação</span>
+      </div>
+      <div class="overflow-auto p-3">
+        <table class="scrap-debit-table">
+          <thead><tr><th>DESCRIPTION</th><th class="w-52">VALUE</th><th class="w-52" id="scrap-debit-rate-head">Conversion rate</th></tr></thead>
+          <tbody id="scrap-debit-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="scrap-cost-view" class="scrap-panel hidden overflow-hidden">
+      <div class="flex flex-col gap-2 border-b border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div><h2 class="font-black">Scrap Cost</h2><p class="text-xs text-base-content/55">Filial 2010022001 · Centro de Custo 33640177MA</p></div>
+        <span id="scrap-table-count" class="badge badge-outline">0 registros</span>
+      </div>
+      <div class="max-h-[68vh] overflow-auto">
+        <table class="table table-sm table-zebra scrap-table min-w-max">
+          <thead><tr>
+            <th>Filial</th><th>Data</th><th>Modo</th><th>Part Number</th><th>Part Name</th><th>Modelo</th><th>Quantidade</th><th>BQRC</th><th>DMS</th>
+            <th>Preço Unitário</th><th>Valor Total</th><th>Centro de Custo</th><th>Aliq_IPI</th><th>IPI</th><th>Aliq_ICMS</th><th>ICMS</th>
+            <th>Aliq_Cofins</th><th>Aliq_PIS</th><th>PIS</th><th>COFINS</th><th>Custo Taxas</th>{% if can_edit %}<th class="sticky right-0 z-[3] bg-base-200">Ação</th>{% endif %}
+          </tr></thead>
+          <tbody id="scrap-table-body"></tbody>
+        </table>
+      </div>
+      <div id="scrap-empty" class="hidden min-h-56 place-items-center px-5 text-center text-sm text-base-content/55">Nenhum BQRC encontrado para os filtros selecionados.</div>
+    </section>
+  </div>
+</main>
+
+{% if can_edit %}
+<dialog id="scrap-import-modal" class="modal">
+  <div class="modal-box max-w-xl rounded-lg p-0">
+    <header class="flex items-start justify-between border-b border-base-300 p-5">
+      <div><p class="text-xs font-bold uppercase tracking-wider text-primary">Entrada manual</p><h3 class="mt-1 text-xl font-black">Importar Scrap</h3><p class="mt-1 text-xs text-base-content/55">Os descartes válidos do Galpão já são incluídos automaticamente.</p></div>
+      <button id="scrap-import-close" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Fechar"><span class="material-icons">close</span></button>
+    </header>
+    <div class="space-y-4 p-5">
+      <label class="block cursor-pointer rounded-lg border border-dashed border-primary/45 bg-primary/5 px-5 py-8 text-center hover:bg-primary/10">
+        <input id="scrap-import-file" type="file" accept=".xlsx,.xlsm" class="hidden">
+        <span class="material-icons text-4xl text-primary">cloud_upload</span>
+        <span id="scrap-import-name" class="mt-2 block font-bold">Selecionar planilha</span>
+        <span class="mt-1 block text-xs text-base-content/55">Colunas obrigatórias: BQRC e Data</span>
+      </label>
+      <div id="scrap-import-status" class="hidden alert" role="status"></div>
+    </div>
+    <footer class="flex justify-end gap-2 border-t border-base-300 bg-base-200/40 p-4">
+      <button id="scrap-import-cancel" type="button" class="btn btn-ghost">Cancelar</button>
+      <button id="scrap-import-submit" type="button" class="btn btn-primary" disabled><span class="material-icons text-base">sync</span>Importar</button>
+    </footer>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>Cancelar</button></form>
+</dialog>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/financeiro/custos_scrap.js', v='20260805-4') }}"></script>
+{% endblock %}

@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+
+{% block title %}Pend&ecirc;ncias{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reclamacoes/fila.css', v='20261014a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reclamacoes/part_picker.css', v='20261117a') }}">
+<div
+  id="{{ pendencias_root_id or 'sqe-pendencias-root' }}"
+  class="rq"
+  data-list-url="{{ pendencias_list_url or url_for('main.sq_reclamacoes_pendencias_data') }}"
+  data-get-url="{{ pendencias_get_url or url_for('main.sq_reclamacoes_pendencias_get') }}"
+  data-save-url="{{ pendencias_save_url or url_for('main.sq_reclamacoes_pendencias_save') }}"
+  data-detail-url-template="{{ pendencias_detail_url_template or '/sqe/reclamacoes/enviadas/__SOURCE__/__RID__/detail' }}"
+  data-download-evidence-zip-url-template="{{ pendencias_download_zip_url_template or '/sqe/reclamacoes/enviadas/__SOURCE__/__RID__/download-evidence-zip' }}"
+  data-corrigir-url="{{ pendencias_corrigir_url or url_for('main.sq_reclamacoes_pendencias_corrigir') }}"
+  data-can-manage-all="{{ 1 if can_manage_all else 0 }}"
+>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-flag"></i></span>
+      <div>
+        <p class="rq-eyebrow">{{ pendencias_section_label or 'SQE · Reclamações' }}</p>
+        <h1>{{ pendencias_page_title or 'Pendências' }}</h1>
+      </div>
+    </div>
+    <p class="rq-scope">
+      {% if can_manage_all %}
+        <i class="bi bi-people" aria-hidden="true"></i>
+        {{ pendencias_scope_all or 'Você pode abrir e editar pendências para qualquer ID atual.' }}
+      {% else %}
+        <i class="bi bi-person" aria-hidden="true"></i>
+        {{ pendencias_scope_own or 'Você pode abrir e editar pendências apenas para IDs atuais emitidos por você.' }}
+      {% endif %}
+    </p>
+  </header>
+
+  <section class="rq-panel" aria-label="Lista de IDs">
+    <div id="pendencias-statusbar" class="rq-statusbar" role="group" aria-label="Filtrar por status da pendência">
+      <button type="button" class="rq-status" data-status="" aria-pressed="true"><span class="rq-dot" aria-hidden="true"></span>Todos<span class="rq-count" data-count="TODOS">–</span></button>
+      <button type="button" class="rq-status" data-status="ABERTA" data-tone="warning" aria-pressed="false"><span class="rq-dot" aria-hidden="true"></span>Abertas<span class="rq-count" data-count="ABERTA">–</span></button>
+      <button type="button" class="rq-status" data-status="FECHADA" data-tone="success" aria-pressed="false"><span class="rq-dot" aria-hidden="true"></span>Fechadas<span class="rq-count" data-count="FECHADA">–</span></button>
+      <button type="button" class="rq-status" data-status="SEM" data-tone="neutral" aria-pressed="false"><span class="rq-dot" aria-hidden="true"></span>Sem pend&ecirc;ncia<span class="rq-count" data-count="SEM">–</span></button>
+    </div>
+
+    <div class="rq-toolbar">
+      <label class="input input-bordered input-sm rq-search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="pendencias-search" type="search" class="grow" placeholder="BQR, pe&ccedil;a, PN, vers&atilde;o ou tipo de pend&ecirc;ncia" aria-label="Buscar" autocomplete="off" />
+      </label>
+      <select id="pendencias-filter-tipo" class="select select-bordered select-sm" aria-label="Tipo de ID">
+        <option value="">Todos os tipos</option>
+      </select>
+      <select id="pendencias-filter-marca" class="select select-bordered select-sm" aria-label="Marca">
+        <option value="">Todas as marcas</option>
+      </select>
+      <input id="pendencias-filter-data" type="date" class="input input-bordered input-sm" aria-label="Data de emissão" />
+      <button id="pendencias-clear" type="button" class="btn btn-ghost btn-sm hidden"><i class="bi bi-x-circle" aria-hidden="true"></i> Limpar</button>
+    </div>
+
+    <div class="rq-table-wrap">
+      <table class="table table-sm rq-table">
+        <thead>
+          <tr>
+            <th class="rq-col-action"><span class="sr-only">A&ccedil;&atilde;o</span></th>
+            <th>BQR</th>
+            <th>Pend&ecirc;ncia</th>
+            <th>Status</th>
+            <th>Emiss&atilde;o</th>
+            <th>Pe&ccedil;a</th>
+          </tr>
+        </thead>
+        <tbody id="pendencias-tbody" aria-live="polite" aria-busy="true">
+          <tr><td colspan="6" class="rq-empty"><span class="loading loading-spinner loading-sm"></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="rq-foot">
+      <div id="pendencias-summary">Carregando…</div>
+      <div class="rq-pager">
+        <label class="flex items-center gap-2">Por p&aacute;gina
+          <select id="pendencias-per-page" class="select select-bordered select-xs">
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+        <button id="pendencias-page-prev" type="button" class="btn btn-sm btn-ghost btn-square" aria-label="Página anterior" title="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <span id="pendencias-page-info" class="rq-page-info">P&aacute;gina 1 de 1</span>
+        <button id="pendencias-page-next" type="button" class="btn btn-sm btn-ghost btn-square" aria-label="Próxima página" title="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+    </footer>
+  </section>
+</div>
+
+<dialog id="pendencias-modal" class="modal rq-modal" aria-labelledby="pendencias-modal-title">
+  <div class="modal-box max-w-6xl">
+    <div class="rq-modal-head">
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Pend&ecirc;ncia do ID</p>
+        <h3 id="pendencias-modal-title" class="rq-mono">—</h3>
+        <p id="pendencias-modal-subtitle" class="rq-sub"></p>
+      </div>
+      <button id="pendencias-close-top" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Fechar" title="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </div>
+    <input id="pend-modal-bqr" type="hidden" />
+
+    <div class="rq-modal-tabs" role="tablist" aria-label="Seções da pendência">
+      <button id="pendencias-tab-edit" type="button" role="tab" class="rq-status" aria-pressed="true" aria-selected="true" aria-controls="pendencias-panel-edit"><i class="bi bi-ui-checks" aria-hidden="true"></i>Pend&ecirc;ncia</button>
+      <button id="pendencias-tab-evidence" type="button" role="tab" class="rq-status" aria-pressed="false" aria-selected="false" aria-controls="pendencias-panel-evidence"><i class="bi bi-images" aria-hidden="true"></i>Evid&ecirc;ncias<span id="pendencias-evidence-badge" class="rq-count">–</span></button>
+    </div>
+
+    <div class="rq-modal-body">
+      <section id="pendencias-panel-edit" class="rq-edit" role="tabpanel" aria-labelledby="pendencias-tab-edit">
+        <div>
+          <span class="rq-label">O que precisa ser corrigido</span>
+          <div id="pend-modal-groups" class="rq-groups"></div>
+        </div>
+        <div class="rq-side">
+          <fieldset>
+            <legend class="rq-label">Status</legend>
+            <div class="rq-seg">
+              <label class="is-open"><input type="radio" name="pend-modal-status" value="ABERTA" checked /><span><i class="bi bi-hourglass-split" aria-hidden="true"></i>Aberta</span></label>
+              <label class="is-closed"><input type="radio" name="pend-modal-status" value="FECHADA" /><span><i class="bi bi-check2-circle" aria-hidden="true"></i>Fechada</span></label>
+            </div>
+          </fieldset>
+          <label>
+            <span class="rq-label">Coment&aacute;rio</span>
+            <textarea id="pend-modal-comentario" class="textarea textarea-bordered" rows="6" placeholder="Descreva a corre&ccedil;&atilde;o ou a pend&ecirc;ncia"></textarea>
+          </label>
+        </div>
+        <section id="pendencias-correcao" class="rc hidden" aria-label="Corrigir no registro"></section>
+      </section>
+
+      <section id="pendencias-panel-evidence" class="hidden" role="tabpanel" aria-labelledby="pendencias-tab-evidence">
+        <div class="rq-evidence-head">
+          <div class="min-w-0">
+            <p id="pendencias-evidence-count" class="text-sm font-semibold">Carregando evid&ecirc;ncias…</p>
+            <p id="pendencias-evidence-folder" class="rq-sub break-all"></p>
+          </div>
+          <button id="pendencias-download-all-evidence" type="button" class="btn btn-sm btn-outline hidden"><i class="bi bi-file-earmark-zip" aria-hidden="true"></i> Baixar tudo (.zip)</button>
+        </div>
+        <div id="pendencias-evidence-grid" class="rq-evidence-grid"></div>
+      </section>
+    </div>
+
+    <div class="rq-modal-foot">
+      <p id="pendencias-modal-hint" class="rq-hint">Marque os itens que o emissor precisa corrigir. Valide as evid&ecirc;ncias antes de fechar.</p>
+      <div class="flex gap-2">
+        <button id="pendencias-close-bottom" type="button" class="btn btn-sm">Fechar</button>
+        <button id="pendencias-save" type="button" class="btn btn-sm btn-primary"><i class="bi bi-check2" aria-hidden="true"></i> Salvar</button>
+      </div>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button aria-label="Fechar">close</button>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/evidence_media.js') }}?v=20260921"></script>
+<script defer src="{{ url_for('static', filename='js/reclamacoes/part_picker.js') }}?v=20261130-nac"></script>
+<script defer src="{{ url_for('static', filename='js/reclamacoes/correcao_pendencia.js') }}?v=20261117a"></script>
+<script defer src="{{ url_for('static', filename='js/sqe/reclamacao/pendencias.js') }}?v=20261117a"></script>
+{% endblock %}

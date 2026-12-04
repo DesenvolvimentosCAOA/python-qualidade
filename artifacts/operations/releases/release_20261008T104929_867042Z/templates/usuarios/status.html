@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}Status de Usuários{% endblock %}
+
+{% block content %}
+<main class="mx-auto w-full max-w-[1760px] space-y-4 px-3 py-5 sm:px-5 lg:px-7">
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-5 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex min-w-0 items-center gap-3">
+      <span class="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+        <i class="bi bi-activity text-xl" aria-hidden="true"></i>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.14em] text-base-content/50">Usuários · Presença</p>
+        <h1 class="text-2xl font-black sm:text-3xl">Status de usuários</h1>
+        <p class="mt-1 text-sm text-base-content/60">Sessões ativas e localização atual no QAPP.</p>
+      </div>
+    </div>
+    <button type="button" id="online-refresh" class="btn btn-sm btn-outline gap-2">
+      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+      Atualizar
+    </button>
+  </header>
+
+  <section class="stats stats-vertical w-full border border-base-300 bg-base-100 shadow-sm sm:stats-horizontal">
+    <div class="stat py-4">
+      <div class="stat-figure text-success"><i class="bi bi-broadcast-pin text-xl" aria-hidden="true"></i></div>
+      <div class="stat-title">Ativos agora</div>
+      <div id="online-count" class="stat-value text-2xl">0</div>
+      <div class="stat-desc">Atividade nos últimos 90 segundos</div>
+    </div>
+    <div class="stat py-4">
+      <div class="stat-figure text-warning"><i class="bi bi-clock-history text-xl" aria-hidden="true"></i></div>
+      <div class="stat-title">Atividade recente</div>
+      <div id="online-recent-count" class="stat-value text-2xl">0</div>
+      <div class="stat-desc">Presença dentro da janela de 3 minutos</div>
+    </div>
+    <div class="stat py-4">
+      <div class="stat-figure text-primary"><i class="bi bi-grid text-xl" aria-hidden="true"></i></div>
+      <div class="stat-title">Sistemas em uso</div>
+      <div id="online-system-count" class="stat-value text-2xl">0</div>
+      <div class="stat-desc">Atualizado às <span id="online-updated">--:--</span></div>
+    </div>
+  </section>
+
+  <section class="overflow-hidden rounded-lg border border-base-300 bg-base-100 shadow-sm">
+    <div class="grid gap-3 border-b border-base-300 p-4 md:grid-cols-[minmax(0,1fr)_16rem]">
+      <label class="input input-bordered input-sm flex w-full items-center gap-2">
+        <i class="bi bi-search text-base-content/45" aria-hidden="true"></i>
+        <input id="online-search" type="search" class="grow" placeholder="Usuário, matrícula, setor, sistema ou página">
+      </label>
+      <select id="online-system-filter" class="select select-bordered select-sm w-full" aria-label="Filtrar por sistema">
+        <option value="">Todos os sistemas</option>
+      </select>
+    </div>
+
+    <div class="max-w-full overflow-auto">
+      <table class="table table-zebra table-sm min-w-[1320px]" id="online-table">
+        <thead class="sticky top-0 z-10 bg-base-200">
+          <tr>
+            <th class="w-56">Usuário</th>
+            <th class="w-32">Presença</th>
+            <th class="w-44">Sistema</th>
+            <th class="w-64">Página atual</th>
+            <th class="w-40">Setor</th>
+            <th class="w-48">Cargo e nível</th>
+            <th class="w-44">Sessão iniciada</th>
+            <th class="w-48">Última atividade</th>
+            <th class="w-32">Origem/IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="9" class="py-10 text-center text-base-content/55">Carregando sessões...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="flex flex-col gap-1 border-t border-base-300 px-4 py-3 text-xs text-base-content/60 sm:flex-row sm:items-center sm:justify-between">
+      <p id="online-status">Buscando dados...</p>
+      <p id="online-visible-count">0 sessões exibidas</p>
+    </div>
+  </section>
+</main>
+<div id="online-data" class="hidden" data-users='{{ online_users|default([])|tojson }}'></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/usuarios/status.js', v='20260803-location') }}"></script>
+{% endblock %}

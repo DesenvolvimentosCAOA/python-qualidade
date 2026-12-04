@@ -1,0 +1,347 @@
+{% extends 'base.html' %}
+
+{% block title %}Galpão - Saídas{% endblock %}
+
+{% block content %}
+<style>
+  main.main-content {
+    max-width: 100%;
+  }
+  #sqe-galpao-saidas-root {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .saida-shell {
+    display: grid;
+    gap: 1rem;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .saida-panel {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    border: 1px solid hsl(var(--b3) / 0.55);
+    background: hsl(var(--b1) / 1);
+  }
+  .saida-screen,
+  .saida-mode-panel {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .saida-mode-card {
+    border: 1px solid hsl(var(--b3) / 0.55);
+    background:
+      radial-gradient(circle at top left, hsl(var(--p) / 0.12), transparent 42%),
+      linear-gradient(160deg, hsl(var(--b1) / 1), hsl(var(--b2) / 0.85));
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+  .saida-mode-card:hover {
+    transform: translateY(-3px);
+    border-color: hsl(var(--p) / 0.4);
+    box-shadow: 0 18px 40px hsl(var(--bc) / 0.12);
+  }
+  .saida-mode-card.is-active {
+    border-color: hsl(var(--p) / 0.45);
+    box-shadow: inset 0 0 0 1px hsl(var(--p) / 0.22);
+  }
+  .saida-stock-table-wrap,
+  .saida-view-table-wrap {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-gutter: stable;
+    -webkit-overflow-scrolling: touch;
+  }
+  .saida-stock-table {
+    width: 100%;
+    min-width: 850px;
+    table-layout: fixed;
+  }
+  .saida-view-table {
+    width: 100%;
+    min-width: 1230px;
+    table-layout: fixed;
+  }
+  .saida-stock-table thead th,
+  .saida-view-table thead th {
+    white-space: nowrap;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: hsl(var(--bc) / 0.6);
+  }
+  .saida-stock-table tbody td,
+  .saida-view-table tbody td {
+    vertical-align: middle;
+  }
+  .saida-cell-clip {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .saida-view-table .saida-actions-column {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    background: hsl(var(--b1) / 1);
+    box-shadow: -8px 0 14px -12px hsl(var(--bc) / 0.45);
+  }
+  .saida-view-table thead .saida-actions-column {
+    z-index: 12;
+    background: hsl(var(--b2) / 1);
+  }
+  .saida-view-table tbody tr:hover .saida-actions-column {
+    background: hsl(var(--b2) / 0.92);
+  }
+  .saida-mode-panel.hidden,
+  .saida-screen.hidden,
+  .saida-feedback.hidden,
+  .saida-mode-actions.hidden {
+    display: none;
+  }
+  @media (max-width: 1024px) {
+    #sqe-galpao-saidas-root {
+      padding-left: 0.5rem !important;
+      padding-right: 0.5rem !important;
+    }
+  }
+  @media (max-width: 640px) {
+    .saida-stock-table thead th,
+    .saida-stock-table tbody td,
+    .saida-view-table thead th,
+    .saida-view-table tbody td {
+      font-size: 0.72rem;
+      padding: 0.45rem 0.4rem;
+    }
+  }
+</style>
+
+<div
+  id="sqe-galpao-saidas-root"
+  class="container mx-auto px-3 md:px-4 py-4 md:py-6 max-w-screen-2xl"
+  data-stock-url="{{ url_for('main.sq_galpao_saidas_estoque_ids') }}"
+  data-register-url="{{ url_for('main.sq_galpao_saidas_register') }}"
+  data-data-url="{{ url_for('main.sq_galpao_saidas_data') }}"
+  data-return-url-template="{{ url_for('main.sq_galpao_saidas_return_to_stock', saida_id=0) }}"
+  data-can-return="{{ 'true' if can_return else 'false' }}"
+  data-initial-mode="{{ initial_mode or '' }}"
+>
+  <div class="saida-shell">
+    <section class="saida-panel rounded-[28px] p-5 md:p-6 shadow-sm">
+      <h1 class="text-3xl md:text-4xl font-black">Saídas</h1>
+    </section>
+
+    <section id="saida-launcher-screen" class="saida-screen grid grid-cols-1 md:grid-cols-2 gap-4">
+      <button id="saida-mode-registrar-btn" class="saida-mode-card rounded-[28px] p-6 md:p-7 shadow-sm text-left" type="button" data-mode="registrar">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="text-xs uppercase tracking-[0.18em] text-base-content/45">Modo operacional</p>
+            <h2 class="text-2xl md:text-3xl font-black mt-3">Registrar Saída</h2>
+            <p class="text-sm text-base-content/65 mt-3">Seleciona um ou mais IDs do estoque e registra a saída.</p>
+          </div>
+          <div class="w-14 h-14 rounded-2xl bg-primary/12 flex items-center justify-center shrink-0 text-primary">
+            <i class="bi bi-box-arrow-up-right text-[1.65rem] leading-none" aria-hidden="true"></i>
+          </div>
+        </div>
+      </button>
+
+      <button id="saida-mode-ver-btn" class="saida-mode-card rounded-[28px] p-6 md:p-7 shadow-sm text-left" type="button" data-mode="ver">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="text-xs uppercase tracking-[0.18em] text-base-content/45">Consulta</p>
+            <h2 class="text-2xl md:text-3xl font-black mt-3">Ver Saídas</h2>
+            <p class="text-sm text-base-content/65 mt-3">Consulta os registros já enviados para bd_galpao_saidas.</p>
+          </div>
+          <div class="w-14 h-14 rounded-2xl bg-secondary/12 flex items-center justify-center shrink-0 text-secondary">
+            <i class="bi bi-card-list text-[1.65rem] leading-none" aria-hidden="true"></i>
+          </div>
+        </div>
+      </button>
+    </section>
+
+    <section id="saida-workspace-screen" class="saida-screen hidden">
+      <section class="saida-panel rounded-[28px] p-5 md:p-6 shadow-sm flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <p class="text-xs uppercase tracking-[0.18em] text-base-content/45">Tela ativa</p>
+          <h2 id="saida-workspace-title" class="text-2xl md:text-3xl font-black mt-2">Saídas</h2>
+        </div>
+        <button id="saida-back-btn" class="btn btn-ghost" type="button">Voltar</button>
+      </section>
+
+      <section id="saida-panel-registrar" class="saida-mode-panel grid grid-cols-1 xl:grid-cols-[minmax(0,1.6fr)_360px] gap-4 mt-4">
+      <article class="saida-panel overflow-hidden rounded-lg p-4 md:p-5 shadow-sm">
+        <div class="flex flex-col md:flex-row gap-3 items-end">
+          <label class="form-control flex-1">
+            <div class="label pb-1"><span class="label-text font-medium">Buscar IDs do estoque</span></div>
+            <input id="saida-register-search" class="input input-bordered w-full" placeholder="Buscar por ID, BQR, PN, nome ou endereço..." />
+          </label>
+          <label class="form-control w-full md:w-40">
+            <div class="label pb-1"><span class="label-text font-medium">Itens</span></div>
+            <select id="saida-register-page-size" class="select select-bordered w-full">
+              <option value="10">10</option>
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="saida-register-feedback" class="saida-feedback hidden alert mt-4"></div>
+
+        <div class="flex items-center justify-between gap-3 flex-wrap mt-4">
+          <p id="saida-register-selected-label" class="text-sm font-medium text-base-content/70">0 ID(s) selecionado(s)</p>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="saida-register-first" class="btn btn-sm btn-outline btn-square" type="button">«</button>
+            <button id="saida-register-prev" class="btn btn-sm btn-outline btn-square" type="button">‹</button>
+            <span id="saida-register-page-label" class="px-3 py-2 rounded-xl bg-base-200 text-sm min-w-[110px] text-center">0 / 0</span>
+            <button id="saida-register-next" class="btn btn-sm btn-outline btn-square" type="button">›</button>
+            <button id="saida-register-last" class="btn btn-sm btn-outline btn-square" type="button">»</button>
+          </div>
+        </div>
+
+        <div class="saida-stock-table-wrap rounded-lg border border-base-300/50 mt-4">
+          <table class="table table-zebra saida-stock-table">
+            <colgroup>
+              <col style="width: 58px">
+              <col style="width: 78px">
+              <col style="width: 118px">
+              <col style="width: 148px">
+              <col style="width: 260px">
+              <col style="width: 76px">
+              <col style="width: 150px">
+            </colgroup>
+            <thead class="bg-base-200/70">
+              <tr>
+                <th class="w-16 text-center"><input id="saida-register-check-all" type="checkbox" class="checkbox checkbox-sm" /></th>
+                <th>ID</th>
+                <th>BQR</th>
+                <th>Part Number</th>
+                <th>Part Name</th>
+                <th>Qtde</th>
+                <th>Endereço</th>
+              </tr>
+            </thead>
+            <tbody id="saida-register-body">
+              <tr>
+                <td colspan="7" class="text-center py-10 text-base-content/55">Carregando IDs do estoque...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="saida-panel rounded-[28px] p-5 md:p-6 shadow-sm">
+        <form id="saida-register-form" class="grid gap-4">
+          <label class="form-control">
+            <div class="label pb-1"><span class="label-text font-medium">Tipo de saída</span></div>
+            <select id="saida-register-tipo" class="select select-bordered w-full">
+              <option value="">Selecione</option>
+              {% for option in tipo_saida_options %}
+                <option value="{{ option }}">{{ option }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <label class="form-control">
+            <div class="label pb-1"><span class="label-text font-medium">Observação</span></div>
+            <textarea id="saida-register-obs" class="textarea textarea-bordered min-h-[140px]" placeholder="Opcional"></textarea>
+          </label>
+
+          <div class="rounded-2xl border border-base-300/50 bg-base-200/30 p-4">
+            <p class="text-xs uppercase tracking-[0.18em] text-base-content/45">Seleção</p>
+            <div id="saida-register-selection-preview" class="text-sm text-base-content/70 mt-3">Nenhum ID selecionado.</div>
+          </div>
+
+          <button id="saida-register-submit" class="btn btn-primary w-full" type="submit">Registrar Saída</button>
+        </form>
+      </article>
+      </section>
+
+      <section id="saida-panel-ver" class="saida-mode-panel hidden mt-4">
+      <article class="saida-panel overflow-hidden rounded-lg p-4 md:p-5 shadow-sm">
+        <div class="flex flex-col md:flex-row gap-3 items-end">
+          <label class="form-control flex-1">
+            <div class="label pb-1"><span class="label-text font-medium">Buscar saídas</span></div>
+            <input id="saida-view-search" class="input input-bordered w-full" placeholder="Buscar por ID, BQR, PN, tipo, observação ou endereço..." />
+          </label>
+          <label class="form-control w-full md:w-40">
+            <div class="label pb-1"><span class="label-text font-medium">Itens</span></div>
+            <select id="saida-view-page-size" class="select select-bordered w-full">
+              <option value="10">10</option>
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="saida-view-feedback" class="saida-feedback hidden alert mt-4"></div>
+
+        <div class="flex items-center justify-between gap-3 flex-wrap mt-4">
+          <p id="saida-view-total-label" class="text-sm font-medium text-base-content/70">0 registro(s)</p>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="saida-view-first" class="btn btn-sm btn-outline btn-square" type="button">«</button>
+            <button id="saida-view-prev" class="btn btn-sm btn-outline btn-square" type="button">‹</button>
+            <span id="saida-view-page-label" class="px-3 py-2 rounded-xl bg-base-200 text-sm min-w-[110px] text-center">0 / 0</span>
+            <button id="saida-view-next" class="btn btn-sm btn-outline btn-square" type="button">›</button>
+            <button id="saida-view-last" class="btn btn-sm btn-outline btn-square" type="button">»</button>
+          </div>
+        </div>
+
+        <div class="saida-view-table-wrap rounded-lg border border-base-300/50 mt-4">
+          <table class="table table-zebra saida-view-table">
+            <colgroup>
+              <col style="width: 72px">
+              <col style="width: 112px">
+              <col style="width: 142px">
+              <col style="width: 220px">
+              <col style="width: 68px">
+              <col style="width: 138px">
+              <col style="width: 190px">
+              <col style="width: 138px">
+              <col style="width: 150px">
+              {% if can_return %}<col style="width: 126px">{% endif %}
+            </colgroup>
+            <thead class="bg-base-200/70">
+              <tr>
+                <th>ID</th>
+                <th>BQR</th>
+                <th>Part Number</th>
+                <th>Part Name</th>
+                <th>Qtde</th>
+                <th>Tipo Saída</th>
+                <th>Obs</th>
+                <th>Data Saída</th>
+                <th>Endereço</th>
+                {% if can_return %}
+                <th class="saida-actions-column text-right">Ações</th>
+                {% endif %}
+              </tr>
+            </thead>
+            <tbody id="saida-view-body">
+              <tr>
+                <td colspan="{{ 10 if can_return else 9 }}" class="text-center py-10 text-base-content/55">Carregando saídas...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/sqe/galpao/saidas.js') }}?v=20260917-return-access"></script>
+{% endblock %}

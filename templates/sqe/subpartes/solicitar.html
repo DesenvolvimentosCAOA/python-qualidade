@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+
+{% block title %}SQE - Sub-Partes - Solicitar{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/subpartes.css', v='20261030d') }}">
+
+<div
+  id="subpartes-solicitar-root"
+  class="sp-page space-y-4 px-3 py-5 sm:px-5"
+  data-estoque-url="{{ url_for('main.sq_subpartes_solicitar_estoque') }}"
+  data-pedido-url="{{ url_for('main.sq_subpartes_solicitar_pedido') }}"
+  data-pedidos-url="{{ url_for('main.sq_subpartes_pedidos_data') }}"
+  data-initial-view="{{ initial_view }}"
+  data-initial-q="{{ initial_q }}"
+>
+  <header class="flex flex-col gap-3 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="min-w-0">
+      <p class="sp-kicker"><i class="bi bi-diagram-3" aria-hidden="true"></i>SQE · Sub-Partes</p>
+      <h1 class="sp-title mt-1">Solicitar sub-partes</h1>
+      <p class="mt-1 text-sm text-base-content/60">Peça sub-partes disponíveis no estoque e acompanhe seus pedidos.</p>
+    </div>
+    {% if can_open_pedidos_page %}
+    <a href="{{ url_for('main.sq_subpartes_pedidos') }}" class="btn btn-outline btn-sm gap-2 self-start lg:self-auto">
+      <i class="bi bi-clipboard-check" aria-hidden="true"></i>Gerenciar pedidos
+    </a>
+    {% endif %}
+  </header>
+
+  <div role="tablist" class="tabs tabs-boxed w-fit max-w-full bg-base-200/70 p-1" aria-label="Seções">
+    <button type="button" role="tab" class="tab gap-2 font-semibold" data-tab="solicitar" aria-controls="sol-panel-solicitar"><i class="bi bi-cart-plus" aria-hidden="true"></i>Solicitar</button>
+    <button type="button" role="tab" class="tab gap-2 font-semibold" data-tab="pedidos" aria-controls="sol-panel-pedidos">
+      <i class="bi bi-list-check" aria-hidden="true"></i>Meus pedidos <span id="sol-open-count" class="badge badge-sm badge-primary hidden">0</span>
+    </button>
+  </div>
+
+  <section id="sol-panel-solicitar" role="tabpanel" class="hidden space-y-4" data-panel="solicitar">
+    <div class="sp-panel p-3 sm:p-4">
+      <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_200px]">
+        <label class="input input-bordered input-sm flex items-center gap-2">
+          <i class="bi bi-search text-base-content/45" aria-hidden="true"></i>
+          <input id="sol-search" type="search" class="min-w-0 grow" placeholder="Buscar sub-parte, Part Number ou modelo" aria-label="Buscar no estoque">
+        </label>
+        <select id="sol-marca" class="select select-bordered select-sm" aria-label="Filtrar por marca"><option value="">Todas as marcas</option></select>
+      </div>
+    </div>
+    <div class="sp-panel overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-3 py-2 sm:px-4">
+        <p id="sol-status" class="text-sm text-base-content/70" aria-live="polite">Carregando...</p>
+        <p class="hidden text-xs text-base-content/55 md:block">Disponível = estoque − reservado em pedidos ainda não entregues.</p>
+      </div>
+      <div class="sp-table-wrap">
+        <table class="sp-table table table-sm">
+          <thead>
+            <tr>
+              <th class="hidden w-14 sm:table-cell">Foto</th>
+              <th>Sub-parte</th>
+              <th class="hidden md:table-cell">Peça</th>
+              <th class="hidden md:table-cell">Modelo / Marca</th>
+              <th class="text-right"><span class="sm:hidden" title="Disponível">Disp.</span><span class="hidden sm:inline">Disponível</span></th>
+              <th class="hidden md:table-cell text-right">Reservado</th>
+              <th class="sm:min-w-[9.5rem]">Pedir</th>
+            </tr>
+          </thead>
+          <tbody id="sol-tbody"></tbody>
+        </table>
+      </div>
+      <div class="flex items-center justify-between gap-2 border-t border-base-300 px-3 py-2 sm:px-4">
+        <span id="sol-page-label" class="text-xs text-base-content/60">—</span>
+        <div class="join">
+          <button id="sol-prev" type="button" class="btn btn-sm join-item" aria-label="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+          <button id="sol-next" type="button" class="btn btn-sm join-item" aria-label="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sol-panel-pedidos" role="tabpanel" class="hidden space-y-4" data-panel="pedidos">
+    <div class="sp-panel space-y-3 p-3 sm:p-4">
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrar por status" id="sol-status-chips"></div>
+      <label class="input input-bordered input-sm flex items-center gap-2">
+        <i class="bi bi-search text-base-content/45" aria-hidden="true"></i>
+        <input id="ped-search" type="search" class="min-w-0 grow" placeholder="Buscar nº do pedido, sub-parte ou Part Number" aria-label="Buscar pedidos">
+      </label>
+    </div>
+    <div class="sp-panel overflow-hidden">
+      <div class="border-b border-base-300 px-3 py-2 sm:px-4"><p id="ped-status" class="text-sm text-base-content/70" aria-live="polite">—</p></div>
+      <div class="sp-table-wrap">
+        <table class="sp-table table table-sm">
+          <thead>
+            <tr><th class="w-8"><span class="sr-only">Expandir</span></th><th>Pedido</th><th>Sub-parte</th><th>Peça</th><th class="text-right">Qtd</th><th>Status</th><th>Última atualização</th></tr>
+          </thead>
+          <tbody id="ped-tbody"></tbody>
+        </table>
+      </div>
+      <div class="flex items-center justify-between gap-2 border-t border-base-300 px-3 py-2 sm:px-4">
+        <span id="ped-page-label" class="text-xs text-base-content/60">—</span>
+        <div class="join">
+          <button id="ped-prev" type="button" class="btn btn-sm join-item" aria-label="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+          <button id="ped-next" type="button" class="btn btn-sm join-item" aria-label="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/sqe/subpartes/sp_common.js') }}?v=20261030b"></script>
+<script defer src="{{ url_for('static', filename='js/sqe/subpartes/solicitar.js') }}?v=20261030f"></script>
+{% endblock %}

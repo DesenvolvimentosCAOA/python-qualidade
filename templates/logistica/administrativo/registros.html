@@ -1,0 +1,306 @@
+{% extends 'base.html' %}
+
+{% block title %}Registros{% endblock %}
+
+{% block content %}
+<div
+  id="log-registros-root"
+  class="section space-y-6"
+  data-api-url="{{ url_for('main.log_registros_data') }}"
+  data-api-export-url="{{ url_for('main.log_registros_export') }}"
+  data-api-import-url="{{ url_for('main.log_registros_import') }}"
+  data-api-clear-url="{{ url_for('main.log_registros_clear_table') }}"
+  data-api-arquivo-url="{{ url_for('main.log_registros_arquivo_data') }}"
+  data-api-arquivo-export="{{ url_for('main.log_registros_arquivo_export') }}"
+  data-api-arquivo-import="{{ url_for('main.log_registros_arquivo_import') }}"
+  data-api-arquivo-clear-url="{{ url_for('main.log_registros_arquivo_clear_table') }}"
+  data-api-bulk-archive-url="{{ url_for('main.log_registros_archive_bulk') }}"
+  data-username="{{ session.username or '' }}"
+  data-is-admin="{{ 'true' if USER_PROFILE and USER_PROFILE.is_admin else 'false' }}"
+>
+  <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+    <div>
+      <div class="flex items-center gap-2">
+        <i class="bi bi-archive text-[1.35rem] text-primary"></i>
+        <h1 class="page-title m-0">Registros de IDs</h1>
+      </div>
+      <p class="text-sm text-base-content/70 mt-2 max-w-3xl">
+        Pesquise por ID, BQR, PN, colaborador, marca, modelo ou conteúdo técnico. Os filtros avançados ficam recolhidos e as ações de importação e exportação ficam em Ferramentas.
+      </p>
+    </div>
+
+    <div role="tablist" class="tabs tabs-boxed bg-base-300/60 p-1 rounded-xl w-fit">
+      <a role="tab" class="tab tab-sm tab-active" id="tab-atual" data-tab="atual">Atual</a>
+      <a role="tab" class="tab tab-sm" id="tab-arquivo" data-tab="arquivo">Arquivo</a>
+    </div>
+  </div>
+
+  <div class="card bg-base-100 shadow border border-base-300">
+    <div class="card-body space-y-5">
+      <div class="flex flex-col gap-3 md:flex-row md:items-end">
+        <label class="form-control flex-1">
+          <div class="label"><span class="label-text">Pesquisa</span></div>
+          <input id="reg-busca" class="input input-bordered" placeholder="ID, BQR, PN, nome, colaborador, marca, modelo..." />
+        </label>
+
+        <button id="btn-toggle-filters" class="btn btn-outline md:self-end gap-2" type="button" aria-expanded="false" aria-controls="reg-filters-panel">
+          <span class="material-icons text-base">tune</span>
+          <span id="reg-filters-button-label">Filtros</span>
+        </button>
+      </div>
+
+      <div id="reg-filters-panel" class="hidden rounded-2xl border border-base-300 bg-base-200/50 p-4 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3 items-end">
+        <label class="form-control xl:col-span-2">
+          <div class="label"><span class="label-text">Tipo</span></div>
+          <select id="reg-tipo" class="select select-bordered">
+            <option value="">Todos</option>
+          </select>
+        </label>
+
+        <label class="form-control xl:col-span-2">
+          <div class="label"><span class="label-text">Marca</span></div>
+          <select id="reg-marca" class="select select-bordered">
+            <option value="">Todas</option>
+          </select>
+        </label>
+
+        <label class="form-control xl:col-span-2">
+          <div class="label"><span class="label-text">Colaborador</span></div>
+          <select id="reg-colaborador" class="select select-bordered">
+            <option value="">Todos</option>
+          </select>
+        </label>
+
+        <label class="form-control xl:col-span-1">
+          <div class="label"><span class="label-text">Status</span></div>
+          <select id="reg-status" class="select select-bordered">
+            <option value="">Todos</option>
+          </select>
+        </label>
+
+        <label class="form-control xl:col-span-1">
+          <div class="label"><span class="label-text">Por página</span></div>
+          <select id="reg-page-size" class="select select-bordered">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+
+        <label class="form-control xl:col-span-2">
+          <div class="label"><span class="label-text">De</span></div>
+          <input id="reg-date-from" type="date" class="input input-bordered" />
+        </label>
+
+        <label class="form-control xl:col-span-2">
+          <div class="label"><span class="label-text">Até</span></div>
+          <input id="reg-date-to" type="date" class="input input-bordered" />
+        </label>
+
+        </div>
+
+        <div class="flex justify-end">
+          <button id="btn-clear-filters" class="btn btn-ghost btn-sm" type="button">Limpar filtros</button>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div class="flex flex-wrap gap-2 text-sm">
+          <span id="reg-tab-badge" class="badge badge-primary badge-wrap">Atual</span>
+          <span id="reg-total-badge" class="badge badge-ghost badge-wrap">0 resultados</span>
+          <span id="reg-selected-badge" class="badge badge-ghost badge-wrap hidden">0 selecionados</span>
+        </div>
+
+        <div class="flex flex-wrap gap-2 justify-end">
+          <button id="btn-archive-mode" class="btn btn-warning btn-sm" type="button">Arquivar</button>
+          <button id="btn-admin-tools" class="btn btn-outline btn-sm" type="button" title="Ferramentas">
+            <span class="material-icons text-base">build</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="reg-selection-bar" class="hidden rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3">
+        <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p class="font-semibold">Arquivamento em lote</p>
+            <p class="text-sm text-base-content/70">Selecione um ou mais IDs da tabela Atual e use o arquivamento simultâneo.</p>
+          </div>
+          <div class="flex gap-2 justify-end">
+            <button id="btn-clear-selection" class="btn btn-ghost btn-sm" type="button">Limpar seleção</button>
+            <button id="btn-archive-selection-inline" class="btn btn-warning btn-sm" type="button">Arquivar selecionados</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <p id="reg-page-label" class="text-sm text-base-content/70">Mostrando 0-0 de 0</p>
+        <div class="flex items-center gap-2 justify-end">
+          <button id="reg-prev" class="btn btn-outline btn-sm" type="button">Anterior</button>
+          <button id="reg-next" class="btn btn-outline btn-sm" type="button">Próxima</button>
+        </div>
+      </div>
+
+      <div class="overflow-auto rounded-2xl border border-base-300 bg-base-100">
+        <table class="table table-zebra w-full">
+          <thead>
+            <tr>
+              <th id="reg-select-col-head" class="w-12 text-center hidden">
+                <input id="reg-select-all" type="checkbox" class="checkbox checkbox-sm" aria-label="Selecionar todos da página" />
+              </th>
+              <th class="w-16">Ver</th>
+              <th class="w-20 text-right select-none cursor-pointer" data-sort="id" title="Ordenar por ID">ID <span class="material-icons text-xs align-middle opacity-60">arrow_downward</span></th>
+              <th class="w-20 text-right select-none cursor-pointer" data-sort="id_ano" title="Ordenar por ID por ano">ID/Ano <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+              <th class="w-44 select-none cursor-pointer" data-sort="bqr" title="Ordenar por BQR">BQR <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+              <th class="w-32 select-none cursor-pointer" data-sort="tipo_id" title="Ordenar por tipo">Tipo <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+              <th class="w-28 select-none cursor-pointer" data-sort="data" title="Ordenar por data">Data <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+              <th class="w-48 hidden xl:table-cell select-none cursor-pointer" data-sort="colaborador" title="Ordenar por colaborador">Colaborador <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+              <th class="w-28 hidden lg:table-cell select-none cursor-pointer" data-sort="marca" title="Ordenar por marca">Marca <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+              <th class="w-48 select-none cursor-pointer" data-sort="modelo" title="Ordenar por modelo">Modelo <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+              <th class="w-44 select-none cursor-pointer" data-sort="part_number" title="Ordenar por part number">Part Number <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+              <th class="select-none cursor-pointer" data-sort="part_name" title="Ordenar por part name">Part Name <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+              <th class="w-44 select-none cursor-pointer" data-sort="grupo_falha" title="Ordenar por grupo de falha">Grupo de Falha <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+              <th class="w-20 text-right select-none cursor-pointer" data-sort="qtde" title="Ordenar por quantidade">Qtde <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+              <th class="w-28 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="reg-tbody">
+            <tr>
+              <td colspan="15" class="py-6 text-center">
+                <span class="loading loading-spinner loading-sm"></span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="modal-import" class="modal">
+  <div class="modal-box max-w-2xl">
+    <h3 id="import-modal-title" class="font-bold text-lg">Importar registros</h3>
+    <p id="import-modal-copy" class="py-2 text-sm text-base-content/75">
+      A importação é incremental: BQR novo é inserido e BQR já existente é ignorado. IDs fora do padrão são adaptados automaticamente para o formato atual de BQR.
+    </p>
+    <div class="alert alert-info text-sm mb-4">
+      <span>Exemplo de adaptação: <strong>ID11/21 de Reposição</strong> vira <strong>LQRC-11-21</strong>.</span>
+    </div>
+    <div class="space-y-4">
+      <label class="form-control">
+        <div class="label"><span class="label-text">Planilha XLSX</span></div>
+        <input id="file-import" type="file" accept=".xlsx" class="file-input file-input-bordered w-full" />
+      </label>
+      <p class="text-xs text-base-content/60">Cabeçalhos conhecidos como BQR, Tipo, Marca, Modelo, PN, Part Name, Qtde e outros campos do schema são aceitos.</p>
+    </div>
+    <div class="modal-action">
+      <div id="import-progress-wrap" class="flex items-center gap-2 mr-auto hidden">
+        <progress id="import-progress-bar" class="progress progress-primary w-40" value="0" max="100"></progress>
+        <span id="import-progress-label" class="text-sm opacity-80">0%</span>
+      </div>
+      <button id="btn-import-submit" class="btn btn-primary" type="button">Importar</button>
+      <form method="dialog">
+        <button class="btn" type="submit">Fechar</button>
+      </form>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="modal-admin-tools" class="modal">
+  <div class="modal-box max-w-xl">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="material-icons text-primary">build</span>
+          <h3 class="font-bold text-lg">Ferramentas</h3>
+        </div>
+        <p class="text-sm text-base-content/70 mt-2">
+          Ações avançadas para a tabela <strong id="admin-tools-tab-name">Atual</strong>.
+        </p>
+      </div>
+      <form method="dialog">
+        <button class="btn btn-ghost btn-sm" type="submit" aria-label="Fechar ferramentas">
+          <span class="material-icons">close</span>
+        </button>
+      </form>
+    </div>
+
+    <div class="mt-5 grid grid-cols-1 gap-3">
+      <button id="btn-admin-tools-import" class="btn btn-outline justify-start" type="button">
+        <span class="material-icons">upload_file</span>
+        <span>Importar tabela</span>
+      </button>
+      <button id="btn-admin-tools-export" class="btn btn-outline justify-start" type="button">
+        <span class="material-icons">download</span>
+        <span>Exportar tabela</span>
+      </button>
+      {% if USER_PROFILE and USER_PROFILE.is_admin %}
+      <button id="btn-admin-tools-clear" class="btn btn-error btn-outline justify-start" type="button">
+        <span class="material-icons">delete_forever</span>
+        <span>Deletar tabela</span>
+      </button>
+      {% endif %}
+    </div>
+
+    <div class="alert alert-warning text-sm mt-5">
+      <span id="admin-tools-copy">A exclusão limpa todos os registros da aba atual desta tela.</span>
+    </div>
+
+    <div id="tools-progress-wrap" class="flex items-center gap-2 mt-4 hidden">
+      <progress id="tools-progress-bar" class="progress progress-primary w-40" value="0" max="100"></progress>
+      <span id="tools-progress-label" class="text-sm opacity-80">0%</span>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="modal-confirm" class="modal">
+  <div class="modal-box">
+    <h3 class="font-bold text-lg">Confirmação</h3>
+    <p id="confirm-message" class="py-3"></p>
+    <div class="modal-action">
+      <button id="btn-confirm-yes" class="btn btn-error" type="button">Confirmar</button>
+      <form method="dialog">
+        <button class="btn" type="submit">Cancelar</button>
+      </form>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="modal-view" class="modal">
+  <div id="modal-view-box" class="modal-box max-w-5xl p-0 transitions">
+    <div class="flex items-start justify-between gap-3 p-4 border-b">
+      <div class="min-w-0">
+        <h3 id="view-title" class="text-xl font-semibold truncate">Detalhes do ID</h3>
+      </div>
+      <button id="btn-view-close" type="button" class="btn btn-ghost btn-sm" aria-label="Fechar">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+    <div id="view-scroll" class="px-4 py-3 max-h-[70vh] overflow-y-auto scroll-smooth">
+      <div id="view-content" class="text-sm"></div>
+    </div>
+    <div class="modal-action px-4 pb-4 pt-2">
+      <button id="btn-view-close-footer" type="button" class="btn">Fechar</button>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .transitions { transition: transform .2s ease, opacity .2s ease; transform-origin: top center; }
+  .transitions.is-enter { transform: translateY(8px) scale(.98); opacity: 0; }
+  .transitions.is-leave { transform: translateY(8px) scale(.98); opacity: 0; }
+  .kv-item { display: grid; grid-template-columns: auto 1fr; gap: .5rem; align-items: start; }
+  .kv-key { display: inline-flex; align-items: center; gap: .375rem; font-weight: 600; opacity: .9; }
+  .kv-value { word-break: break-word; }
+  .section-card { border: 1px solid hsl(var(--b2)); border-radius: .75rem; padding: 1rem; background: hsl(var(--b1)); }
+  .section-title { display: flex; align-items: center; gap: .5rem; font-weight: 700; margin-bottom: .5rem; }
+  .section-title .material-icons { font-size: 18px; opacity: .85; }
+  .kv-icon { font-size: 16px; opacity: .75; }
+  .reg-row-selected td { background: hsl(var(--wa) / 0.12) !important; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/logistica/administrativo/registros.js') }}"></script>
+{% endblock %}

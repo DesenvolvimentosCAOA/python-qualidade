@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block title %}Relatórios Enviados{% endblock %}
+
+{% block content %}
+<div
+  id="log-enviadas-root"
+  class="px-4 w-full"
+  data-list-url="{{ url_for('main.log_reclamacoes_enviadas_data') }}"
+  data-detail-url-template="/logistica/reclamacoes/enviadas/__SOURCE__/__RID__/detail"
+  data-create-folder-url-template="/logistica/reclamacoes/enviadas/__SOURCE__/__RID__/create-folder"
+  data-upload-evidence-url-template="/logistica/reclamacoes/enviadas/__SOURCE__/__RID__/upload-evidence"
+  data-download-evidence-zip-url-template="/logistica/reclamacoes/enviadas/__SOURCE__/__RID__/download-evidence-zip"
+  data-can-view-all="{{ 1 if can_view_all else 0 }}"
+>
+  <div class="flex flex-col gap-4">
+    <div>
+      <p class="text-sm text-base-content/60">Logística · Reclamações</p>
+      <h1 class="page-title m-0">Relatórios Enviados</h1>
+      <p class="text-sm text-base-content/70 mt-1">
+        {% if can_view_all %}
+          Visualizando todos os IDs atuais emitidos no fluxo de reclamações.
+        {% else %}
+          Visualizando apenas os seus IDs atuais emitidos.
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="card bg-base-100 border border-base-300 shadow-sm">
+      <div class="card-body gap-4">
+        <div class="grid grid-cols-1 gap-3 lg:grid-cols-4">
+          <label class="input input-bordered flex items-center gap-2 w-full">
+            <span class="material-icons text-base-content/60">search</span>
+            <input id="log-enviadas-search" type="text" class="grow" placeholder="Buscar por BQR, PN, peça, versão ou colaborador" />
+          </label>
+          <select id="log-enviadas-filter-tipo" class="select select-bordered w-full">
+            <option value="">Todos os tipos</option>
+          </select>
+          <select id="log-enviadas-filter-marca" class="select select-bordered w-full">
+            <option value="">Todas as marcas</option>
+          </select>
+          <input id="log-enviadas-filter-data" type="date" class="input input-bordered w-full" />
+        </div>
+
+        <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div id="log-enviadas-summary" class="text-sm text-base-content/70"></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="text-xs text-base-content/60">Por página</label>
+            <select id="log-enviadas-per-page" class="select select-bordered select-sm w-20">
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+            <button id="log-enviadas-page-prev" type="button" class="btn btn-sm btn-outline">Anterior</button>
+            <span id="log-enviadas-page-info" class="text-sm text-base-content/70 min-w-28 text-center">Página 1 de 1</span>
+            <button id="log-enviadas-page-next" type="button" class="btn btn-sm btn-outline">Próxima</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-base-300">
+          <table class="table w-full">
+            <thead class="bg-base-200">
+              <tr>
+                <th class="w-40">Ações</th>
+                <th class="w-44">BQR</th>
+                <th class="w-28">Tipo</th>
+                <th class="w-32">Data</th>
+                <th class="w-40">Colaborador</th>
+                <th class="w-24">Marca</th>
+                <th class="w-40">Versão</th>
+                <th class="w-40">Part Number</th>
+                <th>Part Name</th>
+              </tr>
+            </thead>
+            <tbody id="log-enviadas-tbody">
+              <tr>
+                <td colspan="9" class="py-10 text-center text-base-content/60">
+                  <span class="loading loading-spinner loading-sm"></span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="log-enviadas-detail-modal" class="modal">
+  <div class="modal-box max-w-6xl p-0">
+    <div class="flex items-start justify-between gap-3 px-5 py-4 border-b border-base-300">
+      <div class="min-w-0">
+        <p class="text-xs uppercase tracking-[0.18em] text-base-content/50">Logística · Reclamações</p>
+        <h3 id="log-enviadas-modal-title" class="text-xl font-semibold truncate">Detalhes do ID</h3>
+        <p id="log-enviadas-modal-subtitle" class="text-sm text-base-content/65 mt-1"></p>
+      </div>
+      <button id="log-enviadas-close-top" type="button" class="btn btn-ghost btn-sm">Fechar</button>
+    </div>
+
+    <div class="px-5 pt-4">
+      <div role="tablist" class="tabs tabs-bordered">
+        <button id="log-enviadas-tab-details" type="button" class="tab tab-active">Detalhes</button>
+        <button id="log-enviadas-tab-evidence" type="button" class="tab">Ver evidências</button>
+      </div>
+    </div>
+
+    <div class="px-5 py-4 max-h-[72vh] overflow-y-auto">
+      <section id="log-enviadas-panel-details" class="space-y-4">
+        <section id="log-enviadas-pendencia-card" class="hidden rounded-2xl border border-warning/40 bg-warning/10 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="font-semibold">Pendência Aberta</h4>
+            <span id="log-enviadas-pendencia-status" class="badge badge-warning badge-wrap">ABERTA</span>
+          </div>
+          <p id="log-enviadas-pendencia-resumo" class="text-sm text-base-content/80"></p>
+          <p id="log-enviadas-pendencia-comentario" class="text-xs text-base-content/70"></p>
+        </section>
+
+        <div id="log-enviadas-detail-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+      </section>
+
+      <section id="log-enviadas-panel-evidence" class="hidden space-y-4">
+        <div class="flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <p id="log-enviadas-evidence-count" class="text-sm font-medium"></p>
+              <button id="log-enviadas-download-all-evidence" type="button" class="btn btn-xs btn-outline hidden">Baixar tudo (.zip)</button>
+            </div>
+            <p id="log-enviadas-evidence-folder" class="text-xs text-base-content/60 break-all"></p>
+          </div>
+          <div class="flex flex-col items-start md:items-end gap-1">
+            <button id="log-enviadas-create-folder" type="button" class="btn btn-sm btn-outline hidden">Criar Pasta</button>
+            <p id="log-enviadas-create-folder-message" class="text-xs text-base-content/60"></p>
+          </div>
+        </div>
+        <div id="log-enviadas-evidence-grid" class="grid grid-cols-1 xl:grid-cols-2 gap-4"></div>
+
+        <section id="log-enviadas-evidence-upload-wrap" class="hidden rounded-2xl border border-base-300 bg-base-100 p-4 space-y-4">
+          <div>
+            <h4 class="font-semibold">Subir evidências neste ID</h4>
+            <p class="text-xs text-base-content/65 mt-1">Envie fotos ou vídeos diretamente para este registro em Relatórios Enviados.</p>
+          </div>
+          <div id="log-enviadas-evidence-upload-types" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+          <div id="log-enviadas-evidence-upload-status" class="hidden space-y-2">
+            <div class="flex items-center justify-between gap-3 text-xs text-base-content/70">
+              <span id="log-enviadas-evidence-progress-label">Preparando envio...</span>
+              <span id="log-enviadas-evidence-progress-percent" class="font-semibold">0%</span>
+            </div>
+            <progress id="log-enviadas-evidence-progress-bar" class="progress progress-primary w-full" value="0" max="100"></progress>
+            <p class="text-[11px] text-base-content/60">Imagens compatíveis são reduzidas antes do upload. Vídeos e formatos não suportados são enviados no formato original.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="log-enviadas-upload-evidence" type="button" class="btn btn-sm btn-primary">Enviar Evidências</button>
+          </div>
+        </section>
+      </section>
+    </div>
+
+    <div class="modal-action px-5 pb-5 pt-0">
+      <button id="log-enviadas-close-bottom" type="button" class="btn">Fechar</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button>close</button>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/evidence_media.js') }}?v=20260921"></script>
+<script defer src="{{ url_for('static', filename='js/logistica/reclamacao/enviadas.js') }}?v=20260921-media"></script>
+{% endblock %}

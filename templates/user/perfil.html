@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+
+{% block title %}Perfil{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261013a') }}">
+{% set u = user if user is defined else {} %}
+{% set display_name = (u.nome or u.username or 'Usuário') %}
+{% set name_parts = display_name.split() %}
+{% set initials = ((name_parts[0][:1] ~ name_parts[-1][:1]) if name_parts|length > 1 else display_name[:2])|upper %}
+{% set nivel_label = {'basico': 'Básico', 'intermediario': 'Intermediário', 'avancado': 'Avançado', 'administrador': 'Administrador'}.get((u.nivel or '')|lower, (u.nivel or '')|capitalize) %}
+{% set cards = summary.cards if summary is defined and summary.cards else {} %}
+{% set groups = (summary.groups if summary is defined and summary.groups else []) | sort(attribute='active_pages', reverse=True) %}
+<div class="acc">
+  <section class="acc-hero" aria-labelledby="perfil-nome">
+    <span class="acc-avatar" aria-hidden="true">{{ initials }}</span>
+    <div class="acc-hero-text">
+      <h1 id="perfil-nome">{{ display_name }}</h1>
+      <p class="acc-hero-meta">
+        <span><i class="bi bi-person-badge" aria-hidden="true"></i>Matrícula <strong>{{ u.matricula or '-' }}</strong></span>
+        {% if u.cargo %}<span><i class="bi bi-briefcase" aria-hidden="true"></i>{{ u.cargo }}</span>{% endif %}
+      </p>
+      <div class="acc-tags">
+        {% if u.setor %}<span class="acc-tag"><i class="bi bi-diagram-3" aria-hidden="true"></i>{{ u.setor }}</span>{% endif %}
+        {% if nivel_label %}<span class="acc-tag acc-tag--accent"><i class="bi bi-shield-check" aria-hidden="true"></i>Nível {{ nivel_label }}</span>{% endif %}
+        {% if u.perfil %}<span class="acc-tag">{{ u.perfil }}</span>{% endif %}
+      </div>
+    </div>
+    <a class="btn btn-ghost btn-sm acc-hero-action" href="{{ url_for('main.logout') }}"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Sair</a>
+  </section>
+
+  <div class="acc-grid">
+    <section class="acc-card" aria-labelledby="perfil-dados">
+      <header class="acc-card-head">
+        <h2 id="perfil-dados"><i class="bi bi-person-vcard" aria-hidden="true"></i>Dados da conta</h2>
+        <p>Mantidos pelo cadastro de usuários. Para corrigir, procure o administrador do QAPP.</p>
+      </header>
+      <dl class="acc-data">
+        <div><dt>Nome</dt><dd>{{ u.nome or '-' }}</dd></div>
+        <div><dt>Usuário</dt><dd class="acc-mono">{{ u.username or '-' }}</dd></div>
+        <div><dt>Matrícula</dt><dd class="acc-mono">{{ u.matricula or '-' }}</dd></div>
+        <div><dt>Colaborador</dt><dd>{{ u.colaborador or '-' }}</dd></div>
+        <div><dt>Setor</dt><dd>{{ u.setor or '-' }}</dd></div>
+        <div><dt>Cargo</dt><dd>{{ u.cargo or '-' }}</dd></div>
+        <div><dt>Nível</dt><dd>{{ nivel_label or '-' }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="acc-card" aria-labelledby="perfil-seguranca">
+      <header class="acc-card-head acc-card-head--row">
+        <div>
+          <h2 id="perfil-seguranca"><i class="bi bi-key" aria-hidden="true"></i>Senha</h2>
+          <p>Troque sua senha usando a senha atual, sem abrir solicitação.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" data-toggle-password-card data-open-label="Alterar senha" data-close-label="Cancelar" aria-expanded="false" aria-controls="perfil-password-card">Alterar senha</button>
+      </header>
+      <div id="perfil-password-card" class="acc-password hidden">
+        <form method="post" action="{{ url_for('main.user_perfil_change_password') }}" class="acc-form" id="perfil-password-form">
+          <div class="acc-field">
+            <label for="pwd-current">Senha atual</label>
+            <div class="password-input-group">
+              <input id="pwd-current" name="current_password" type="password" class="input input-bordered w-full" autocomplete="current-password" required />
+              <button type="button" class="btn btn-ghost btn-square password-toggle-btn" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><i class="bi bi-eye" aria-hidden="true"></i></button>
+            </div>
+          </div>
+          <div class="acc-field">
+            <label for="pwd-new">Nova senha</label>
+            <div class="password-input-group">
+              <input id="pwd-new" name="new_password" type="password" minlength="8" autocomplete="new-password" class="input input-bordered w-full" required aria-describedby="pwd-rules" />
+              <button type="button" class="btn btn-ghost btn-square password-toggle-btn" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><i class="bi bi-eye" aria-hidden="true"></i></button>
+            </div>
+          </div>
+          <div class="acc-field">
+            <label for="pwd-confirm">Confirmar nova senha</label>
+            <div class="password-input-group">
+              <input id="pwd-confirm" name="confirm_password" type="password" autocomplete="new-password" class="input input-bordered w-full" required aria-describedby="pwd-rules" />
+              <button type="button" class="btn btn-ghost btn-square password-toggle-btn" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><i class="bi bi-eye" aria-hidden="true"></i></button>
+            </div>
+          </div>
+          <ul class="acc-rules" id="pwd-rules" aria-live="polite">
+            <li data-rule="length"><i class="bi bi-circle" aria-hidden="true"></i>Pelo menos 8 caracteres</li>
+            <li data-rule="different"><i class="bi bi-circle" aria-hidden="true"></i>Diferente da senha atual</li>
+            <li data-rule="match"><i class="bi bi-circle" aria-hidden="true"></i>Confirmação igual à nova senha</li>
+          </ul>
+          <div class="acc-form-actions">
+            <button class="btn btn-primary" type="submit" id="pwd-submit"><i class="bi bi-check2-circle" aria-hidden="true"></i> Atualizar senha</button>
+          </div>
+        </form>
+      </div>
+      <p class="acc-note" id="perfil-password-closed"><i class="bi bi-shield-lock" aria-hidden="true"></i>Senhas padrão não são aceitas. Use uma senha pessoal.</p>
+    </section>
+  </div>
+
+  <section class="acc-card" aria-labelledby="perfil-acesso">
+    <header class="acc-card-head acc-card-head--row">
+      <div>
+        <h2 id="perfil-acesso"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>Meu acesso</h2>
+        <p>Páginas liberadas pelas regras atuais{% if summary is defined and summary.scope and (summary.scope.setor or summary.scope.nivel) %} para {{ summary.scope.setor or 'seu setor' }}{% if summary.scope.nivel %}, nível {{ nivel_label or summary.scope.nivel }}{% endif %}{% endif %}.</p>
+      </div>
+    </header>
+    <dl class="acc-kpis">
+      <div><dt>Páginas liberadas</dt><dd>{{ cards.active_pages or 0 }}</dd></div>
+      <div><dt>Com interação</dt><dd>{{ cards.interact_pages or 0 }}</dd></div>
+      <div><dt>Somente visualizar</dt><dd>{{ cards.view_only_pages or 0 }}</dd></div>
+      <div><dt>Sistemas com acesso</dt><dd>{{ cards.systems_with_access or 0 }}</dd></div>
+    </dl>
+    {% if groups %}
+    <ul class="acc-systems" aria-label="Acesso por sistema">
+      {% for g in groups %}
+      {% set total = g.total_pages or 0 %}
+      {% set active = g.active_pages or 0 %}
+      {% set inter = g.interact_pages or 0 %}
+      <li class="{{ 'is-blocked' if not active }}">
+        <span class="acc-system-name">{{ g.sistema_label or g.sistema }}</span>
+        <span class="acc-bar" role="img" aria-label="{{ active }} de {{ total }} páginas liberadas, {{ inter }} com interação">
+          {% if total %}<span class="acc-bar-view" style="width: {{ (active / total * 100)|round(1) }}%"></span><span class="acc-bar-interact" style="width: {{ (inter / total * 100)|round(1) }}%"></span>{% endif %}
+        </span>
+        <span class="acc-system-count">{% if active %}<strong>{{ active }}</strong>/{{ total }}{% else %}Sem acesso{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="acc-legend"><span class="acc-swatch acc-swatch--interact"></span>Interagir <span class="acc-swatch acc-swatch--view"></span>Somente visualizar</p>
+    {% else %}
+    <p class="acc-empty"><i class="bi bi-info-circle" aria-hidden="true"></i>Nenhuma regra de acesso encontrada para sua conta.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script>
+    (function () {
+      const toggleButton = document.querySelector('[data-toggle-password-card]');
+      const card = document.getElementById('perfil-password-card');
+      const note = document.getElementById('perfil-password-closed');
+      if (!toggleButton || !card) return;
+      const form = document.getElementById('perfil-password-form');
+      const current = document.getElementById('pwd-current');
+      const next = document.getElementById('pwd-new');
+      const confirm = document.getElementById('pwd-confirm');
+      const submit = document.getElementById('pwd-submit');
+
+      toggleButton.addEventListener('click', function () {
+        const isHidden = card.classList.contains('hidden');
+        card.classList.toggle('hidden', !isHidden);
+        if (note) note.hidden = isHidden;
+        toggleButton.textContent = isHidden ? (toggleButton.dataset.closeLabel || 'Cancelar') : (toggleButton.dataset.openLabel || 'Alterar senha');
+        toggleButton.classList.toggle('btn-primary', !isHidden);
+        toggleButton.classList.toggle('btn-ghost', isHidden);
+        toggleButton.setAttribute('aria-expanded', String(isHidden));
+        if (isHidden) current?.focus();
+        else form?.reset();
+      });
+
+      // Dicas em tempo real; a validação definitiva continua no servidor.
+      const rules = {
+        length: () => next.value.length >= 8,
+        different: () => next.value.length > 0 && next.value !== current.value,
+        match: () => confirm.value.length > 0 && confirm.value === next.value,
+      };
+      const refresh = () => {
+        Object.entries(rules).forEach(([key, check]) => {
+          const item = card.querySelector(`[data-rule="${key}"]`);
+          if (!item) return;
+          const ok = check();
+          item.classList.toggle('is-ok', ok);
+          item.querySelector('.bi').className = `bi ${ok ? 'bi-check-circle-fill' : 'bi-circle'}`;
+        });
+      };
+      [current, next, confirm].forEach((field) => field?.addEventListener('input', refresh));
+      form?.addEventListener('submit', (event) => {
+        if (submit?.disabled) { event.preventDefault(); return; }
+        if (submit) { submit.disabled = true; submit.setAttribute('aria-busy', 'true'); }
+      });
+      window.addEventListener('pageshow', () => { if (submit) { submit.disabled = false; submit.removeAttribute('aria-busy'); } });
+    })();
+  </script>
+{% endblock %}

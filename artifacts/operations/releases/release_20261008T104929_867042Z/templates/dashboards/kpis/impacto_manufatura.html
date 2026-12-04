@@ -1,0 +1,335 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboards - Impacto Manufatura{% endblock %}
+
+{% block content %}
+<div
+  id="impacto-kpi-root"
+  class="w-full space-y-4 pb-8"
+  data-data-url="{{ url_for('main.dashboards_impacto_manufatura_data') }}"
+>
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 xl:flex-row xl:items-end xl:justify-between">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-base-content/55">Dashboards · KPI's</p>
+      <h1 class="m-0 mt-1 text-2xl font-black">Impacto Manufatura</h1>
+      <p class="mt-1 text-sm text-base-content/65">Relatório executivo consolidado da BD_Impacto_Master.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <span id="impacto-kpi-period-label" class="badge badge-outline h-8 px-3">Todo o período</span>
+      <button
+        id="impacto-kpi-filter-toggle"
+        type="button"
+        class="btn btn-sm btn-outline"
+        aria-controls="impacto-kpi-filter-panel"
+        aria-expanded="true"
+      >
+        <span class="material-icons text-base">filter_alt</span>
+        Filtros
+        <span id="impacto-kpi-filter-count" class="badge badge-primary badge-sm hidden">0</span>
+      </button>
+      <button id="impacto-kpi-refresh" type="button" class="btn btn-sm btn-primary">
+        <span class="material-icons text-base">refresh</span>
+        Atualizar
+      </button>
+    </div>
+  </header>
+
+  <section id="impacto-kpi-filter-panel" class="rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8">
+      <label class="form-control">
+        <span class="mb-1 text-xs font-semibold text-base-content/60">Data inicial</span>
+        <input id="impacto-kpi-date-start" type="date" class="input input-bordered input-sm w-full">
+      </label>
+      <label class="form-control">
+        <span class="mb-1 text-xs font-semibold text-base-content/60">Data final</span>
+        <input id="impacto-kpi-date-end" type="date" class="input input-bordered input-sm w-full">
+      </label>
+      <label class="form-control">
+        <span class="mb-1 text-xs font-semibold text-base-content/60">Origem</span>
+        <select id="impacto-kpi-origin" class="select select-bordered select-sm w-full">
+          <option value="">Todas</option>
+        </select>
+      </label>
+      <label class="form-control">
+        <span class="mb-1 text-xs font-semibold text-base-content/60">Versão</span>
+        <select id="impacto-kpi-version" class="select select-bordered select-sm w-full">
+          <option value="">Todos</option>
+        </select>
+      </label>
+      <label class="form-control">
+        <span class="mb-1 text-xs font-semibold text-base-content/60">Barreira</span>
+        <select id="impacto-kpi-barrier" class="select select-bordered select-sm w-full">
+          <option value="">Todas</option>
+        </select>
+      </label>
+      <label class="form-control">
+        <span class="mb-1 text-xs font-semibold text-base-content/60">Status melhoria</span>
+        <select id="impacto-kpi-status" class="select select-bordered select-sm w-full">
+          <option value="">Todos</option>
+        </select>
+      </label>
+      <label class="form-control">
+        <span class="mb-1 text-xs font-semibold text-base-content/60">Criticidade</span>
+        <select id="impacto-kpi-criticality" class="select select-bordered select-sm w-full">
+          <option value="">Todas</option>
+        </select>
+      </label>
+      <div class="flex items-end gap-2">
+        <button id="impacto-kpi-apply" type="button" class="btn btn-sm btn-primary flex-1">
+          <span class="material-icons text-base">check</span>
+          Aplicar
+        </button>
+        <button id="impacto-kpi-clear" type="button" class="btn btn-sm btn-ghost btn-square" title="Limpar filtros" aria-label="Limpar filtros">
+          <span class="material-icons text-base">filter_alt_off</span>
+        </button>
+      </div>
+    </div>
+    <label class="input input-bordered input-sm mt-3 flex w-full items-center gap-2">
+      <span class="material-icons text-base text-base-content/50">search</span>
+      <input
+        id="impacto-kpi-search"
+        type="search"
+        class="grow"
+        placeholder="Buscar peça, problema, barcode, Part Number, BQR ou BP..."
+      >
+    </label>
+  </section>
+
+  <section class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label="Indicadores executivos">
+    <article class="rounded-lg border border-sky-300/60 bg-sky-50 p-4 text-sky-950">
+      <div class="flex items-start justify-between gap-2">
+        <p class="text-xs font-bold uppercase tracking-[0.12em] text-sky-700">Ocorrências</p>
+        <span class="material-icons text-lg text-sky-600">fact_check</span>
+      </div>
+      <p id="impacto-kpi-total" class="mt-2 text-3xl font-black">0</p>
+      <p class="mt-1 text-xs text-sky-700">Registros encontrados</p>
+    </article>
+    <article class="rounded-lg border border-violet-300/60 bg-violet-50 p-4 text-violet-950">
+      <div class="flex items-start justify-between gap-2">
+        <p class="text-xs font-bold uppercase tracking-[0.12em] text-violet-700">Avaliados</p>
+        <span class="material-icons text-lg text-violet-600">task_alt</span>
+      </div>
+      <p id="impacto-kpi-evaluated" class="mt-2 text-3xl font-black">0%</p>
+      <p id="impacto-kpi-evaluated-meta" class="mt-1 text-xs text-violet-700">0 itens</p>
+    </article>
+    <article class="rounded-lg border border-blue-300/60 bg-blue-50 p-4 text-blue-950">
+      <div class="flex items-start justify-between gap-2">
+        <p class="text-xs font-bold uppercase tracking-[0.12em] text-blue-700">Tratados</p>
+        <span class="material-icons text-lg text-blue-600">engineering</span>
+      </div>
+      <p id="impacto-kpi-treated" class="mt-2 text-3xl font-black">0%</p>
+      <p id="impacto-kpi-treated-meta" class="mt-1 text-xs text-blue-700">0 itens</p>
+    </article>
+    <article class="rounded-lg border border-emerald-300/60 bg-emerald-50 p-4 text-emerald-950">
+      <div class="flex items-start justify-between gap-2">
+        <p class="text-xs font-bold uppercase tracking-[0.12em] text-emerald-700">Concluídos</p>
+        <span class="material-icons text-lg text-emerald-600">verified</span>
+      </div>
+      <p id="impacto-kpi-completed" class="mt-2 text-3xl font-black">0</p>
+      <p id="impacto-kpi-completed-meta" class="mt-1 text-xs text-emerald-700">0% dos avaliados</p>
+    </article>
+    <article class="rounded-lg border border-slate-300 bg-slate-100 p-4 text-slate-900">
+      <div class="flex items-start justify-between gap-2">
+        <p class="text-xs font-bold uppercase tracking-[0.12em] text-slate-600">Sem tratativa</p>
+        <span class="material-icons text-lg text-slate-500">pending_actions</span>
+      </div>
+      <p id="impacto-kpi-without-treatment" class="mt-2 text-3xl font-black">0</p>
+      <p class="mt-1 text-xs text-slate-600">Aguardando definição</p>
+    </article>
+    <article class="rounded-lg border border-amber-300/70 bg-amber-50 p-4 text-amber-950">
+      <div class="flex items-start justify-between gap-2">
+        <p class="text-xs font-bold uppercase tracking-[0.12em] text-amber-700">BQR vinculados</p>
+        <span class="material-icons text-lg text-amber-600">link</span>
+      </div>
+      <p id="impacto-kpi-linked-bqr" class="mt-2 text-3xl font-black">0</p>
+      <p class="mt-1 text-xs text-amber-700">Tratativas de melhoria</p>
+    </article>
+  </section>
+
+  <section class="grid grid-cols-1 gap-4 xl:grid-cols-4">
+    <article class="rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm">
+      <div>
+        <h2 class="m-0 text-base font-bold">Falhas por status</h2>
+        <p class="text-xs text-base-content/55">Distribuição das avaliações.</p>
+      </div>
+      <div class="relative mt-3 h-80">
+        <canvas id="impacto-kpi-chart-status"></canvas>
+      </div>
+    </article>
+
+    <article class="rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="m-0 text-base font-bold">Falhas por barreira</h2>
+          <p class="text-xs text-base-content/55">Volume e status nas principais barreiras.</p>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="impacto-kpi-barrier-prev" type="button" class="btn btn-xs btn-ghost btn-square" title="Anterior" aria-label="Anterior">
+            <span class="material-icons text-base">chevron_left</span>
+          </button>
+          <span id="impacto-kpi-barrier-slide" class="badge badge-outline badge-sm min-w-14 justify-center">Geral</span>
+          <button id="impacto-kpi-barrier-next" type="button" class="btn btn-xs btn-ghost btn-square" title="Próximo" aria-label="Próximo">
+            <span class="material-icons text-base">chevron_right</span>
+          </button>
+        </div>
+      </div>
+      <div class="relative mt-3 h-80">
+        <canvas id="impacto-kpi-chart-barriers"></canvas>
+      </div>
+    </article>
+
+    <article class="rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm xl:col-span-2">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="m-0 text-base font-bold">Pareto de falhas</h2>
+          <p class="text-xs text-base-content/55">Problemas com maior recorrência e percentual acumulado.</p>
+        </div>
+        <span class="badge badge-outline badge-sm">Top 10</span>
+      </div>
+      <div class="relative mt-3 h-80">
+        <canvas id="impacto-kpi-chart-pareto"></canvas>
+      </div>
+    </article>
+  </section>
+
+  <section class="grid grid-cols-1 gap-4 xl:grid-cols-4">
+    <article class="rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm xl:col-span-2">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 class="m-0 text-base font-bold">Ocorrências e evolução das tratativas</h2>
+          <p id="impacto-kpi-daily-caption" class="text-xs text-base-content/55">Registros, avaliações e itens tratados por dia.</p>
+        </div>
+        <div class="join">
+          <button type="button" class="btn btn-xs join-item btn-active" data-impacto-daily-mode="daily">Diário</button>
+          <button type="button" class="btn btn-xs join-item" data-impacto-daily-mode="monthly">Mensal</button>
+          <button type="button" class="btn btn-xs join-item" data-impacto-daily-mode="yearly">Anual</button>
+        </div>
+      </div>
+      <div class="relative mt-3 h-80">
+        <canvas id="impacto-kpi-chart-daily"></canvas>
+      </div>
+    </article>
+
+    <article class="rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm">
+      <div>
+        <h2 class="m-0 text-base font-bold">Falhas e status por versão</h2>
+        <p class="text-xs text-base-content/55">Versões tratadas na BD_Impacto_Master.</p>
+      </div>
+      <div class="relative mt-3 h-80">
+        <canvas id="impacto-kpi-chart-models"></canvas>
+      </div>
+    </article>
+
+    <article class="grid grid-rows-2 gap-4">
+      <div class="rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm">
+        <div>
+          <h2 class="m-0 text-sm font-bold">Ocorrências por origem</h2>
+        </div>
+        <div class="relative mt-2 h-28">
+          <canvas id="impacto-kpi-chart-origins"></canvas>
+        </div>
+      </div>
+      <div class="rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm">
+        <div>
+          <h2 class="m-0 text-sm font-bold">Criticidade</h2>
+        </div>
+        <div class="relative mt-2 h-28">
+          <canvas id="impacto-kpi-chart-criticalities"></canvas>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="grid grid-cols-1 gap-4 xl:grid-cols-4" aria-label="Indicadores operacionais">
+    <article class="rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="m-0 text-base font-bold">Paradas de Linha</h2>
+          <p class="text-xs text-base-content/55">N3 ou ocorrência classificada como parada.</p>
+        </div>
+        <span id="impacto-kpi-line-stop-total" class="text-2xl font-black text-error">0</span>
+      </div>
+      <div class="relative mt-3 h-72">
+        <canvas id="impacto-kpi-chart-line-stops"></canvas>
+      </div>
+    </article>
+
+    <article class="rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm">
+      <div>
+        <h2 class="m-0 text-base font-bold">Falhas por dia</h2>
+        <p class="text-xs text-base-content/55">Últimos 14 dias com ocorrências, separados por status.</p>
+      </div>
+      <div class="relative mt-3 h-72">
+        <canvas id="impacto-kpi-chart-daily-status"></canvas>
+      </div>
+    </article>
+
+    <article class="overflow-hidden rounded-lg border border-base-300 bg-base-100 shadow-sm xl:col-span-2">
+      <div class="border-b border-base-300 p-4">
+        <div>
+          <h2 class="m-0 text-sm font-bold">Ocorrência e tendência</h2>
+          <p class="text-xs text-base-content/55">Volume diário e média móvel de 7 dias.</p>
+        </div>
+        <div class="relative mt-2 h-28">
+          <canvas id="impacto-kpi-chart-occurrence-trend"></canvas>
+        </div>
+      </div>
+      <div class="p-4">
+        <div>
+          <h2 class="m-0 text-sm font-bold">R/100</h2>
+          <p class="text-xs text-base-content/55">Ocorrências por 100 barcodes distintos no mês.</p>
+        </div>
+        <div class="relative mt-2 h-28">
+          <canvas id="impacto-kpi-chart-r100"></canvas>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="overflow-hidden rounded-lg border border-base-300 bg-base-100 shadow-sm">
+    <div class="flex flex-col gap-2 border-b border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h2 class="m-0 text-base font-bold">Acompanhamento das ocorrências</h2>
+        <p class="text-xs text-base-content/55">Últimos 100 itens do período filtrado.</p>
+      </div>
+      <span id="impacto-kpi-table-count" class="badge badge-outline">0 registros</span>
+    </div>
+    <div class="max-h-[34rem] overflow-auto">
+      <table class="table table-sm table-pin-rows">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Origem</th>
+            <th>Turno</th>
+            <th>Versão</th>
+            <th>Barreira</th>
+            <th>Peça / Problema</th>
+            <th>Criticidade</th>
+            <th>Status melhoria</th>
+            <th>BQR</th>
+            <th>BP</th>
+          </tr>
+        </thead>
+        <tbody id="impacto-kpi-table-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div id="impacto-kpi-loading" class="fixed inset-0 z-50 hidden place-items-center bg-base-100/65 backdrop-blur-[2px]">
+    <div class="flex items-center gap-3 rounded-lg border border-base-300 bg-base-100 px-5 py-4 shadow-xl">
+      <span class="loading loading-spinner loading-md text-primary"></span>
+      <span class="font-semibold">Atualizando relatório...</span>
+    </div>
+  </div>
+
+  <div id="impacto-kpi-error" class="alert alert-error hidden">
+    <span class="material-icons">error</span>
+    <span id="impacto-kpi-error-text">Não foi possível carregar o relatório.</span>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script defer src="{{ url_for('static', filename='js/dashboards/kpis/impacto_manufatura.js', v='20260724-fallout') }}"></script>
+{% endblock %}

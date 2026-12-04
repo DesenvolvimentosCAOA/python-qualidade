@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+{% macro points(pts) %}{% for p in pts %}{{ p[0] }},{{ p[1] }} {% endfor %}{% endmacro %}
+
+{% block title %}Mapa CAOA Montadora{% endblock %}
+
+{% block content %}
+<style>
+  .plant-page { width: min(1700px, 100%); margin: 0 auto; }
+  .plant-panel { border: 1px solid oklch(var(--b3) / .85); border-radius: 8px; background: oklch(var(--b1)); }
+  .plant-label { margin-bottom: .25rem; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: oklch(var(--bc) / .55); }
+  .plant-stage { position: relative; isolation: isolate; height: clamp(30rem, 76vh, 56rem); overflow: hidden; border-radius: 8px; border: 1px solid oklch(var(--b3) / .85); background: #e9eee8; touch-action: none; }
+  .plant-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; user-select: none; }
+  .plant-stage.is-panning svg { cursor: grabbing; }
+  .plant-stage.is-drawing svg { cursor: crosshair; }
+  .plant-overlay { position: absolute; z-index: 2; display: flex; gap: .35rem; }
+  .plant-overlay .btn { box-shadow: 0 3px 10px rgb(15 23 42 / .15); }
+  .plant-legend { position: absolute; z-index: 2; left: .6rem; bottom: .6rem; display: flex; flex-wrap: wrap; gap: .25rem .7rem; max-width: calc(100% - 1.2rem); padding: .35rem .6rem; border-radius: 6px; background: rgb(255 255 255 / .92); color: #1f2937; font-size: .68rem; font-weight: 600; box-shadow: 0 3px 10px rgb(15 23 42 / .12); }
+  .plant-legend i { display: inline-block; width: .7rem; height: .7rem; margin-right: .25rem; border-radius: 2px; vertical-align: -1px; border: 1px solid rgb(0 0 0 / .2); }
+  .plant-tooltip { position: absolute; z-index: 3; pointer-events: none; padding: .2rem .45rem; border-radius: 5px; background: #111827; color: #fff; font-size: .72rem; font-weight: 700; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); }
+  .plant-element { stroke-width: 1.2; vector-effect: non-scaling-stroke; cursor: pointer; transition: filter .12s ease; }
+  .plant-element:hover { filter: brightness(1.08) saturate(1.1); }
+  .plant-element.is-selected { stroke: #111827; stroke-width: 2.6; }
+  .plant-element.is-dimmed { opacity: .25; }
+  .plant-code { font-family: system-ui, sans-serif; font-weight: 700; fill: #0f172a; paint-order: stroke; stroke: rgb(255 255 255 / .85); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .plant-handle { fill: #fff; stroke: #2563eb; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: move; }
+  .plant-handle.is-mid { fill: #2563eb; stroke: #fff; opacity: .75; cursor: copy; }
+  .plant-row { display: flex; width: 100%; align-items: center; gap: .55rem; border: 1px solid transparent; border-radius: 6px; padding: .35rem .5rem; text-align: left; }
+  .plant-row:hover, .plant-row:focus-visible { background: oklch(var(--b2)); outline: none; }
+  .plant-row[aria-current="true"] { border-color: oklch(var(--p) / .5); background: oklch(var(--p) / .08); }
+  .plant-swatch { width: .85rem; height: .85rem; flex-shrink: 0; border-radius: 3px; border: 1px solid rgb(0 0 0 / .18); }
+  .plant-tool[aria-pressed="true"] { background: oklch(var(--p)); color: oklch(var(--pc)); border-color: oklch(var(--p)); }
+</style>
+
+<div
+  id="plant-root"
+  class="plant-page space-y-4"
+  data-list-url="{{ url_for('main.testes_dev_mapa_caoa_list') }}"
+  data-create-url="{{ url_for('main.testes_dev_mapa_caoa_create') }}"
+  data-reset-url="{{ url_for('main.testes_dev_mapa_caoa_reset') }}"
+  data-viewbox="{{ base.viewbox | join(' ') }}"
+  data-categories="{{ categories | list | tojson | forceescape }}"
+  data-category-colors="{{ category_colors | tojson | forceescape }}"
+  data-can-edit="{{ 'true' if permissions.can_edit else 'false' }}"
+>
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+        <span class="material-icons text-2xl">factory</span>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Testes (DEV) · Mapas</p>
+        <h1 class="page-title m-0 mt-1">Mapa CAOA Montadora</h1>
+        <p class="mt-1 text-sm text-base-content/60">Desenho próprio da planta (Anápolis-GO). Clique em um prédio para ver e editar suas informações.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="plant-export" type="button" class="btn btn-sm btn-outline gap-1" title="Baixar o desenho atual como SVG">
+        <span class="material-icons text-base">download</span>Exportar SVG
+      </button>
+      {% if permissions.can_edit %}
+      <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-base-300 px-3 py-1.5 text-sm font-semibold">
+        <span class="material-icons text-base text-primary">edit</span>Editar mapa
+        <input id="plant-edit-toggle" type="checkbox" class="toggle toggle-primary toggle-sm" aria-label="Ativar edição do mapa">
+      </label>
+      {% else %}
+      <span class="badge badge-ghost gap-1"><span class="material-icons text-sm">visibility</span>Somente visualização</span>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <div id="plant-stage" class="plant-stage">
+      <svg id="plant-svg" xmlns="http://www.w3.org/2000/svg" viewBox="{{ base.viewbox | join(' ') }}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Desenho da planta CAOA Montadora">
+        <title>CAOA Montadora — planta</title>
+        <g id="plant-base">
+          <rect x="{{ base.viewbox[0] - 2000 }}" y="{{ base.viewbox[1] - 2000 }}" width="{{ base.viewbox[2] + 4000 }}" height="{{ base.viewbox[3] + 4000 }}" fill="#e9eee8"/>
+          {% for poly in base.limite %}<polygon points="{{ points(poly) }}" fill="#f6f6f2" stroke="#9aa5ae" stroke-width="2" stroke-dasharray="10 6" vector-effect="non-scaling-stroke"/>{% endfor %}
+          {% for poly in base.verde %}<polygon points="{{ points(poly) }}" fill="#c9e2bd" stroke="none"/>{% endfor %}
+          {% for poly in base.agua %}<polygon points="{{ points(poly) }}" fill="#86bce4" stroke="#5f9fcf" stroke-width="1" vector-effect="non-scaling-stroke"/>{% endfor %}
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            {% for road in base.vias if road.tipo in ('primary', 'secondary', 'secondary_link', 'unclassified') %}<polyline points="{{ points(road.pts) }}" stroke="#b9c0c7" stroke-width="16"/>{% endfor %}
+            {% for road in base.vias if road.tipo in ('primary', 'secondary', 'secondary_link', 'unclassified') %}<polyline points="{{ points(road.pts) }}" stroke="#fdfdfb" stroke-width="12"/>{% endfor %}
+            {% for road in base.vias if road.tipo == 'service' %}<polyline points="{{ points(road.pts) }}" stroke="#d3d8dc" stroke-width="7"/>{% endfor %}
+            {% for road in base.vias if road.tipo == 'service' %}<polyline points="{{ points(road.pts) }}" stroke="#fbfbf9" stroke-width="5"/>{% endfor %}
+          </g>
+        </g>
+        <g id="plant-elements"></g>
+        <g id="plant-labels"></g>
+        <g id="plant-draft"></g>
+        <g id="plant-handles"></g>
+      </svg>
+      <div class="plant-overlay right-2 top-2 flex-col">
+        <div class="join join-vertical">
+          <button type="button" class="btn btn-sm btn-square join-item" data-zoom="in" title="Aproximar" aria-label="Aproximar"><span class="material-icons text-base">add</span></button>
+          <button type="button" class="btn btn-sm btn-square join-item" data-zoom="out" title="Afastar" aria-label="Afastar"><span class="material-icons text-base">remove</span></button>
+          <button type="button" class="btn btn-sm btn-square join-item" data-zoom="fit" title="Ver planta inteira" aria-label="Ver planta inteira"><span class="material-icons text-base">fit_screen</span></button>
+        </div>
+        <span class="grid h-9 w-9 place-items-center rounded-lg bg-white/90 text-slate-700 shadow" title="Norte para cima" aria-label="Norte para cima">
+          <span class="text-[10px] font-black leading-none">N</span><span class="material-icons -mt-1 text-base leading-none">navigation</span>
+        </span>
+      </div>
+      <div id="plant-tools" class="plant-overlay left-2 top-2 hidden">
+        <div class="join">
+          <button type="button" class="btn btn-sm join-item plant-tool gap-1" data-tool="select" aria-pressed="true" title="Selecionar e ajustar"><span class="material-icons text-base">near_me</span><span class="hidden sm:inline">Selecionar</span></button>
+          <button type="button" class="btn btn-sm join-item plant-tool gap-1" data-tool="polygon" aria-pressed="false" title="Desenhar prédio ou área"><span class="material-icons text-base">pentagon</span><span class="hidden sm:inline">Prédio/área</span></button>
+          <button type="button" class="btn btn-sm join-item plant-tool gap-1" data-tool="point" aria-pressed="false" title="Adicionar ponto"><span class="material-icons text-base">place</span><span class="hidden sm:inline">Ponto</span></button>
+        </div>
+      </div>
+      <div id="plant-legend" class="plant-legend">
+        {% for category in categories %}<span><i style="background: {{ category_colors[category] }}"></i>{{ category }}</span>{% endfor %}
+      </div>
+      <div id="plant-tooltip" class="plant-tooltip hidden"></div>
+      <div id="plant-loading" class="absolute inset-0 z-10 grid place-items-center bg-base-100/50"><span class="loading loading-spinner loading-lg text-primary"></span></div>
+    </div>
+
+    <aside class="plant-panel flex max-h-[76vh] min-h-[20rem] flex-col overflow-hidden">
+      <div id="plant-edit-hint" class="hidden border-b border-base-300 bg-primary/5 px-4 py-3 text-xs leading-5 text-base-content/75">
+        <p class="font-bold text-primary">Modo de edição</p>
+        <p><strong>Selecionar:</strong> clique num elemento; arraste os vértices (brancos) para ajustar, arraste os pontos azuis para criar vértice, arraste o próprio elemento para movê-lo. Alt+clique num vértice remove.</p>
+        <p class="mt-1"><strong>Prédio/área:</strong> clique para marcar os cantos; clique no primeiro ponto, dê duplo clique ou Enter para fechar. Esc cancela.</p>
+        {% if permissions.is_admin %}
+        <button id="plant-reset" type="button" class="btn btn-xs btn-ghost mt-2 gap-1 text-error"><span class="material-icons text-sm">restart_alt</span>Restaurar desenho original</button>
+        {% endif %}
+      </div>
+
+      <form id="plant-form" class="hidden space-y-3 border-b border-base-300 px-4 py-3" novalidate>
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p id="plant-form-kicker" class="plant-label m-0">Elemento</p>
+            <p id="plant-form-meta" class="truncate text-xs text-base-content/55"></p>
+          </div>
+          <button id="plant-form-close" type="button" class="btn btn-ghost btn-xs btn-square" aria-label="Fechar"><span class="material-icons text-base">close</span></button>
+        </div>
+        <div class="grid grid-cols-[6rem_minmax(0,1fr)] gap-2">
+          <label class="form-control">
+            <span class="plant-label">Código</span>
+            <input name="codigo" type="text" maxlength="20" class="input input-bordered input-sm font-mono uppercase">
+          </label>
+          <label class="form-control">
+            <span class="plant-label">Nome <span class="text-error">*</span></span>
+            <input name="nome" type="text" maxlength="120" class="input input-bordered input-sm" required>
+          </label>
+        </div>
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+          <label class="form-control">
+            <span class="plant-label">Categoria</span>
+            <select name="categoria" class="select select-bordered select-sm">
+              {% for category in categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="form-control">
+            <span class="plant-label">Cor</span>
+            <input name="cor" type="color" class="h-8 w-14 cursor-pointer rounded border border-base-300 bg-base-100 p-0.5" value="#5b7fb8" aria-label="Cor do elemento">
+          </label>
+        </div>
+        <label class="form-control">
+          <span class="plant-label">Descrição</span>
+          <textarea name="descricao" maxlength="1000" rows="3" class="textarea textarea-bordered textarea-sm" placeholder="Função, responsável, observações..."></textarea>
+        </label>
+        <div id="plant-form-actions" class="flex flex-wrap items-center justify-end gap-2">
+          <button id="plant-form-delete" type="button" class="btn btn-ghost btn-sm mr-auto gap-1 text-error"><span class="material-icons text-base">delete</span>Excluir</button>
+          <button id="plant-form-cancel" type="button" class="btn btn-ghost btn-sm">Cancelar</button>
+          <button id="plant-form-save" type="submit" class="btn btn-primary btn-sm gap-1"><span class="material-icons text-base">save</span>Salvar</button>
+        </div>
+      </form>
+
+      <div class="space-y-2 border-b border-base-300 px-4 py-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-black">Elementos da planta</h2>
+          <span id="plant-count" class="badge badge-ghost badge-sm">0</span>
+        </div>
+        <label class="input input-bordered input-sm flex items-center gap-2">
+          <span class="material-icons text-base text-base-content/45">search</span>
+          <input id="plant-search" type="search" class="min-w-0 grow" placeholder="Buscar código ou nome" aria-label="Buscar elemento">
+        </label>
+        <select id="plant-category-filter" class="select select-bordered select-sm w-full" aria-label="Filtrar por categoria">
+          <option value="">Todas as categorias</option>
+          {% for category in categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}
+        </select>
+      </div>
+      <div id="plant-list" class="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2"></div>
+      <p class="border-t border-base-300 px-4 py-2 text-[11px] leading-4 text-base-content/50">
+        Desenho próprio do QAPP, sem serviço de mapas em uso. Traçado de referência: imagem de satélite e contornos do OpenStreetMap (© colaboradores do OpenStreetMap).
+      </p>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/testes_dev/mapa_caoa.js') }}?v=20261020-svg"></script>
+{% endblock %}

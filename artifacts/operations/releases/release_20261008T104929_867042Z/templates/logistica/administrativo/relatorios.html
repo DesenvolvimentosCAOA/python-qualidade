@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}Relatórios{% endblock %}
+
+{% block content %}
+<div id="log-relatorios-root" class="px-4 w-full"
+  data-api-url="{{ url_for('main.log_relatorios_data') }}"
+  data-translate-url="{{ url_for('main.log_relatorios_translate') }}"
+  data-detail-url-template="/logistica/administrativo/registros/__RID__/detail"
+  data-generate-url-template="/logistica/administrativo/relatorios/__RID__/xlsx"
+  data-mark-downloaded-url-template="/logistica/administrativo/relatorios/__RID__/mark-downloaded">
+  <div class="w-full">
+    <h1 class="page-title">Relatórios</h1>
+    <p class="text-sm text-muted mb-4">Geração de relatório de Logística com base no Template_Logistica.</p>
+
+    <div role="tablist" class="tabs tabs-boxed mb-4 w-fit">
+      <button id="rel-tab-todos" type="button" class="tab tab-active">Todos</button>
+      <button id="rel-tab-enviados" type="button" class="tab">Relatórios Enviados</button>
+      <button id="rel-tab-pendencias" type="button" class="tab">Pendências</button>
+    </div>
+
+    <div class="mb-4 rounded-xl border border-base-300 bg-base-100 p-3">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3 items-end">
+        <label class="form-control md:col-span-2 xl:col-span-6">
+          <div class="label py-1"><span class="label-text text-xs">Pesquisa</span></div>
+          <input id="rel-busca" class="input input-bordered" placeholder="Buscar por BQR, PN, nome, versão ou marca..." />
+        </label>
+        <label class="form-control xl:col-span-2">
+          <div class="label py-1"><span class="label-text text-xs">Tipo</span></div>
+          <select id="rel-tipo" class="select select-bordered" title="Filtrar por tipo">
+            <option value="Todos" selected>Todos</option>
+            <option value="LOG C">LOG C</option>
+            <option value="LOG I">LOG I</option>
+          </select>
+        </label>
+        <label class="form-control xl:col-span-2">
+          <div class="label py-1"><span class="label-text text-xs">Marca</span></div>
+          <select id="rel-marca" class="select select-bordered" title="Filtrar por marca">
+            <option value="">Todas</option>
+          </select>
+        </label>
+        <label class="form-control xl:col-span-2">
+          <div class="label py-1"><span class="label-text text-xs">Por página</span></div>
+          <select id="rel-page-size" class="select select-bordered" title="Itens por página">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="mb-4 flex items-center justify-end gap-2">
+        <span id="rel-page-label" class="text-sm opacity-80 self-center min-w-[180px] text-right"></span>
+        <button id="rel-prev" class="btn btn-outline btn-sm">Anterior</button>
+        <button id="rel-next" class="btn btn-outline btn-sm">Próxima</button>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl shadow">
+      <table class="table w-full">
+        <thead class="sticky top-0 bg-base-300 z-10 shadow-sm">
+          <tr>
+            <th class="py-2 px-3 w-20">Selecionar</th>
+            <th class="py-2 px-3 w-16 text-right select-none cursor-pointer" data-sort="id">ID <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+            <th class="py-2 px-3 w-44">Status Relatório</th>
+            <th class="py-2 px-3 w-44 select-none cursor-pointer" data-sort="bqr">BQR <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+            <th class="py-2 px-3 w-28 select-none cursor-pointer" data-sort="tipo_id">Tipo <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+            <th class="py-2 px-3 w-28 select-none cursor-pointer" data-sort="data">Data <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+            <th class="py-2 px-3 w-48 select-none cursor-pointer" data-sort="modelo">Versão <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+            <th class="py-2 px-3 w-44 select-none cursor-pointer" data-sort="part_number">Part Number <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+            <th class="py-2 px-3 select-none cursor-pointer" data-sort="part_name">Part Name <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+            <th class="py-2 px-3 w-44 select-none cursor-pointer" data-sort="grupo_falha">Grupo de Falha <span class="material-icons text-xs align-middle opacity-60">unfold_more</span></th>
+          </tr>
+        </thead>
+        <tbody id="rel-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<dialog id="modal-relatorio" class="modal">
+  <div class="modal-box max-w-3xl">
+    <h3 id="modal-rel-title" class="font-bold text-lg">Relatório</h3>
+    <div id="relatorio-summary" class="mt-2 p-3 rounded-lg bg-base-200 text-sm"></div>
+    <div class="grid grid-cols-1 gap-3 py-4">
+      <label class="form-control">
+        <div class="label flex items-center justify-between gap-2">
+          <span class="label-text">Tipo do Problema</span>
+          <div class="join">
+            <button type="button" class="btn btn-ghost btn-xs join-item" id="btn-edit-modo"><span class="material-icons text-base">edit</span> Editar Texto</button>
+            <button type="button" class="btn btn-ghost btn-xs join-item" id="btn-traduz-modo"><span class="material-icons text-base">translate</span> Traduzir</button>
+          </div>
+        </div>
+        <textarea id="form-modo-falha" class="textarea textarea-bordered" rows="3" placeholder="Descreva o tipo do problema"></textarea>
+      </label>
+      <label class="form-control">
+        <div class="label flex items-center justify-between gap-2">
+          <span class="label-text">Descrição do Problema</span>
+          <div class="join">
+            <button type="button" class="btn btn-ghost btn-xs join-item" id="btn-edit-desc"><span class="material-icons text-base">edit</span> Editar Texto</button>
+            <button type="button" class="btn btn-ghost btn-xs join-item" id="btn-traduz-desc"><span class="material-icons text-base">translate</span> Traduzir</button>
+          </div>
+        </div>
+        <textarea id="form-descricao-problema" class="textarea textarea-bordered" rows="4" placeholder="Descreva o problema"></textarea>
+      </label>
+    </div>
+    <div class="modal-action">
+      <div id="dl-progress-wrap" class="flex items-center gap-2 mr-auto hidden">
+        <progress id="dl-progress" class="progress progress-primary w-40" value="0" max="100"></progress>
+        <span id="dl-progress-label" class="text-sm opacity-80">0%</span>
+      </div>
+      <button id="btn-gerar-relatorio" class="btn btn-primary">Download</button>
+      <form method="dialog"><button class="btn">Cancelar</button></form>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/logistica/administrativo/relatorios.js') }}"></script>
+{% endblock %}

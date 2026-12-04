@@ -1,0 +1,5 @@
+node_modules/
+.venv/
+
+dbfiles/banco_dados/app.db
+dbfiles/banco_dados/backup_impacto_master_before_dedupe_20260928_063312.db

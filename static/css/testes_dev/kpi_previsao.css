@@ -1,0 +1,38 @@
+/* Testes DEV › KPI de Previsão (v2). Sem display em classes alternadas por "hidden". */
+.kp-page { width: min(1560px, 100%); margin: 0 auto; min-width: 0; }
+.kp-panel { border: 1px solid oklch(var(--b3) / .85); border-radius: 8px; background: oklch(var(--b1)); min-width: 0; }
+.kp-tab { padding: .55rem .9rem; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0;
+  font-weight: 600; font-size: .9rem; color: oklch(var(--bc) / .62); }
+.kp-tab:hover { color: oklch(var(--bc)); background: oklch(var(--b2) / .6); }
+.kp-tab[aria-selected="true"] { color: oklch(var(--p)); background: oklch(var(--b1)); border-color: oklch(var(--b3) / .85); margin-bottom: -1px; }
+.kp-tab:focus-visible { outline: 2px solid oklch(var(--p)); outline-offset: 2px; }
+.kp-kpi { padding: .7rem .9rem; min-width: 0; }
+.kp-kpi dt { font-size: .66rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: oklch(var(--bc) / .55); }
+.kp-kpi dd { margin-top: .15rem; font-size: 1.4rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.kp-kpi small { display: block; margin-top: .1rem; font-size: .72rem; color: oklch(var(--bc) / .6); }
+.kp-chart { width: 100%; min-height: 260px; }
+.kp-chart svg { width: 100%; height: 280px; display: block; overflow: visible; }
+.kp-chart .bar-real { fill: oklch(var(--p) / .75); }
+.kp-chart .bar-nodata { fill: url(#kp-hatch); stroke: oklch(var(--bc) / .25); }
+.kp-chart .bar-now { fill: oklch(var(--p) / .75); }
+.kp-chart .bar-now-proj { fill: none; stroke: oklch(var(--p)); stroke-dasharray: 3 2; }
+.kp-chart .bar-fc { fill: oklch(var(--wa) / .55); }
+.kp-chart .whisker { stroke: oklch(var(--bc) / .7); stroke-width: 1.4; }
+.kp-chart .axis { stroke: oklch(var(--bc) / .2); }
+.kp-chart .grid { stroke: oklch(var(--bc) / .08); }
+.kp-chart text { fill: oklch(var(--bc) / .6); font-size: 10px; }
+.kp-chart .value { fill: oklch(var(--bc) / .85); font-size: 10px; font-weight: 700; }
+.kp-key { display: inline-block; width: .8rem; height: .8rem; margin-right: .3rem; vertical-align: -1px; border-radius: 2px; }
+.kp-key-real { background: oklch(var(--p) / .75); }
+.kp-key-nodata { background: repeating-linear-gradient(45deg, oklch(var(--bc) / .18) 0 2px, transparent 2px 5px); border: 1px solid oklch(var(--bc) / .25); }
+.kp-key-now { background: oklch(var(--p) / .75); outline: 1px dashed oklch(var(--p)); outline-offset: 1px; }
+.kp-key-fc { background: oklch(var(--wa) / .55); }
+.kp-table-wrap { width: 100%; max-width: 100%; overflow: auto; max-height: min(70vh, 820px); overscroll-behavior: contain; }
+.kp-table { font-size: .82rem; }
+#kp-root .kp-table thead th { position: sticky; top: 0; z-index: 2; background: oklch(var(--b2)); white-space: nowrap;
+  font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; color: oklch(var(--bc) / .62); }
+.kp-table td { vertical-align: middle; }
+.kp-prob { height: .45rem; border-radius: 999px; background: oklch(var(--b3) / .6); overflow: hidden; width: 6rem; }
+.kp-prob > span { display: block; height: 100%; border-radius: inherit; background: oklch(var(--p)); }
+.kp-spark { display: block; }
+.kp-spark rect { fill: oklch(var(--p) / .7); }

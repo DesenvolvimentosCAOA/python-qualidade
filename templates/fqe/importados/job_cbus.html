@@ -1,0 +1,262 @@
+{% extends 'base.html' %}
+
+{% block title %}FQE - Job CBU's{% endblock %}
+
+{% block content %}
+<style>
+  .fqe-page { width: min(1600px, 100%); margin: 0 auto; }
+  .fqe-panel { border: 1px solid oklch(var(--b3) / .85); border-radius: 8px; background: oklch(var(--b1)); }
+  .fqe-label { margin-bottom: .25rem; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: oklch(var(--bc) / .55); }
+  .fqe-table th { white-space: nowrap; font-size: .7rem; letter-spacing: .04em; text-transform: uppercase; }
+  .fqe-job-item { width: 100%; border: 1px solid transparent; border-radius: 6px; padding: .55rem .7rem; text-align: left; transition: background-color .15s ease, border-color .15s ease; }
+  .fqe-job-item:hover, .fqe-job-item:focus-visible { background: oklch(var(--b2)); outline: none; }
+  .fqe-job-item[aria-current="true"] { border-color: oklch(var(--p) / .5); background: oklch(var(--p) / .08); }
+  @media (max-width: 1023px) { .fqe-job-item { width: auto; min-width: 11rem; flex-shrink: 0; } }
+</style>
+
+<div
+  id="fqe-job-control"
+  class="fqe-page space-y-4"
+  data-data-url="{{ url_for('main.fqe_importados_job_cbus_data', table_name='__TABLE__') }}"
+  data-import-url="{{ url_for('main.fqe_importados_job_cbus_import', table_name='__TABLE__') }}"
+  data-export-url="{{ url_for('main.fqe_importados_job_cbus_export', table_name='__TABLE__') }}"
+  data-delete-url="{{ url_for('main.fqe_importados_job_cbus_delete_row', table_name='__TABLE__', row_id=0) }}"
+  data-clear-url="{{ url_for('main.fqe_importados_job_cbus_clear', table_name='__TABLE__') }}"
+  data-rebuild-url="{{ url_for('main.fqe_importados_job_cbus_rebuild') }}"
+  data-add-part-url="{{ url_for('main.fqe_importados_job_cbus_add_part', table_name='__TABLE__') }}"
+>
+  <script id="fqe-job-tables" type="application/json">{{ tables | tojson }}</script>
+
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+        <span class="material-icons text-2xl">fact_check</span>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">FQE · Importados</p>
+        <h1 class="page-title m-0 mt-1">Job - CBU's</h1>
+        <p class="mt-1 text-sm text-base-content/60">Lista de peças por CBU. A Master é consolidada automaticamente a partir dos JOBs.</p>
+      </div>
+    </div>
+    <button id="fqe-job-rebuild" type="button" class="btn btn-sm btn-outline gap-1" title="Reconsolida a Master a partir de todos os JOBs">
+      <span class="material-icons text-base">sync</span>Reconsolidar Master
+    </button>
+  </header>
+
+  <div class="grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <!-- Lista de JOBs -->
+    <nav id="fqe-job-summary" class="fqe-panel flex h-fit gap-2 overflow-x-auto p-2 lg:block lg:overflow-visible" aria-label="Tabelas JOB FQE">
+      {% for table in tables if table.is_master %}
+      <p class="fqe-label hidden px-2 pt-1 lg:block">Consolidado</p>
+      <button type="button" class="fqe-job-table-card fqe-job-item lg:mb-2" data-job-table="{{ table.name }}" aria-current="false">
+        <span class="flex items-center justify-between gap-2">
+          <span class="flex min-w-0 items-center gap-2 font-bold"><span class="material-icons text-base text-primary">hub</span>{{ table.label }}</span>
+          <span class="badge badge-primary badge-sm font-mono" data-job-count="{{ table.name }}">0</span>
+        </span>
+      </button>
+      {% endfor %}
+      <p class="fqe-label hidden px-2 pt-1 lg:block">JOBs de modelo</p>
+      {% for table in tables if not table.is_master %}
+      <button type="button" class="fqe-job-table-card fqe-job-item" data-job-table="{{ table.name }}" aria-current="false">
+        <span class="flex items-center justify-between gap-2">
+          <span class="min-w-0">
+            <span class="block truncate font-semibold">{{ table.label }}</span>
+            <span class="block truncate font-mono text-[11px] text-base-content/50">{{ table.name }}</span>
+          </span>
+          <span class="badge badge-ghost badge-sm font-mono" data-job-count="{{ table.name }}">0</span>
+        </span>
+      </button>
+      {% endfor %}
+    </nav>
+
+    <!-- JOB selecionado -->
+    <section class="fqe-panel min-w-0 overflow-hidden">
+      <div class="flex flex-col gap-3 border-b border-base-300 px-4 py-3 xl:flex-row xl:items-center xl:justify-between">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="fqe-job-current-label" class="text-lg font-black"></h2>
+            <span id="fqe-job-current-kind" class="badge badge-outline"></span>
+          </div>
+          <p id="fqe-job-current-name" class="font-mono text-xs text-base-content/55"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="fqe-job-add" type="button" class="btn btn-sm btn-primary gap-1">
+            <span class="material-icons text-base">add_box</span>Cadastrar peça
+          </button>
+          <button id="fqe-job-import" type="button" class="btn btn-sm btn-outline gap-1">
+            <span class="material-icons text-base">upload_file</span>Importar XLSX
+          </button>
+          <button id="fqe-job-export" type="button" class="btn btn-sm btn-outline gap-1">
+            <span class="material-icons text-base">file_download</span>Exportar
+          </button>
+          <button id="fqe-job-clear-table" type="button" class="btn btn-sm btn-ghost text-error gap-1" title="Excluir todas as peças deste JOB">
+            <span class="material-icons text-base">delete_sweep</span>Limpar JOB
+          </button>
+        </div>
+      </div>
+
+      <div id="fqe-job-master-hint" class="hidden border-b border-base-300 bg-info/5 px-4 py-2 text-xs text-base-content/70">
+        <span class="material-icons align-middle text-sm text-info">info</span>
+        A Master não é editada diretamente: cadastre ou importe peças no JOB do modelo e ela é atualizada.
+      </div>
+
+      <div class="flex flex-col gap-2 border-b border-base-300 bg-base-200/40 px-4 py-3 sm:flex-row sm:items-end">
+        <label class="form-control flex-1">
+          <span class="fqe-label">Pesquisar</span>
+          <span class="input input-bordered input-sm flex items-center gap-2">
+            <span class="material-icons text-base text-base-content/45">search</span>
+            <input id="fqe-job-search" type="search" class="min-w-0 grow" placeholder="Part Number, peça, carro ou versão" aria-label="Pesquisar no JOB">
+          </span>
+        </label>
+        <label class="form-control sm:w-32">
+          <span class="fqe-label">Por página</span>
+          <select id="fqe-job-size" class="select select-bordered select-sm">
+            <option value="25" selected>25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="fqe-job-feedback" class="hidden alert m-4"></div>
+
+      <div class="max-h-[62vh] overflow-auto">
+        <table class="fqe-table table table-sm table-pin-rows min-w-[900px]">
+          <thead>
+            <tr class="bg-base-200">
+              <th>Part Number</th>
+              <th>Part Name</th>
+              <th>Part Name Eng</th>
+              <th class="text-right">Qtd./Carro</th>
+              <th>Carro</th>
+              <th>Versão</th>
+              <th>Marca</th>
+              <th class="w-14 text-right">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="fqe-job-table-body"></tbody>
+        </table>
+        <div id="fqe-job-empty" class="hidden px-6 py-14 text-center">
+          <span class="material-icons text-4xl text-base-content/30">inventory_2</span>
+          <p class="mt-2 font-semibold">Nenhuma peça encontrada</p>
+          <p id="fqe-job-empty-hint" class="mt-1 text-sm text-base-content/55">Cadastre uma peça, importe uma planilha ou ajuste a pesquisa.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-3 border-t border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <p id="fqe-job-meta" class="text-sm text-base-content/65">0 itens</p>
+        <div class="join">
+          <button id="fqe-job-prev" type="button" class="btn btn-sm btn-outline join-item" aria-label="Página anterior"><span class="material-icons">chevron_left</span></button>
+          <span id="fqe-job-page" class="btn btn-sm btn-ghost join-item pointer-events-none">1 / 1</span>
+          <button id="fqe-job-next" type="button" class="btn btn-sm btn-outline join-item" aria-label="Próxima página"><span class="material-icons">chevron_right</span></button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<dialog id="fqe-job-part-modal" class="modal">
+  <div class="modal-box flex max-h-[90vh] w-[min(720px,calc(100vw-2rem))] max-w-none flex-col p-0">
+    <div class="flex items-start justify-between gap-4 border-b border-base-300 px-5 py-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-primary">Cadastrar peça no JOB</p>
+        <h2 id="fqe-job-part-title" class="mt-1 text-xl font-black"></h2>
+        <p class="mt-1 text-xs text-base-content/60">Use quando a peça não existir no JOB importado. A Master é atualizada ao salvar.</p>
+      </div>
+      <button type="button" class="btn btn-sm btn-square btn-ghost" data-close-part aria-label="Fechar"><span class="material-icons">close</span></button>
+    </div>
+    <form id="fqe-job-part-form" class="flex min-h-0 flex-1 flex-col" novalidate>
+      <div class="grid gap-4 overflow-y-auto px-5 py-4 sm:grid-cols-2">
+        <label class="form-control">
+          <span class="fqe-label">Part Number <span class="text-error">*</span></span>
+          <input name="part_number" type="text" maxlength="60" class="input input-bordered font-mono uppercase" required autocomplete="off">
+        </label>
+        <label class="form-control">
+          <span class="fqe-label">Qtd. por carro <span class="text-error">*</span></span>
+          <input name="qtd_carro" type="number" min="1" max="999" step="1" value="1" inputmode="numeric" class="input input-bordered" required>
+        </label>
+        <label class="form-control sm:col-span-2">
+          <span class="fqe-label">Part Name <span class="text-error">*</span></span>
+          <input name="part_name" type="text" maxlength="200" class="input input-bordered" required>
+        </label>
+        <label class="form-control sm:col-span-2">
+          <span class="fqe-label">Part Name ENG</span>
+          <input name="part_name_eng" type="text" maxlength="200" class="input input-bordered">
+        </label>
+        <label class="form-control">
+          <span class="fqe-label">Carro</span>
+          <input name="carro" type="text" maxlength="80" class="input input-bordered" list="fqe-job-carro-options">
+        </label>
+        <label class="form-control">
+          <span class="fqe-label">Versão</span>
+          <input name="versao" type="text" maxlength="80" class="input input-bordered" list="fqe-job-versao-options">
+        </label>
+        <label class="form-control sm:col-span-2">
+          <span class="fqe-label">Marca</span>
+          <input name="marca" type="text" maxlength="60" class="input input-bordered" list="fqe-job-marca-options">
+          <span class="mt-1 text-xs text-base-content/55">Carro, versão e marca vêm preenchidos com os valores mais usados neste JOB.</span>
+        </label>
+        <datalist id="fqe-job-carro-options"></datalist>
+        <datalist id="fqe-job-versao-options"></datalist>
+        <datalist id="fqe-job-marca-options"></datalist>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-base-300 px-5 py-3">
+        <button type="button" class="btn btn-ghost" data-close-part>Cancelar</button>
+        <button id="fqe-job-part-save" type="submit" class="btn btn-primary gap-1"><span class="material-icons text-base">save</span>Cadastrar peça</button>
+      </div>
+    </form>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>Fechar</button></form>
+</dialog>
+
+<dialog id="fqe-job-import-modal" class="modal">
+  <div class="modal-box max-w-xl rounded-lg">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-base-content/55">Importação de job</p>
+        <h2 id="fqe-job-import-title" class="mt-1 text-xl font-black"></h2>
+      </div>
+      <form method="dialog">
+        <button class="btn btn-sm btn-square btn-ghost" aria-label="Fechar"><span class="material-icons">close</span></button>
+      </form>
+    </div>
+
+    <form id="fqe-job-import-form" class="mt-6 space-y-5">
+      <label class="form-control">
+        <span class="label-text mb-2 font-semibold">Arquivo XLSX</span>
+        <input id="fqe-job-file" name="file" type="file" accept=".xlsx,.xlsm" required class="file-input file-input-bordered w-full">
+      </label>
+
+      <fieldset>
+        <legend class="mb-2 text-sm font-semibold">Modo de importação</legend>
+        <div class="grid grid-cols-2 rounded-lg border border-base-300 p-1">
+          <label class="cursor-pointer">
+            <input type="radio" name="mode" value="replace" class="peer sr-only" checked>
+            <span class="block rounded-md px-3 py-2 text-center text-sm font-semibold peer-checked:bg-primary peer-checked:text-primary-content">Substituir job</span>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="mode" value="append" class="peer sr-only">
+            <span class="block rounded-md px-3 py-2 text-center text-sm font-semibold peer-checked:bg-primary peer-checked:text-primary-content">Atualizar e incluir</span>
+          </label>
+        </div>
+        <p class="mt-2 text-xs text-base-content/60">"Substituir job" apaga as peças atuais deste JOB, inclusive as cadastradas manualmente.</p>
+      </fieldset>
+
+      <div class="rounded-lg border border-base-300 bg-base-200/50 px-4 py-3 text-sm">
+        <p class="font-semibold">Colunas reconhecidas</p>
+        <p class="mt-1 font-mono text-xs leading-5 text-base-content/65">part_number, part_name, part_name_eng, qtd_carro, carro, versao, marca</p>
+      </div>
+
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn btn-sm btn-ghost" data-close-import>Cancelar</button>
+        <button id="fqe-job-upload" type="submit" class="btn btn-sm btn-primary gap-1"><span class="material-icons text-base">upload_file</span>Importar</button>
+      </div>
+    </form>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>Fechar</button></form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/fqe/importados/job_cbus.js') }}?v=20261020-redesign"></script>
+{% endblock %}

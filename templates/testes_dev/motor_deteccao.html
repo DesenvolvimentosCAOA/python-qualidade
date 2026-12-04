@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block title %}Testes DEV - Motor de Detecção{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/testes_dev/motor_deteccao.css') }}?v=20261028-v2">
+
+<main id="md-root" class="md-page space-y-4"
+  data-resumo-url="{{ url_for('main.testes_dev_motor_deteccao_resumo') }}"
+  data-alertas-url="{{ url_for('main.testes_dev_motor_deteccao_alertas') }}"
+  data-buscar-url="{{ url_for('main.testes_dev_motor_deteccao_buscar') }}"
+  data-analisar-url="{{ url_for('main.testes_dev_motor_deteccao_analisar') }}"
+  data-feedback-url="{{ url_for('main.testes_dev_motor_deteccao_feedback') }}">
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+        <i class="bi bi-radar text-2xl" aria-hidden="true"></i>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Testes DEV · Qualidade</p>
+        <h1 class="page-title m-0 mt-1">Motor de Detecção</h1>
+        <p class="mt-1 text-sm text-base-content/60">Encontra reincidências e anomalias cruzando BQRs do SQE, Impacto Manufatura e Paradas de Linha.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <span id="md-base" class="badge badge-ghost h-auto py-1 text-xs">Carregando base...</span>
+      <button id="md-refresh" type="button" class="btn btn-outline btn-sm gap-1"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar</button>
+    </div>
+  </header>
+
+  <nav class="flex flex-wrap gap-1 border-b border-base-300" role="tablist" aria-label="Telas do motor">
+    <button type="button" class="md-tab" role="tab" id="md-tab-alertas" data-tab="alertas" aria-controls="md-pane-alertas" aria-selected="true">
+      <i class="bi bi-bell" aria-hidden="true"></i>Alertas <span id="md-tab-count" class="badge badge-sm badge-error hidden"></span>
+    </button>
+    <button type="button" class="md-tab" role="tab" id="md-tab-analisar" data-tab="analisar" aria-controls="md-pane-analisar" aria-selected="false" tabindex="-1">
+      <i class="bi bi-search" aria-hidden="true"></i>Analisar ocorrência
+    </button>
+    <button type="button" class="md-tab" role="tab" id="md-tab-como" data-tab="como" aria-controls="md-pane-como" aria-selected="false" tabindex="-1">
+      <i class="bi bi-info-circle" aria-hidden="true"></i>Como funciona
+    </button>
+  </nav>
+
+  <!-- ALERTAS -->
+  <section id="md-pane-alertas" role="tabpanel" aria-labelledby="md-tab-alertas" class="space-y-4">
+    <div class="md-panel flex flex-wrap items-end gap-3 p-3">
+      <div>
+        <span class="mb-1 block text-xs font-semibold">Janela</span>
+        <div class="join" role="group" aria-label="Janela de análise">
+          {% for dias in windows %}
+          <button type="button" class="btn btn-sm join-item {{ 'btn-active' if dias == 30 }}" data-janela="{{ dias }}" aria-pressed="{{ 'true' if dias == 30 else 'false' }}">{{ dias }} dias</button>
+          {% endfor %}
+        </div>
+      </div>
+      <label class="form-control">
+        <span class="label-text mb-1 text-xs font-semibold">Fonte</span>
+        <select id="md-fonte" class="select select-bordered select-sm">
+          <option value="">Todas</option>
+          <option value="sqe">BQRs SQE</option>
+          <option value="impacto">Impacto Manufatura</option>
+          <option value="paradas">Paradas de Linha</option>
+        </select>
+      </label>
+      <div class="order-last w-full min-w-0">
+        <span class="mb-1 block text-xs font-semibold">Sinais</span>
+        <div id="md-sinais" class="flex flex-wrap gap-1">
+          <button type="button" class="btn btn-xs md-chip" data-sinal="reincidencia" aria-pressed="true"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>Reincidência</button>
+          <button type="button" class="btn btn-xs md-chip" data-sinal="pico" aria-pressed="true"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i>Aumento anormal</button>
+          <button type="button" class="btn btn-xs md-chip" data-sinal="acao_ineficaz" aria-pressed="true"><i class="bi bi-shield-x" aria-hidden="true"></i>Ação não segurou</button>
+          <button type="button" class="btn btn-xs md-chip" data-sinal="lote" aria-pressed="true"><i class="bi bi-box-seam" aria-hidden="true"></i>Lote repetido</button>
+        </div>
+      </div>
+      <label class="form-control min-w-[12rem] flex-1 sm:max-w-xs">
+        <span class="label-text mb-1 text-xs font-semibold">Filtrar PN</span>
+        <span class="input input-bordered input-sm flex items-center gap-2">
+          <i class="bi bi-funnel text-base-content/40" aria-hidden="true"></i>
+          <input id="md-filtro-pn" type="search" class="min-w-0 grow" placeholder="Part Number ou nome" autocomplete="off">
+        </span>
+      </label>
+    </div>
+
+    <dl class="md-panel grid grid-cols-2 divide-base-300 sm:grid-cols-5 sm:divide-x">
+      <div class="md-kpi"><dt>Ocorrências na janela</dt><dd id="md-k-ocorr">—</dd></div>
+      <div class="md-kpi"><dt>PNs em alerta</dt><dd id="md-k-pns">—</dd></div>
+      <div class="md-kpi"><dt>Nível alto</dt><dd id="md-k-alta" class="text-error">—</dd></div>
+      <div class="md-kpi"><dt>Nível médio</dt><dd id="md-k-media" class="text-warning">—</dd></div>
+      <div class="md-kpi"><dt>Nível baixo</dt><dd id="md-k-baixa">—</dd></div>
+    </dl>
+
+    <article class="md-panel overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-3 py-2">
+        <p id="md-alertas-info" class="text-sm text-base-content/60" aria-live="polite">Carregando alertas...</p>
+        <p class="text-xs text-base-content/50">Clique na linha para ver os sinais e os BQRs.</p>
+      </div>
+      <div class="md-table-wrap">
+        <table class="table table-sm md-table">
+          <thead>
+            <tr><th class="w-28">Nível</th><th>Part Number</th><th>Sinais</th><th class="text-right">Ocorr.</th><th class="text-right">Qtde</th><th>Última</th><th class="text-right">Ação</th></tr>
+          </thead>
+          <tbody id="md-alertas-body">
+            <tr><td colspan="7" class="py-10 text-center text-base-content/55"><span class="loading loading-spinner loading-sm"></span> Varrendo ocorrências...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <!-- ANALISAR -->
+  <section id="md-pane-analisar" role="tabpanel" aria-labelledby="md-tab-analisar" class="hidden space-y-4">
+    <div class="md-panel space-y-3 p-3">
+      <div class="relative">
+        <label for="md-busca" class="mb-1 block text-xs font-semibold">BQR ou Part Number</label>
+        <span class="input input-bordered flex items-center gap-2">
+          <i class="bi bi-search text-base-content/40" aria-hidden="true"></i>
+          <input id="md-busca" type="search" class="min-w-0 grow" placeholder="Ex.: CH-BQRC-1531-26 ou 402030427AA" autocomplete="off"
+            role="combobox" aria-expanded="false" aria-controls="md-busca-lista" aria-autocomplete="list">
+        </span>
+        <ul id="md-busca-lista" class="md-suggest hidden" role="listbox" aria-label="Ocorrências encontradas"></ul>
+      </div>
+      <details id="md-manual" class="rounded-lg border border-base-300">
+        <summary class="cursor-pointer px-3 py-2 text-sm font-semibold">Ou descreva uma ocorrência nova (sem BQR)</summary>
+        <form id="md-manual-form" class="grid gap-3 border-t border-base-300 p-3 sm:grid-cols-2 lg:grid-cols-3" novalidate>
+          <label class="form-control"><span class="label-text mb-1 text-xs font-semibold">Part Number</span>
+            <input name="part_number" class="input input-bordered input-sm" autocomplete="off"></label>
+          <label class="form-control"><span class="label-text mb-1 text-xs font-semibold">Modo de falha</span>
+            <select name="modo_falha" id="md-modos" class="select select-bordered select-sm"><option value="">—</option></select></label>
+          <label class="form-control"><span class="label-text mb-1 text-xs font-semibold">Modelo</span>
+            <input name="modelo" class="input input-bordered input-sm" autocomplete="off" placeholder="Ex.: T1E, S202"></label>
+          <label class="form-control sm:col-span-2 lg:col-span-3"><span class="label-text mb-1 text-xs font-semibold">Descrição do problema</span>
+            <textarea name="descricao" class="textarea textarea-bordered textarea-sm min-h-[4rem]" maxlength="600" placeholder="Ex.: risco na moldura da porta dianteira"></textarea></label>
+          <label class="form-control"><span class="label-text mb-1 text-xs font-semibold">Lote</span>
+            <input name="lote" class="input input-bordered input-sm" autocomplete="off"></label>
+          <label class="form-control"><span class="label-text mb-1 text-xs font-semibold">Local / estação</span>
+            <input name="local" class="input input-bordered input-sm" autocomplete="off"></label>
+          <div class="flex items-end"><button type="submit" class="btn btn-primary btn-sm w-full gap-1"><i class="bi bi-cpu" aria-hidden="true"></i>Analisar</button></div>
+        </form>
+      </details>
+    </div>
+
+    <div id="md-resultado" class="space-y-4">
+      <div class="md-panel p-8 text-center text-sm text-base-content/55">
+        <i class="bi bi-radar text-3xl" aria-hidden="true"></i>
+        <p class="mt-2">Escolha um BQR ou descreva uma ocorrência para o motor procurar reincidências e casos parecidos.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMO FUNCIONA -->
+  <section id="md-pane-como" role="tabpanel" aria-labelledby="md-tab-como" class="hidden">
+    <div class="grid gap-4 lg:grid-cols-2">
+      <article class="md-panel p-4">
+        <h2 class="mb-2 text-sm font-bold uppercase tracking-[0.08em] text-base-content/60">Nota de semelhança (0–100)</h2>
+        <p class="mb-3 text-sm text-base-content/70">Cada ocorrência do histórico é comparada com a consulta. A nota é a soma dos fatores que coincidem:</p>
+        <table class="table table-xs">
+          <tbody>
+            {% for key, label in [('pn', 'Mesmo Part Number'), ('modo', 'Mesmo modo de falha'), ('descricao', 'Descrição parecida (TF-IDF × cosseno)'), ('modelo', 'Mesmo modelo'), ('local', 'Mesmo local / estação'), ('lote', 'Mesmo lote'), ('recencia', 'Recência (meia-vida de 1 ano)')] %}
+            <tr><td>{{ label }}</td><td class="text-right font-mono">até {{ weights[key] }}</td></tr>
+            {% endfor %}
+            <tr><td>Só a família do PN coincide (sem o sufixo de revisão)</td><td class="text-right font-mono">20</td></tr>
+          </tbody>
+        </table>
+        <p class="mt-3 text-sm text-base-content/70"><strong>Reincidência</strong> = mesmo PN (ou família) <em>e</em> mesmo modo de falha ou descrição parecida.
+          Você pode corrigir o motor marcando "é / não é reincidência"; a marcação vale para as próximas análises da mesma consulta.</p>
+      </article>
+      <article class="md-panel p-4">
+        <h2 class="mb-2 text-sm font-bold uppercase tracking-[0.08em] text-base-content/60">Alertas automáticos</h2>
+        <ul class="space-y-2 text-sm text-base-content/75">
+          <li><span class="badge badge-sm md-sinal-reincidencia">Reincidência</span> mesmo PN com o mesmo modo de falha 2 ou mais vezes na janela.</li>
+          <li><span class="badge badge-sm md-sinal-pico">Aumento anormal</span> ocorrências do PN muito acima do ritmo dos 180 dias anteriores (teste de Poisson, p &lt; 0,01).</li>
+          <li><span class="badge badge-sm md-sinal-acao_ineficaz">Ação não segurou</span> o PN voltou a ocorrer depois de uma melhoria concluída (data do e-mail da melhoria).</li>
+          <li><span class="badge badge-sm md-sinal-lote">Lote repetido</span> mesmo PN e mesmo lote 2 ou mais vezes na janela.</li>
+        </ul>
+        <p class="mt-3 text-sm text-base-content/70">Fontes: BQRs do SQE (atual e legado, sem cancelados), Impacto Manufatura e Paradas de Linha, e as melhorias das listas mestras. O motor só lê os dados; o único registro gravado é o seu feedback.</p>
+      </article>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/testes_dev/motor_deteccao.js') }}?v=20261028-v2b"></script>
+{% endblock %}

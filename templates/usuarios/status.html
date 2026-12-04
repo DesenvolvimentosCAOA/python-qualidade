@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Status de Usuários{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261013a') }}">
+<div class="ust">
+  <header class="ust-head">
+    <div class="ust-head-title">
+      <span class="ust-head-icon" aria-hidden="true"><i class="bi bi-activity"></i></span>
+      <div>
+        <h1>Status de usuários</h1>
+        <p>Sessões ativas e a página em uso por cada usuário no QAPP.</p>
+      </div>
+    </div>
+    <div class="ust-head-actions">
+      <span class="ust-live" id="online-live" aria-live="polite"><span class="ust-live-dot" aria-hidden="true"></span><span id="online-live-text">Atualização automática a cada 10 s</span></span>
+      <button type="button" id="online-refresh" class="btn btn-sm btn-outline gap-2">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+        Atualizar
+      </button>
+    </div>
+  </header>
+
+  <section class="ust-kpis" aria-label="Resumo de presença">
+    <div class="ust-kpi tone-success">
+      <i class="bi bi-broadcast-pin" aria-hidden="true"></i>
+      <span class="ust-kpi-label">Ativos agora</span>
+      <span id="online-count" class="ust-kpi-value">0</span>
+      <span class="ust-kpi-desc">Atividade nos últimos 90 segundos</span>
+    </div>
+    <div class="ust-kpi tone-warning">
+      <i class="bi bi-clock-history" aria-hidden="true"></i>
+      <span class="ust-kpi-label">Atividade recente</span>
+      <span id="online-recent-count" class="ust-kpi-value">0</span>
+      <span class="ust-kpi-desc">Presença dentro da janela de 3 minutos</span>
+    </div>
+    <div class="ust-kpi">
+      <i class="bi bi-grid" aria-hidden="true"></i>
+      <span class="ust-kpi-label">Sistemas em uso</span>
+      <span id="online-system-count" class="ust-kpi-value">0</span>
+      <span class="ust-kpi-desc">Atualizado às <span id="online-updated">--:--</span></span>
+    </div>
+  </section>
+
+  <section class="ust-panel" aria-label="Sessões">
+    <div class="ust-toolbar">
+      <label class="input input-bordered input-sm flex w-full items-center gap-2">
+        <i class="bi bi-search text-base-content/45" aria-hidden="true"></i>
+        <input id="online-search" type="search" class="grow" placeholder="Usuário, matrícula, setor, sistema ou página" aria-label="Buscar sessões" autocomplete="off">
+      </label>
+      <div class="ust-segment" role="group" aria-label="Filtrar por presença" id="online-presence-filter">
+        <button type="button" data-presence="" aria-pressed="true">Todos</button>
+        <button type="button" data-presence="online" aria-pressed="false">Ativos agora</button>
+        <button type="button" data-presence="recent" aria-pressed="false">Recentes</button>
+      </div>
+      <select id="online-system-filter" class="select select-bordered select-sm w-full" aria-label="Filtrar por sistema">
+        <option value="">Todos os sistemas</option>
+      </select>
+    </div>
+
+    <div class="ust-table-wrap">
+      <table class="table table-sm ust-table" id="online-table">
+        <thead>
+          <tr>
+            <th scope="col" class="w-64">Usuário</th>
+            <th scope="col" class="w-36">Presença</th>
+            <th scope="col" class="w-40">Sistema</th>
+            <th scope="col" class="w-64">Página atual</th>
+            <th scope="col" class="w-40">Setor</th>
+            <th scope="col" class="w-48">Cargo e nível</th>
+            <th scope="col" class="w-40">Sessão iniciada</th>
+            <th scope="col" class="w-44">Última atividade</th>
+            <th scope="col" class="w-32">Origem/IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="9" class="py-10 text-center text-base-content/55"><span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Carregando sessões...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="ust-foot">
+      <p id="online-status" aria-live="polite">Buscando dados...</p>
+      <p id="online-visible-count">0 sessões exibidas</p>
+    </div>
+  </section>
+</div>
+<div id="online-data" class="hidden" data-users='{{ online_users|default([])|tojson }}'></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/usuarios/status.js', v='20261013a') }}"></script>
+{% endblock %}

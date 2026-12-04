@@ -1,0 +1,61 @@
+{# Modais compartilhados das Listas Mestras (SQE, Logística e Nacionais). #}
+{% if not read_only %}
+<dialog id="lm-modal" class="modal">
+  <div class="modal-box max-w-5xl rounded-box">
+    <div class="mb-5 flex items-start justify-between gap-4 border-b border-base-300 pb-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-primary">Lista Mestra</p>
+        <h3 id="lm-modal-title" class="mt-1 text-xl font-black">Registro</h3>
+        <p id="lm-modal-subtitle" class="text-sm text-base-content/65 mt-1"></p>
+      </div>
+      <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost" aria-label="Fechar">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button></form>
+    </div>
+    <div id="lm-form-validation" class="alert alert-error hidden mb-4">
+      <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+      <span id="lm-form-validation-text"></span>
+    </div>
+    <div id="lm-form-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+    <div class="modal-action">
+      <button id="lm-btn-save" type="button" class="btn btn-primary gap-2">
+        <i class="bi bi-check2" aria-hidden="true"></i>
+        Salvar
+      </button>
+      <form method="dialog"><button class="btn btn-ghost">Cancelar</button></form>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+{% endif %}
+
+<dialog id="lm-detail-modal" class="modal">
+  <div class="modal-box max-w-5xl rounded-box">
+    <div class="mb-4 flex items-start justify-between gap-4 border-b border-base-300 pb-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-primary">Visualização</p>
+        <h3 id="lm-detail-title" class="mt-1 text-xl font-black">Detalhes do BQR</h3>
+        <p id="lm-detail-subtitle" class="text-sm text-base-content/65 mt-1"></p>
+      </div>
+      <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost" aria-label="Fechar">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button></form>
+    </div>
+    <div id="lm-detail-tabs" class="tabs tabs-bordered mb-4 hidden" role="tablist">
+      <button type="button" role="tab" class="tab tab-active gap-2" data-lm-detail-tab="dados"><i class="bi bi-file-text" aria-hidden="true"></i>Dados do BQR</button>
+      <button type="button" role="tab" class="tab gap-2" data-lm-detail-tab="evidencias"><i class="bi bi-images" aria-hidden="true"></i>Evidências</button>
+      {% if kind == 'melhoria' %}
+      <button type="button" role="tab" class="tab gap-2" data-lm-detail-tab="respostas"><i class="bi bi-chat-left-text" aria-hidden="true"></i>Respostas</button>
+      {% endif %}
+    </div>
+    <div id="lm-detail-content" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm"></div>
+    <div id="lm-detail-evidence-content" class="hidden text-sm"></div>
+    <div id="lm-detail-response-content" class="hidden text-sm"></div>
+    <div class="modal-action">
+      <form method="dialog"><button class="btn">Fechar</button></form>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+<input id="lm-import-file" type="file" accept=".xlsx,.xlsm" class="hidden" />

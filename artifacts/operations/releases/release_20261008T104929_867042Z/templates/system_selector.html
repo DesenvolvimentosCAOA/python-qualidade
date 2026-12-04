@@ -1,0 +1,78 @@
+{% set hide_sidebar_button = True %}{% extends 'base.html' %}
+{% block title %}Central de Sistemas | QAPP{% endblock %}
+{% block main_extra_classes %}system-central-main{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/system_selector.css', v='20261005a') }}">
+{% set system_cards = {
+  'sqe': {'abbr': 'SQE', 'label': 'SQE', 'fallback': 'bi-clipboard-check'},
+  'logistica': {'abbr': 'LOG', 'label': 'Logística', 'fallback': 'bi-truck'},
+  'fqe': {'abbr': 'FQE', 'label': 'FQE', 'fallback': 'bi-gear-wide-connected'},
+  'banco-dados': {'abbr': 'DB', 'label': 'Banco de Dados', 'fallback': 'bi-database'},
+  'salvage': {'abbr': 'SVG', 'label': 'Salvage', 'fallback': 'bi-tools'},
+  'administrativo': {'abbr': 'ADM', 'label': 'Administrativo', 'fallback': 'bi-building-gear'},
+  'trim-shop': {'abbr': 'TRIM', 'label': 'Trim Shop', 'fallback': 'bi-scissors'},
+  'body-shop': {'abbr': 'BODY', 'label': 'Body Shop', 'fallback': 'bi-car-front-fill'},
+  'paint-shop': {'abbr': 'PAINT', 'label': 'Paint Shop', 'fallback': 'bi-brush-fill'},
+  'usuarios': {'abbr': 'USERS', 'label': 'Usuários', 'fallback': 'bi-people'},
+  'financeiro': {'abbr': 'FIN', 'label': 'Financeiro', 'fallback': 'bi-cash-coin'},
+  'dashboards': {'abbr': 'DASH', 'label': 'Dashboards', 'fallback': 'bi-bar-chart-line'},
+  'testes-dev': {'abbr': 'DEV', 'label': 'Testes DEV', 'fallback': 'bi-code-square'},
+  'nacionais': {'abbr': 'BR', 'label': 'Nacionais', 'fallback': 'bi-flag'},
+  'fai': {'abbr': 'FAI', 'label': 'FAI', 'fallback': 'bi-clipboard2-data-fill'}
+} %}
+{% set system_categories = [
+  {'key': 'qualidade', 'name': 'Qualidade', 'description': 'Qualidade, fornecedores, nacionais e indicadores.', 'icon': 'bi-patch-check', 'modules': ['sqe', 'fqe', 'nacionais', 'salvage', 'dashboards', 'fai']},
+  {'key': 'processo', 'name': 'Processo', 'description': 'Logística e áreas produtivas da planta.', 'icon': 'bi-diagram-3', 'modules': ['logistica', 'trim-shop', 'paint-shop', 'body-shop']},
+  {'key': 'staff', 'name': 'Staff', 'description': 'Administração, finanças e gestão de usuários.', 'icon': 'bi-people', 'modules': ['administrativo', 'financeiro', 'usuarios']},
+  {'key': 'sistema', 'name': 'Sistema', 'description': 'Dados, desenvolvimento e ferramentas técnicas.', 'icon': 'bi-cpu', 'modules': ['banco-dados', 'testes-dev']}
+] %}
+<section class="system-selector-page" aria-labelledby="system-selector-title">
+  <header class="system-selector-header">
+    <div class="system-selector-intro">
+      <p class="system-selector-eyebrow">Bem-vindo ao QAPP</p>
+      <h1 id="system-selector-title">Central de Sistemas</h1>
+      <p class="system-selector-description">Qualidade, processos, pessoas e sistemas em um só lugar.</p>
+    </div>
+    <div class="system-selector-overview" aria-label="{{ systems|length }} módulos disponíveis">
+      <span class="system-overview-icon" aria-hidden="true"><i class="bi bi-grid-fill"></i></span>
+      <div class="system-overview-count"><span>Módulos disponíveis</span><strong>{{ systems|length }}</strong></div>
+      <p>Seu ambiente de trabalho<br>conectado ao QAPP.</p>
+    </div>
+  </header>
+  <div id="system-modules" class="system-category-list" aria-label="Categorias de sistemas">
+    {% for category in system_categories %}
+      {% set visible = namespace(modules=[]) %}
+      {% for sys in category.modules %}{% if sys in systems %}{% set visible.modules = visible.modules + [sys] %}{% endif %}{% endfor %}
+      {% if visible.modules %}
+      <details class="collapse system-category" id="category-{{ category.key }}">
+        <summary class="collapse-title system-category-summary">
+          <span class="system-category-icon" aria-hidden="true"><i class="bi {{ category.icon }}"></i></span>
+          <span class="badge badge-outline system-category-total" aria-label="{{ visible.modules|length }} módulos">{{ visible.modules|length }}</span>
+          <span class="system-category-name">{{ category.name }}</span>
+          <span class="system-category-description">{{ category.description }}</span>
+          <span class="system-category-action"><span>Acessar módulos</span><i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+        </summary>
+        <div class="collapse-content system-category-content">
+          <nav class="system-selector-grid" aria-label="Módulos de {{ category.name }}">
+            {% for sys in visible.modules %}
+            {% set card = system_cards.get(sys, {'abbr': sys|upper, 'label': SYSTEM_TITLES.get(sys, sys), 'fallback': 'bi-grid'}) %}
+            <a href="{{ url_for('main.system_home', name=sys) }}" class="system-select-button" aria-label="Abrir sistema {{ card.label }}">
+              <span class="system-select-icon" aria-hidden="true">
+                <i class="bi {{ card.fallback }}"></i>
+                <img src="{{ url_for('static', filename='img/system-icon/sistema_' ~ card.abbr|lower ~ '.png') }}" alt="" loading="lazy" decoding="async" onload="this.parentElement.classList.add('has-image')" onerror="this.remove()">
+              </span>
+              <span class="system-select-name">{{ card.label }}</span>
+              <i class="bi bi-arrow-up-right system-select-arrow" aria-hidden="true"></i>
+            </a>
+            {% endfor %}
+          </nav>
+        </div>
+      </details>
+      {% endif %}
+    {% endfor %}
+    {% if not systems %}<div class="system-selector-empty alert"><i class="bi bi-lock" aria-hidden="true"></i><span>Nenhum módulo disponível para seu perfil.</span></div>{% endif %}
+  </div>
+  <footer class="system-selector-footer"><div><strong>QAPP</strong><span>Central de Sistemas</span></div><a href="{{ url_for('main.user_perfil') }}">Minha conta <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></footer>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/system_selector.js', v='20261006a') }}"></script>{% endblock %}

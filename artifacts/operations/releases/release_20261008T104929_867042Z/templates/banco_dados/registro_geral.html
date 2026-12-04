@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+
+{% block title %}Banco de Dados - Registro Geral{% endblock %}
+
+{% block content %}
+<div
+  id="registro-geral-root"
+  class="space-y-5 px-2 md:px-0"
+  data-is-admin="{{ 'true' if is_admin else 'false' }}"
+  data-can-manage-tools="{{ 'true' if can_manage_tools else 'false' }}"
+  data-catalog-url="{{ url_for('main.bd_registro_geral_catalog') }}"
+  data-rows-url-template="{{ url_for('main.bd_registro_geral_rows', system_key='__SYSTEM__', table_name='__TABLE__') }}"
+  data-update-url-template="{{ url_for('main.bd_registro_geral_update_row', system_key='__SYSTEM__', table_name='__TABLE__', row_id=0) }}"
+  data-delete-url-template="{{ url_for('main.bd_registro_geral_delete_row', system_key='__SYSTEM__', table_name='__TABLE__', row_id=0) }}"
+  data-bulk-delete-url-template="{{ url_for('main.bd_registro_geral_delete_bulk', system_key='__SYSTEM__', table_name='__TABLE__') }}"
+  data-clear-url-template="{{ url_for('main.bd_registro_geral_clear_table', system_key='__SYSTEM__', table_name='__TABLE__') }}"
+  data-export-url-template="{{ url_for('main.bd_registro_geral_export', system_key='__SYSTEM__', table_name='__TABLE__') }}"
+  data-import-url-template="{{ url_for('main.bd_registro_geral_import', system_key='__SYSTEM__', table_name='__TABLE__') }}"
+>
+  <section class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm">
+    <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+      <div class="min-w-0">
+        <p class="text-xs font-semibold uppercase tracking-[0.22em] text-primary/70">Banco de Dados</p>
+        <div class="mt-2 flex items-center gap-3">
+          <span class="grid h-12 w-12 place-items-center rounded-xl bg-primary/10 text-primary">
+            <span class="material-icons text-3xl">storage</span>
+          </span>
+          <div>
+            <h1 class="page-title m-0">Registro Geral</h1>
+            <p class="mt-1 max-w-4xl text-sm text-base-content/65">
+              Catálogo unificado das tabelas dos sistemas. Abra uma tabela para pesquisar, editar, importar, exportar e administrar registros.
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2 sm:flex-row xl:items-center">
+        <label class="input input-bordered flex items-center gap-2 w-full sm:w-96">
+          <span class="material-icons text-base-content/60">search</span>
+          <input id="rg-catalog-search" type="text" class="grow" placeholder="Buscar sistema ou tabela..." />
+        </label>
+        <button id="rg-reload-catalog" type="button" class="btn btn-outline gap-2">
+          <span class="material-icons text-base">sync</span>
+          Atualizar
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs uppercase tracking-[0.2em] text-base-content/50">Sistemas</p>
+          <p id="rg-stats-systems" class="mt-1 text-3xl font-black">0</p>
+        </div>
+        <span class="material-icons rounded-xl bg-info/10 p-3 text-info">hub</span>
+      </div>
+    </div>
+    <div class="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs uppercase tracking-[0.2em] text-base-content/50">Tabelas</p>
+          <p id="rg-stats-tables" class="mt-1 text-3xl font-black">0</p>
+        </div>
+        <span class="material-icons rounded-xl bg-secondary/10 p-3 text-secondary">table_chart</span>
+      </div>
+    </div>
+    <div class="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs uppercase tracking-[0.2em] text-base-content/50">Linhas mapeadas</p>
+          <p id="rg-stats-rows" class="mt-1 text-3xl font-black">0</p>
+        </div>
+        <span class="material-icons rounded-xl bg-success/10 p-3 text-success">dataset</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="rg-feedback" class="hidden alert"></div>
+
+  <div id="rg-catalog" class="space-y-5">
+    <div class="card bg-base-100 shadow border border-base-300">
+      <div class="card-body py-10 items-center text-center text-base-content/65">
+        <span class="loading loading-spinner loading-md"></span>
+        <p>Carregando catálogo de bancos...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="rg-table-modal" class="modal">
+  <div class="modal-box max-w-[96rem] p-0">
+    <div class="border-b border-base-300 bg-base-100 px-5 py-4 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="rg-active-system-badge" class="badge badge-primary"></span>
+          <span class="badge badge-outline gap-1"><span class="material-icons text-[14px]">table_chart</span>Tabela</span>
+        </div>
+        <h3 id="rg-active-table-title" class="text-xl font-semibold mt-2 break-all">Tabela</h3>
+        <p id="rg-active-table-meta" class="text-sm text-base-content/65 mt-1"></p>
+      </div>
+      <div class="flex flex-col gap-2 xl:items-end">
+        <div class="flex flex-wrap gap-2 justify-end">
+          <label class="input input-bordered flex items-center gap-2 w-full sm:w-80">
+            <span class="material-icons text-base-content/60">search</span>
+            <input id="rg-row-search" type="text" class="grow" placeholder="Pesquisar conteúdo da tabela..." />
+          </label>
+          <button id="rg-refresh-table" type="button" class="btn btn-outline gap-2">
+            <span class="material-icons text-base">sync</span>
+            Atualizar
+          </button>
+          <div id="rg-tools-dropdown" class="dropdown dropdown-end {{ '' if can_manage_tools else 'hidden' }}">
+            <button id="rg-tools-button" type="button" tabindex="0" class="btn btn-outline">
+              <span class="material-icons text-base">build</span>
+              Ferramentas
+            </button>
+            <ul tabindex="0" class="dropdown-content menu z-[60] mt-2 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-xl">
+              <li>
+                <button id="rg-export-table" type="button"><span class="material-icons text-base">download</span>Exportar XLSX</button>
+              </li>
+              <li id="rg-import-table-item">
+                <button id="rg-import-table" type="button"><span class="material-icons text-base">upload_file</span>Importar XLSX</button>
+              </li>
+              <li>
+                <button id="rg-delete-selected" type="button" class="text-error" disabled><span class="material-icons text-base">delete_sweep</span>Excluir selecionados</button>
+              </li>
+              <li>
+                <button id="rg-clear-table" type="button" class="text-error"><span class="material-icons text-base">cleaning_services</span>Limpar tabela</button>
+              </li>
+            </ul>
+          </div>
+          <button id="rg-close-table" type="button" class="btn btn-ghost">Fechar</button>
+        </div>
+        <div class="text-xs text-base-content/55">
+          Máximo de 200 linhas por carregamento. A pesquisa busca em todas as colunas da tabela.
+        </div>
+      </div>
+    </div>
+
+    <div class="px-5 py-4 space-y-4">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex flex-wrap gap-2 text-sm">
+          <span id="rg-table-total-badge" class="badge badge-ghost">0 linhas</span>
+          <span id="rg-table-selected-badge" class="badge badge-ghost hidden">0 selecionadas</span>
+        </div>
+        <div class="join self-end">
+          <button id="rg-prev-page" type="button" class="btn btn-outline join-item">Anterior</button>
+          <button id="rg-next-page" type="button" class="btn btn-outline join-item">Próxima</button>
+        </div>
+      </div>
+
+      <div id="rg-table-container" class="overflow-auto rounded-2xl border border-base-300 bg-base-100 min-h-[18rem]"></div>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button>Fechar</button>
+  </form>
+</dialog>
+
+<input id="rg-import-file" type="file" accept=".xlsx,.xlsm" class="hidden" />
+
+<dialog id="rg-edit-modal" class="modal">
+  <div class="modal-box max-w-3xl">
+    <div class="flex items-center justify-between gap-3">
+      <div>
+        <h3 class="text-lg font-semibold">Editar linha</h3>
+        <p id="rg-edit-meta" class="text-sm text-base-content/65 mt-1"></p>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="btn btn-ghost btn-sm">Fechar</button>
+      </form>
+    </div>
+    <div id="rg-edit-feedback" class="hidden alert mt-4"></div>
+    <form id="rg-edit-form" class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4"></form>
+    <div class="modal-action">
+      <button id="rg-save-edit" type="button" class="btn btn-primary">Salvar</button>
+      <form method="dialog">
+        <button type="submit" class="btn">Cancelar</button>
+      </form>
+    </div>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/banco_dados/registro_geral.js', v='20260625b') }}"></script>
+{% endblock %}

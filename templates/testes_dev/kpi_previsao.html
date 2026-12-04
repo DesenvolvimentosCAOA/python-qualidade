@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}Testes DEV - KPI de Previsão{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/testes_dev/kpi_previsao.css') }}?v=20261028-v2">
+
+<main id="kp-root" class="kp-page space-y-4"
+  data-visao-url="{{ url_for('main.testes_dev_kpi_previsao_visao') }}"
+  data-pns-url="{{ url_for('main.testes_dev_kpi_previsao_pns') }}"
+  data-motor-url="{{ url_for('main.testes_dev_motor_deteccao') }}">
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+        <i class="bi bi-graph-up-arrow text-2xl" aria-hidden="true"></i>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Testes DEV · Qualidade</p>
+        <h1 class="page-title m-0 mt-1">KPI de Previsão</h1>
+        <p class="mt-1 text-sm text-base-content/60">Quanto deve acontecer nos próximos meses e quais peças devem aparecer — com o erro real medido de cada previsão.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <span id="kp-ref" class="badge badge-ghost h-auto py-1 text-xs">Carregando...</span>
+      <button id="kp-refresh" type="button" class="btn btn-outline btn-sm gap-1"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar</button>
+    </div>
+  </header>
+
+  <nav class="flex flex-wrap gap-1 border-b border-base-300" role="tablist" aria-label="Série prevista">
+    {% for key, meta in series.items() %}
+    <button type="button" class="kp-tab" role="tab" data-serie="{{ key }}" aria-selected="{{ 'true' if loop.first else 'false' }}" {% if not loop.first %}tabindex="-1"{% endif %}>
+      {{ meta.label }}
+    </button>
+    {% endfor %}
+  </nav>
+
+  <div id="kp-state" class="kp-panel p-10 text-center text-sm text-base-content/55">
+    <span class="loading loading-spinner loading-md text-primary"></span><p class="mt-2">Calculando previsões e validando com os meses anteriores...</p>
+  </div>
+
+  <div id="kp-content" class="hidden space-y-4">
+    <dl id="kp-kpis" class="kp-panel grid grid-cols-2 divide-base-300 sm:grid-cols-3 xl:grid-cols-6 xl:divide-x"></dl>
+    <p id="kp-aviso" class="hidden rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm"></p>
+
+    <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <article class="kp-panel p-3">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">Histórico mensal e previsão <span id="kp-unit" class="font-normal text-base-content/55"></span></h2>
+          <ul class="flex flex-wrap gap-3 text-xs text-base-content/65" aria-label="Legenda">
+            <li><span class="kp-key kp-key-real"></span>Realizado</li>
+            <li><span class="kp-key kp-key-nodata"></span>Sem dados no sistema</li>
+            <li><span class="kp-key kp-key-now"></span>Mês atual (observado + projeção)</li>
+            <li><span class="kp-key kp-key-fc"></span>Previsão (faixa ~80%)</li>
+          </ul>
+        </div>
+        <div id="kp-chart" class="kp-chart" role="img" aria-label="Gráfico de barras do histórico e da previsão"></div>
+        <p id="kp-segmento" class="mt-2 text-xs text-base-content/55"></p>
+      </article>
+
+      <article class="kp-panel overflow-hidden">
+        <h2 class="border-b border-base-300 px-3 py-2 text-sm font-bold">Validação do modelo</h2>
+        <div class="space-y-3 p-3">
+          <p id="kp-modelo" class="text-sm"></p>
+          <div class="overflow-x-auto">
+            <table class="table table-xs">
+              <thead><tr><th>Mês</th><th class="text-right">Real</th><th class="text-right">Previsto</th><th class="text-right">Erro</th></tr></thead>
+              <tbody id="kp-backtest"></tbody>
+            </table>
+          </div>
+          <div>
+            <p class="mb-1 text-xs font-semibold text-base-content/60">Modelos testados (erro médio, menor é melhor)</p>
+            <ul id="kp-comparacao" class="space-y-1 text-xs"></ul>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <article class="kp-panel overflow-hidden">
+      <div class="flex flex-col gap-2 border-b border-base-300 px-3 py-2 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 class="text-sm font-bold">Peças com maior chance de ocorrência em <span id="kp-pn-mes">—</span></h2>
+          <p id="kp-pn-confianca" class="text-xs text-base-content/60"></p>
+        </div>
+        <label class="input input-bordered input-sm flex items-center gap-2 lg:w-64">
+          <i class="bi bi-funnel text-base-content/40" aria-hidden="true"></i>
+          <input id="kp-pn-filtro" type="search" class="min-w-0 grow" placeholder="Filtrar Part Number ou nome" autocomplete="off" aria-label="Filtrar peças">
+        </label>
+      </div>
+      <div class="kp-table-wrap">
+        <table class="table table-sm kp-table">
+          <thead>
+            <tr><th class="w-8">#</th><th>Part Number</th><th class="text-right">Esperado</th><th>Chance de ocorrer</th>
+              <th>Últimos {{ pn_window }} meses</th><th class="text-right">3 meses × 3 anteriores</th><th>Tendência</th><th class="text-right">Mês atual</th><th>Última</th><th class="text-right">Ação</th></tr>
+          </thead>
+          <tbody id="kp-pn-body"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <details class="kp-panel">
+      <summary class="cursor-pointer px-3 py-2 text-sm font-bold">Como é calculado</summary>
+      <div class="grid gap-4 border-t border-base-300 p-3 text-sm text-base-content/75 lg:grid-cols-2">
+        <div class="space-y-2">
+          <p><strong>Volume por série.</strong> Cada série (BQRs, peças, impactos, paradas) é prevista separadamente, sem somar unidades diferentes.
+            Meses sem cobertura no sistema (como a transição do legado para o sistema atual) não contam como zero: o modelo usa o trecho contínuo mais recente com dados.</p>
+          <p><strong>Escolha do modelo.</strong> Para cada série são testados:
+            {% for key, text in model_labels.items() %}<em>{{ text }}</em>{{ ', ' if not loop.last else '.' }}{% endfor %}
+            Cada um prevê os últimos meses fechados como se ainda não tivessem acontecido; vence o de menor erro (WAPE). A faixa de ~80% vem desses erros.</p>
+          <p><strong>Mês atual.</strong> Observado até hoje + previsão proporcional aos dias que faltam.</p>
+        </div>
+        <div class="space-y-2">
+          <p><strong>Por Part Number.</strong> Taxa mensal dos últimos {{ pn_window }} meses fechados, com meia-vida de {{ pn_half_life|int }} meses
+            (meses recentes pesam mais) e encolhimento para a média geral (peças com um surto isolado não dominam o ranking).
+            A chance de ocorrer é P(≥1) de uma distribuição de Poisson com essa taxa.</p>
+          <p><strong>Confiabilidade do ranking.</strong> A mesma regra é aplicada nos últimos {{ backtest_pn }} meses fechados: das 20 peças com maior previsão, quantas realmente ocorreram,
+            comparado com a taxa de ocorrência de uma peça qualquer (taxa base).</p>
+          <p><strong>Tendência.</strong> Alta/queda somente quando os últimos 3 meses diferem dos 3 anteriores de forma estatisticamente significativa (p &lt; 0,05).</p>
+        </div>
+      </div>
+    </details>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/testes_dev/kpi_previsao.js') }}?v=20261028-v2b"></script>
+{% endblock %}

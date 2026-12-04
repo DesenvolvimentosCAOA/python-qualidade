@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block title %}Consulta de Peças — SQE{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/consulta_pecas.css', v='20261013a') }}">
+<div id="sqe-pecas-root" class="cp"
+     data-api-rows="{{ url_for('main.sq_consultas_pecas_data') }}"
+     data-brand-chery="{{ url_for('static', filename='img/brands/chery.png') }}"
+     data-brand-changan="{{ url_for('static', filename='img/brands/changan.png') }}"
+     data-brand-hyundai="{{ url_for('static', filename='img/brands/hyundai.png') }}">
+
+  <header class="cp-head">
+    <div class="cp-head-title">
+      <span class="cp-head-icon" aria-hidden="true"><i class="bi bi-upc-scan"></i></span>
+      <div>
+        <h1>Consulta de peças</h1>
+        <p>Catálogo da base Master: Part Number, nomes e aplicação por versão e estação.</p>
+      </div>
+    </div>
+    <dl class="cp-stats" aria-label="Resumo do catálogo">
+      <div><dt>Peças</dt><dd id="stat-total">—</dd></div>
+      <div><dt>Com imagem</dt><dd id="stat-image">—</dd></div>
+      <div><dt>Nacionais</dt><dd id="stat-nacional">—</dd></div>
+    </dl>
+  </header>
+
+  <section class="cp-search" role="search" aria-label="Buscar e filtrar peças">
+    <label class="input input-bordered cp-search-input" for="busca-master">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input id="busca-master" type="search" class="grow" placeholder="Part Number, nome da peça (PT ou EN), versão ou estação" autocomplete="off" spellcheck="false" aria-describedby="busca-hint">
+      <kbd class="kbd kbd-sm" aria-hidden="true">/</kbd>
+    </label>
+    <p class="cp-hint" id="busca-hint">Vários termos são combinados (ex.: <span class="cp-mono">T1E farol</span>). Acentos são ignorados.</p>
+
+    <div class="cp-brands" id="cp-brand-chips" role="group" aria-label="Filtrar por marca"></div>
+
+    <div class="cp-filters">
+      <label class="cp-field">
+        <span>Versão</span>
+        <select id="filter-modelo" class="select select-bordered select-sm"><option value="">Todas</option></select>
+      </label>
+      <label class="cp-field">
+        <span>Estação</span>
+        <select id="filter-estacao" class="select select-bordered select-sm"><option value="">Todas</option></select>
+      </label>
+      <label class="cp-field">
+        <span>Ordenar por</span>
+        <select id="sort-master" class="select select-bordered select-sm">
+          <option value="relevance">Relevância</option>
+          <option value="pn-asc">Part Number</option>
+          <option value="name-asc">Nome (A–Z)</option>
+          <option value="brand-asc">Marca</option>
+          <option value="versions-desc">Mais versões</option>
+        </select>
+      </label>
+      <label class="cp-toggle">
+        <input id="filter-image-only" type="checkbox" class="toggle toggle-sm toggle-primary">
+        <span>Só com imagem</span>
+      </label>
+      <button id="btn-clear-filters" type="button" class="btn btn-ghost btn-sm" disabled>
+        <i class="bi bi-x-circle" aria-hidden="true"></i> Limpar filtros
+      </button>
+    </div>
+  </section>
+
+  <div class="cp-workspace">
+    <section class="cp-results" aria-labelledby="result-count">
+      <div class="cp-toolbar">
+        <div class="cp-toolbar-count">
+          <h2 id="result-count">Carregando…</h2>
+          <span id="page-range" class="cp-muted"></span>
+        </div>
+        <div class="cp-toolbar-actions">
+          <div class="cp-view" role="group" aria-label="Modo de exibição">
+            <button type="button" class="btn btn-sm" data-view="lista" aria-pressed="true" title="Lista"><i class="bi bi-list-ul" aria-hidden="true"></i><span>Lista</span></button>
+            <button type="button" class="btn btn-sm" data-view="grade" aria-pressed="false" title="Grade"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i><span>Grade</span></button>
+          </div>
+          <label class="cp-field cp-field--inline">
+            <span>Por página</span>
+            <select id="page-size" class="select select-bordered select-sm">
+              <option value="25">25</option>
+              <option value="50" selected>50</option>
+              <option value="100">100</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div id="cp-status" class="cp-status" role="status" aria-live="polite"></div>
+      <div id="tab-master" class="cp-body" aria-busy="true"></div>
+
+      <nav class="cp-pagination" aria-label="Paginação">
+        <button id="btn-first" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Primeira página" title="Primeira página"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></button>
+        <button id="btn-prev" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Página anterior" title="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <span id="page-label" class="cp-page-label">0 / 0</span>
+        <button id="btn-next" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Próxima página" title="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        <button id="btn-last" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Última página" title="Última página"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+      </nav>
+    </section>
+
+    <aside id="cp-detail" class="cp-detail" aria-label="Detalhe da peça">
+      <div class="cp-detail-empty">
+        <i class="bi bi-cursor" aria-hidden="true"></i>
+        <strong>Selecione uma peça</strong>
+        <span>Clique em uma linha ou pressione Enter para ver a ficha completa aqui.</span>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<dialog id="modal-peca-detail" class="modal" aria-label="Detalhe da peça">
+  <div class="modal-box cp-modal-box">
+    <div id="detail-content"></div>
+    <div class="cp-modal-foot">
+      <form method="dialog"><button class="btn btn-sm">Fechar</button></form>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>Fechar</button></form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script src="{{ url_for('static', filename='js/sqe/reclamacao/pecas.js') }}?v=20261013a"></script>
+{% endblock %}

@@ -1,0 +1,242 @@
+{% extends 'base.html' %}
+
+{% block title %}Galpão - Estoque{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/galpao_estoque.css', v='20261009c') }}">
+<style>
+  /* Modal de detalhe limitado à altura da tela (conteúdo rola por dentro). */
+  .estoque-detail-modal-box {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    width: min(64rem, calc(100vw - 2rem));
+    max-width: 64rem;
+    max-height: calc(100dvh - 2rem);
+    overflow: hidden;
+  }
+  .estoque-detail-modal-scroll {
+    min-width: 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  @media (max-width: 640px) {
+    .estoque-detail-modal-box { width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); }
+  }
+</style>
+
+<div
+  id="sqe-galpao-estoque-root"
+  class="ge-page"
+  data-data-url="{{ url_for('main.sq_galpao_estoque_data') }}"
+  data-detail-url-base="/sqe/galpao/estoque"
+  data-bi-url="{{ url_for('main.api_bi_sqe_galpao_estoque') }}"
+  data-bi-token="{{ bi_copy_token or '' }}"
+  data-add-id-url="{{ url_for('main.sq_galpao_estoque_add_id') }}"
+  data-import-url="{{ url_for('main.sq_galpao_estoque_import') }}"
+  data-export-url="{{ url_for('main.sq_galpao_estoque_export') }}"
+  data-is-admin="{{ 'true' if is_admin else 'false' }}"
+>
+  <script id="ge-labels" type="application/json">{{ {'aging': aging_filters, 'approval': approval_filters} | tojson }}</script>
+
+  <header class="ge-head">
+    <div class="ge-head-title">
+      <span class="ge-head-icon" aria-hidden="true"><i class="bi bi-boxes"></i></span>
+      <div class="min-w-0">
+        <h1>Estoque do Galpão</h1>
+        <p id="ge-head-meta" class="ge-head-meta" aria-live="polite">Carregando estoque...</p>
+      </div>
+    </div>
+    <div class="ge-head-actions">
+      <div class="dropdown dropdown-end">
+        <button tabindex="0" class="btn btn-ghost btn-sm gap-2" type="button" aria-haspopup="menu">
+          <i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i>Exportar XLSX<i class="bi bi-chevron-down text-xs" aria-hidden="true"></i>
+        </button>
+        <ul tabindex="0" class="dropdown-content menu z-[30] mt-2 w-64 rounded-lg border border-base-300 bg-base-100 p-2 shadow-xl">
+          <li><button id="estoque-export-filtered-btn" type="button"><i class="bi bi-funnel" aria-hidden="true"></i><span><strong class="block">Itens filtrados</strong><small class="text-base-content/55">Busca, filtros e ordenação atuais</small></span></button></li>
+          <li><button id="estoque-export-all-btn" type="button"><i class="bi bi-database-down" aria-hidden="true"></i><span><strong class="block">Todos os itens</strong><small class="text-base-content/55">Estoque completo</small></span></button></li>
+        </ul>
+      </div>
+      {% if is_admin %}
+      <button id="estoque-copy-bi-btn" class="btn btn-ghost btn-sm gap-2" type="button"><i class="bi bi-link-45deg" aria-hidden="true"></i>Copiar link BI</button>
+      {% endif %}
+      <button id="ge-refresh" class="btn btn-primary btn-sm gap-2" type="button"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar</button>
+    </div>
+  </header>
+
+  <section class="ge-kpis" aria-label="Resumo do estoque filtrado">
+    <article class="ge-kpi" style="--ge-accent: var(--ge-primary)">
+      <span class="ge-kpi-label"><i class="bi bi-box-seam" aria-hidden="true"></i>Itens no estoque</span>
+      <strong id="estoque-total">0</strong>
+      <small id="ge-kpi-cancelled">registros consolidados</small>
+    </article>
+    <article class="ge-kpi" style="--ge-accent: var(--ge-info)">
+      <span class="ge-kpi-label"><i class="bi bi-stack" aria-hidden="true"></i>Quantidade de peças</span>
+      <strong id="estoque-pecas">0</strong>
+      <small>soma da quantidade dos itens</small>
+    </article>
+    <article class="ge-kpi" style="--ge-accent: var(--ge-success)">
+      <span class="ge-kpi-label"><i class="bi bi-check2-square" aria-hidden="true"></i>Coletados</span>
+      <strong id="ge-kpi-collected">0</strong>
+      <small id="ge-kpi-collected-sub">0% dos itens</small>
+    </article>
+    <article class="ge-kpi" style="--ge-accent: var(--ge-secondary)">
+      <span class="ge-kpi-label"><i class="bi bi-geo-alt" aria-hidden="true"></i>Endereçados</span>
+      <strong id="ge-kpi-addressed">0</strong>
+      <small id="ge-kpi-addressed-sub">0 sem endereço</small>
+    </article>
+    <article class="ge-kpi" style="--ge-accent: var(--ge-warning)">
+      <span class="ge-kpi-label"><i class="bi bi-arrow-left-right" aria-hidden="true"></i>Transferências</span>
+      <strong id="estoque-transferencias">0</strong>
+      <small>itens com observação de transferência</small>
+    </article>
+    <article class="ge-kpi" style="--ge-accent: var(--ge-error)">
+      <span class="ge-kpi-label"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Aging médio</span>
+      <strong id="ge-kpi-aging">—</strong>
+      <small id="ge-kpi-aging-sub">dias desde a coleta</small>
+    </article>
+  </section>
+
+  <section class="ge-insights">
+    <article class="ge-panel" aria-labelledby="ge-aging-title">
+      <header class="ge-panel-head"><h2 id="ge-aging-title">Aging desde a coleta</h2><p>Clique em uma faixa para filtrar</p></header>
+      <div id="ge-aging-bar" class="ge-bar" role="group" aria-label="Distribuição por aging"></div>
+      <div id="ge-aging-legend" class="ge-legend"></div>
+    </article>
+    <article class="ge-panel" aria-labelledby="ge-approval-title">
+      <header class="ge-panel-head"><h2 id="ge-approval-title">Validação BQR (reposição)</h2><p>Status DMS dos itens de reposição</p></header>
+      <div id="ge-approval-bar" class="ge-bar" role="group" aria-label="Distribuição por validação"></div>
+      <div id="ge-approval-legend" class="ge-legend"></div>
+    </article>
+  </section>
+
+  <section class="ge-toolbar" aria-label="Filtros do estoque">
+    <label class="input input-bordered input-sm ge-search" for="estoque-search">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input id="estoque-search" type="search" class="grow" placeholder="Buscar por modelo, BQR, PN, nome, problema, endereço ou observação..." autocomplete="off" aria-label="Buscar no estoque">
+    </label>
+    <label class="ge-field"><span>Origem</span>
+      <select id="estoque-filter-origem" class="select select-bordered select-sm">
+        <option value="">Todas</option>
+        <option value="nacional">Nacional</option>
+        <option value="reposicao">Reposição</option>
+        <option value="logistica">Logística</option>
+        <option value="subparte">Subparte</option>
+        <option value="movimentacao">Movimentação</option>
+      </select>
+    </label>
+    <label class="ge-field"><span>Marca</span>
+      <select id="estoque-filter-marca" class="select select-bordered select-sm">
+        <option value="">Todas</option>
+        <option value="chery">Chery</option>
+        <option value="changan">Changan</option>
+        <option value="nacional">Nacional</option>
+        <option value="outros">Outros</option>
+      </select>
+    </label>
+    <label class="ge-field"><span>Status do BQR</span>
+      <select id="estoque-filter-status" class="select select-bordered select-sm">
+        <option value="">Todos</option>
+        <option value="ativo">Ativo</option>
+        <option value="cancelado">Cancelado</option>
+      </select>
+    </label>
+    <label class="ge-field"><span>Ordenar por</span>
+      <select id="ge-order" class="select select-bordered select-sm">
+        <option value="recentes">Mais recentes</option>
+        <option value="aging_desc">Maior aging</option>
+        <option value="aging_asc">Menor aging</option>
+        <option value="qtde_desc">Maior quantidade</option>
+        <option value="bqr">BQR (A–Z)</option>
+        <option value="endereco">Endereço (A–Z)</option>
+      </select>
+    </label>
+    <label class="ge-field ge-field--compact"><span>Itens</span>
+      <select id="estoque-page-size" class="select select-bordered select-sm" aria-label="Itens por página">
+        <option value="10">10</option>
+        <option value="20" selected>20</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
+    </label>
+    <button id="estoque-clear-filters" class="btn btn-ghost btn-sm gap-2" type="button"><i class="bi bi-eraser" aria-hidden="true"></i>Limpar filtros</button>
+  </section>
+
+  <div id="ge-chips" class="ge-chips hidden" aria-label="Filtros ativos"></div>
+  <div id="estoque-feedback" class="estoque-feedback hidden alert"></div>
+
+  <section class="ge-table-frame" aria-label="Itens do estoque">
+    <div class="ge-table-scroll">
+      <table class="table table-sm ge-table">
+        <thead>
+          <tr>
+            <th class="ge-col-action">Ações</th>
+            <th class="ge-col-bqr">BQR</th>
+            <th>Modelo / Part Number</th>
+            <th>Part Name</th>
+            <th class="text-center">Qtde</th>
+            <th>Endereço</th>
+            <th>Coletado</th>
+            <th>Data Coleta / Aging</th>
+            <th>Descrição do Problema</th>
+            <th>Obs Transferência</th>
+          </tr>
+        </thead>
+        <tbody id="estoque-table-body">
+          <tr><td colspan="10" class="ge-empty-cell">Carregando estoque...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <footer class="ge-pagination">
+      <div>
+        <p id="estoque-result-label">0 registros encontrados</p>
+        <p id="estoque-range-label">Exibindo 0-0</p>
+      </div>
+      <div class="join">
+        <button id="estoque-first" class="btn btn-sm join-item" type="button" aria-label="Primeira página" title="Primeira página"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></button>
+        <button id="estoque-prev" class="btn btn-sm join-item" type="button" aria-label="Página anterior" title="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <span id="estoque-page-label" class="btn btn-sm join-item pointer-events-none" aria-live="polite">0 / 0</span>
+        <button id="estoque-next" class="btn btn-sm join-item" type="button" aria-label="Próxima página" title="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        <button id="estoque-last" class="btn btn-sm join-item" type="button" aria-label="Última página" title="Última página"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+      </div>
+    </footer>
+  </section>
+</div>
+
+<dialog id="estoque-detail-modal" class="modal">
+  <div class="modal-box estoque-detail-modal-box rounded-lg p-0">
+    <header class="estoque-detail-modal-header flex items-start justify-between gap-4 border-b border-base-300 px-5 py-4">
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.18em] text-primary">Galpão SQE</p>
+        <h3 id="ge-detail-title" class="mt-1 text-xl font-black">Visualização do BQR</h3>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="estoque-detail-id-badge" class="badge badge-primary badge-outline hidden h-auto min-h-7 px-3 py-1 text-center"></span>
+        <form method="dialog"><button class="btn btn-ghost btn-sm btn-square" aria-label="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button></form>
+      </div>
+    </header>
+    <div id="estoque-detail-content" class="estoque-detail-modal-scroll px-5 py-4"></div>
+    <footer class="estoque-detail-modal-footer flex justify-end border-t border-base-300 px-5 py-3">
+      <form method="dialog"><button class="btn btn-sm">Fechar</button></form>
+    </footer>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+<dialog id="estoque-add-id-modal" class="modal">
+  <div class="modal-box max-w-lg rounded-lg">
+    <h3 class="text-xl font-black">Adicionar ID</h3>
+    <p class="text-sm text-base-content/60 mt-2">O sistema criará automaticamente o próximo ID sequencial do estoque.</p>
+    <div class="modal-action">
+      <form method="dialog"><button class="btn btn-ghost" type="button" id="estoque-add-id-cancel">Cancelar</button></form>
+      <button id="estoque-add-id-confirm" class="btn btn-primary" type="button">Adicionar</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/sqe/galpao/estoque.js', v='20261009a') }}"></script>
+{% endblock %}

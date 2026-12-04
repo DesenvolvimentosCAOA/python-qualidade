@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+
+{% block title %}Registros - Histórico - Atendimento a Linha{% endblock %}
+
+{% block content %}
+<style>
+  .al-page { width: min(1480px, 100%); margin: 0 auto; min-width: 0; }
+  .al-panel { border: 1px solid oklch(var(--b3) / .85); border-radius: 8px; background: oklch(var(--b1)); min-width: 0; }
+  .al-kpi { padding: .7rem .75rem; min-width: 0; }
+  .al-kpi dt { font-size: .64rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: oklch(var(--bc) / .55); overflow-wrap: anywhere; }
+  .al-kpi dd { margin-top: .2rem; font-size: 1.1rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  @media (min-width: 640px) { .al-kpi { padding: .85rem 1rem; } .al-kpi dd { font-size: 1.5rem; } }
+  .al-bar { height: .45rem; border-radius: 999px; background: oklch(var(--b2)); overflow: hidden; }
+  .al-bar > span { display: block; height: 100%; border-radius: inherit; }
+  .al-result { width: 100%; text-align: left; padding: .55rem .65rem; border: 1px solid transparent; border-radius: 6px; transition: border-color .15s ease, background-color .15s ease; }
+  .al-result:hover, .al-result:focus-visible { border-color: oklch(var(--b3)); background: oklch(var(--b2) / .5); outline: none; }
+  .al-result[aria-pressed="true"] { border-color: oklch(var(--p)); background: oklch(var(--p) / .07); }
+  .al-table-wrap { width: 100%; max-width: 100%; overflow: auto; max-height: min(70vh, 780px); }
+  #al-root .al-table thead th { position: sticky; top: 0; z-index: 2; background: oklch(var(--b2)); white-space: nowrap;
+    font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; color: oklch(var(--bc) / .62); }
+  .al-table { font-size: .82rem; }
+  .al-table td { vertical-align: middle; }
+  .al-table td.al-wrap { min-width: 12rem; max-width: 26rem; white-space: normal; }
+</style>
+
+<main id="al-root" class="al-page space-y-4"
+  data-data-url="{{ url_for('main.sq_registros_atendimento_linha_historico_data') }}"
+  data-default-days="{{ default_days }}">
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-warning/30 bg-warning/15 text-warning">
+        <span class="material-icons text-2xl">support_agent</span>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">SQE · Registros</p>
+        <h1 class="page-title m-0 mt-1">Histórico - Atendimento a Linha</h1>
+        <p class="mt-1 text-sm text-base-content/60">Chamados da linha atendidos pela inspeção: resultado, prédio e tempo gasto.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="{{ url_for('main.sq_registros_lancamento') }}" class="btn btn-primary btn-sm gap-1">
+        <span class="material-icons text-base">add</span>Novo atendimento
+      </a>
+      <button id="al-refresh" type="button" class="btn btn-outline btn-sm gap-1">
+        <span class="material-icons text-base">refresh</span>Atualizar
+      </button>
+    </div>
+  </header>
+
+  <form id="al-filters" class="al-panel grid grid-cols-2 items-end gap-3 p-3 lg:grid-cols-4 xl:grid-cols-[repeat(4,minmax(0,10rem))_minmax(12rem,1fr)_auto]" role="search">
+    <label class="form-control">
+      <span class="label-text mb-1 text-xs font-semibold">De</span>
+      <input id="al-de" type="date" class="input input-bordered input-sm w-full">
+    </label>
+    <label class="form-control">
+      <span class="label-text mb-1 text-xs font-semibold">Até</span>
+      <input id="al-ate" type="date" class="input input-bordered input-sm w-full">
+    </label>
+    <label class="form-control">
+      <span class="label-text mb-1 text-xs font-semibold">Prédio</span>
+      <select id="al-predio" class="select select-bordered select-sm w-full">
+        <option value="">Todos</option>
+        {% for predio in predios %}<option value="{{ predio }}">{{ predio }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="form-control">
+      <span class="label-text mb-1 text-xs font-semibold">Resultado</span>
+      <select id="al-resultado" class="select select-bordered select-sm w-full">
+        <option value="">Todos</option>
+        {% for resultado in resultados %}<option value="{{ resultado }}">{{ resultado }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="form-control col-span-2 lg:col-span-3 xl:col-span-1">
+      <span class="label-text mb-1 text-xs font-semibold">Buscar</span>
+      <span class="input input-bordered input-sm flex items-center gap-2">
+        <span class="material-icons text-base text-base-content/40" aria-hidden="true">search</span>
+        <input id="al-q" type="search" class="min-w-0 grow" placeholder="Colaborador, solicitante ou peça" autocomplete="off">
+      </span>
+    </label>
+    <button id="al-clear" type="button" class="btn btn-ghost btn-sm col-span-2 lg:col-span-1">Limpar filtros</button>
+  </form>
+
+  <section class="grid gap-4 lg:grid-cols-2" aria-label="Resumo do período">
+    <dl class="al-panel grid grid-cols-3 divide-x divide-base-300 lg:col-span-2">
+      <div class="al-kpi"><dt>Atendimentos</dt><dd id="al-kpi-total">—</dd></div>
+      <div class="al-kpi"><dt>Tempo total</dt><dd id="al-kpi-tempo">—</dd></div>
+      <div class="al-kpi"><dt>Tempo médio</dt><dd id="al-kpi-media">—</dd></div>
+    </dl>
+    <div class="al-panel p-3">
+      <h2 class="mb-1 px-1 text-xs font-bold uppercase tracking-[0.06em] text-base-content/55">Resultado da inspeção</h2>
+      <div id="al-resultados" class="grid gap-1 sm:grid-cols-2"></div>
+    </div>
+    <div class="al-panel p-3">
+      <h2 class="mb-1 px-1 text-xs font-bold uppercase tracking-[0.06em] text-base-content/55">Por prédio</h2>
+      <div id="al-predios" class="grid max-h-40 gap-2 overflow-y-auto px-1 py-1"></div>
+    </div>
+  </section>
+
+  <article class="al-panel overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-3 py-2">
+      <p id="al-range" class="text-sm text-base-content/60" aria-live="polite">Carregando...</p>
+      <div class="join" aria-label="Paginação">
+        <button id="al-prev" type="button" class="btn btn-sm join-item" aria-label="Página anterior" title="Página anterior"><span class="material-icons text-base">chevron_left</span></button>
+        <span id="al-page" class="btn btn-sm join-item no-animation pointer-events-none min-w-[5rem]">— / —</span>
+        <button id="al-next" type="button" class="btn btn-sm join-item" aria-label="Próxima página" title="Próxima página"><span class="material-icons text-base">chevron_right</span></button>
+      </div>
+    </div>
+    <div class="al-table-wrap">
+      <table class="table table-sm al-table">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Colaborador</th>
+            <th>Prédio</th>
+            <th>Solicitante</th>
+            <th>Peça inspecionada</th>
+            <th>Resultado</th>
+            <th class="text-right">Tempo (min)</th>
+          </tr>
+        </thead>
+        <tbody id="al-body">
+          <tr><td colspan="7" class="py-10 text-center text-base-content/55"><span class="loading loading-spinner loading-sm"></span> Carregando atendimentos...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+</main>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/sqe/registros/atendimento_linha_historico.js') }}?v=20261022-1"></script>
+{% endblock %}

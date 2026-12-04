@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+
+{% block title %}SQE - Sub-Partes - {{ sc_title }}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/subpartes.css', v='20261030d') }}">
+{% set sc_pages = [
+  ('entrada', 'SC - Entradas', 'main.sq_subpartes_sc_entradas', 'bi-box-arrow-in-down'),
+  ('saida', 'SC - Saída', 'main.sq_subpartes_sc_saida', 'bi-box-arrow-up'),
+  ('historico', 'SC - Histórico de Movimentação', 'main.sq_subpartes_sc_historico', 'bi-clock-history'),
+  ('gestao', 'SC - Gestão de Movimentação', 'main.sq_subpartes_sc_gestao', 'bi-clipboard-data'),
+] %}
+{% set sc_subtitles = {
+  'entrada': 'Registre a entrada de sub-partes no estoque, com endereço e origem.',
+  'saida': 'Baixa de estoque por reparo, descarte ou entrega. Saldo reservado para pedidos é atendido na Gestão de Movimentação.',
+  'historico': 'Todas as entradas e saídas registradas, com filtros e exportação.',
+  'gestao': 'Saldo x movimentos, conciliação, alertas e atendimento dos pedidos aprovados.',
+} %}
+
+<div
+  id="subpartes-mov-root"
+  class="sp-page space-y-4 px-3 py-5 sm:px-5"
+  data-mode="{{ sc_mode }}"
+  data-subpartes-url="{{ url_for('main.sq_subpartes_movimentacoes_subpartes') }}"
+  data-estoque-url="{{ url_for('main.sq_subpartes_movimentacoes_estoque_data') }}"
+  data-estoque-resumo-url="{{ url_for('main.sq_subpartes_estoque_data') }}"
+  data-entrada-url="{{ url_for('main.sq_subpartes_movimentacoes_entrada') }}"
+  data-saida-url="{{ url_for('main.sq_subpartes_movimentacoes_saida') }}"
+  data-historico-url="{{ url_for('main.sq_subpartes_movimentacoes_historico') }}"
+  data-historico-export-url="{{ url_for('main.sq_subpartes_movimentacoes_historico_exportar') }}"
+  data-gestao-url="{{ url_for('main.sq_subpartes_sc_gestao_data') }}"
+  data-gestao-pedidos-url="{{ url_for('main.sq_subpartes_sc_gestao_pedidos') }}"
+  data-gestao-atender-url="{{ url_for('main.sq_subpartes_sc_gestao_atender', pedido_id=0) }}"
+  data-pedidos-page-url="{{ url_for('main.sq_subpartes_pedidos') }}"
+  data-basic="{{ '1' if is_basic_user else '0' }}"
+>
+  <script id="subpartes-mov-brand-options" type="application/json">{{ brand_options | tojson }}</script>
+
+  <header class="flex flex-col gap-3 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="min-w-0">
+      <p class="sp-kicker"><i class="bi bi-diagram-3" aria-hidden="true"></i>SQE · Sub-Partes · Movimentação</p>
+      <h1 class="sp-title mt-1">{{ sc_title }}</h1>
+      <p class="mt-1 text-sm text-base-content/60">{{ sc_subtitles[sc_mode] }}</p>
+    </div>
+    <a href="{{ url_for('main.sq_subpartes_estoque') }}" class="btn btn-outline btn-sm gap-2 self-start lg:self-auto">
+      <i class="bi bi-box-seam" aria-hidden="true"></i>Ver estoque
+    </a>
+  </header>
+
+  <nav class="tabs tabs-boxed w-fit max-w-full overflow-x-auto bg-base-200/70 p-1" aria-label="Páginas de movimentação">
+    {% for key, label, endpoint, icon in sc_pages %}
+    {% if key == 'entrada' or not is_basic_user %}
+    <a href="{{ url_for(endpoint) }}" class="tab gap-2 whitespace-nowrap font-semibold {{ 'tab-active' if key == sc_mode else '' }}" {% if key == sc_mode %}aria-current="page"{% endif %}>
+      <i class="bi {{ icon }}" aria-hidden="true"></i>{{ label.replace('SC - ', '') }}
+    </a>
+    {% endif %}
+    {% endfor %}
+  </nav>
+
+  {% if sc_blocked %}
+  <div class="alert alert-warning" role="alert">
+    <i class="bi bi-shield-lock" aria-hidden="true"></i>
+    <span>Seu nível de acesso (básico) permite apenas registrar entradas. Fale com a liderança se precisar desta página.</span>
+    <a class="btn btn-sm" href="{{ url_for('main.sq_subpartes_sc_entradas') }}">Ir para SC - Entradas</a>
+  </div>
+  {% else %}
+  {% for mode in ([sc_mode] if sc_mode in ['entrada', 'saida'] else []) %}
+  {% set is_entrada = mode == 'entrada' %}
+  <section id="mov-panel-{{ mode }}" class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" data-panel="{{ mode }}">
+    <div class="sp-panel min-w-0 overflow-hidden">
+      <div class="space-y-3 border-b border-base-300 p-3 sm:p-4">
+        <div class="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Marca" data-brand-group="{{ mode }}"></div>
+        <label class="input input-bordered input-sm flex items-center gap-2">
+          <i class="bi bi-search text-base-content/45" aria-hidden="true"></i>
+          <input type="search" class="min-w-0 grow" data-search="{{ mode }}"
+                 placeholder="{{ 'Buscar Sub Number, nome ou Part Number' if is_entrada else 'Buscar Sub Number, nome, Part Number ou endereço' }}"
+                 aria-label="Buscar sub-partes">
+        </label>
+      </div>
+      <div class="flex items-center justify-between gap-2 px-3 py-2 text-xs text-base-content/60 sm:px-4">
+        <span data-status="{{ mode }}">—</span>
+        <span>{{ 'Catálogo de sub-partes da marca' if is_entrada else 'Itens com saldo, por endereço' }}</span>
+      </div>
+      <div class="sp-table-wrap">
+        <table class="sp-table table table-sm">
+          <thead>
+            <tr>
+              <th class="hidden w-14 sm:table-cell">Foto</th>
+              <th>Sub-parte</th>
+              <th class="hidden md:table-cell">Peça</th>
+              {% if is_entrada %}
+              <th class="hidden md:table-cell">Modelo</th>
+              <th class="text-right">Saldo atual</th>
+              {% else %}
+              <th>Endereço</th>
+              <th class="text-right">Qtd</th>
+              <th class="hidden md:table-cell">Entrada</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody data-tbody="{{ mode }}"></tbody>
+        </table>
+      </div>
+      <div class="flex items-center justify-between gap-2 border-t border-base-300 px-3 py-2 sm:px-4">
+        <span class="text-xs text-base-content/60" data-page-label="{{ mode }}">—</span>
+        <div class="join">
+          <button type="button" class="btn btn-sm join-item" data-page="{{ mode }}:prev" aria-label="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+          <button type="button" class="btn btn-sm join-item" data-page="{{ mode }}:next" aria-label="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="sp-panel lg:sticky lg:top-[calc(var(--nav-height,64px)+12px)]" aria-label="{{ 'Registrar entrada' if is_entrada else 'Registrar saída' }}">
+      <div class="border-b border-base-300 px-4 py-3">
+        <h2 class="font-black">{{ 'Registrar entrada' if is_entrada else 'Registrar saída' }}</h2>
+        <p class="text-xs text-base-content/60">{{ 'Escolha a sub-parte na lista, informe quantidade, endereço e origem.' if is_entrada else 'Escolha o item no endereço, informe quantidade e motivo.' }}</p>
+      </div>
+      <div data-empty="{{ mode }}" class="p-6 text-center text-sm text-base-content/60">
+        <i class="bi bi-hand-index text-2xl" aria-hidden="true"></i>
+        <p class="mt-2">Selecione {{ 'uma sub-parte' if is_entrada else 'um item do estoque' }} na lista.</p>
+      </div>
+      <form data-form="{{ mode }}" class="hidden space-y-4 p-4" novalidate>
+        <div class="flex items-start gap-3 rounded-lg border border-base-300 bg-base-200/50 p-3">
+          <span data-sel-photo="{{ mode }}"></span>
+          <div class="min-w-0 flex-1">
+            <p class="sp-mono truncate font-bold text-primary" data-sel-sub="{{ mode }}">—</p>
+            <p class="truncate text-sm font-semibold" data-sel-name="{{ mode }}">—</p>
+            <p class="sp-mono truncate text-xs text-base-content/60" data-sel-part="{{ mode }}">—</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-xs btn-square" data-clear="{{ mode }}" aria-label="Limpar seleção" title="Limpar seleção"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+
+        {% if is_entrada %}
+        <div>
+          <p class="text-xs font-bold uppercase text-base-content/55">Endereços com saldo</p>
+          <div class="mt-1 flex flex-wrap gap-1" data-enderecos="entrada"><span class="text-xs text-base-content/50">—</span></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="form-control">
+            <span class="label-text mb-1 text-sm font-semibold">Quantidade <span class="text-error">*</span></span>
+            <input type="number" min="1" step="1" inputmode="numeric" class="input input-bordered" data-field="entrada:qtd" required>
+          </label>
+          <label class="form-control">
+            <span class="label-text mb-1 text-sm font-semibold">Endereço <span class="text-error">*</span></span>
+            <input type="text" maxlength="40" autocomplete="off" class="input input-bordered sp-mono uppercase" data-field="entrada:endereco" placeholder="Ex.: A-01-03" required>
+          </label>
+        </div>
+        <fieldset>
+          <legend class="mb-1 text-sm font-semibold">Origem <span class="text-error">*</span></legend>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1">
+            {% for value, label in [('Retirado de Peça', 'Retirado de peça'), ('Peça NG', 'Peça NG'), ('__china__', 'Reposição China')] %}
+            <label class="btn btn-outline btn-sm h-auto min-h-9 justify-start gap-2 py-2 font-semibold normal-case has-[:checked]:btn-primary">
+              <input type="radio" name="entrada-origem" value="{{ value }}" class="radio radio-xs" {% if loop.first %}checked{% endif %}>{{ label }}
+            </label>
+            {% endfor %}
+          </div>
+          <label class="form-control mt-2 hidden" data-china-wrap>
+            <span class="label-text mb-1 text-xs font-semibold">Origem da reposição China <span class="text-error">*</span></span>
+            <input type="text" maxlength="120" class="input input-bordered input-sm" data-field="entrada:origem_manual" placeholder="Digite a origem">
+          </label>
+        </fieldset>
+        {% else %}
+        <div class="grid grid-cols-3 gap-2 text-sm">
+          <div class="rounded-lg border border-base-300 p-2"><p class="text-xs font-bold uppercase text-base-content/55">Endereço</p><p class="sp-mono font-bold" data-sel-endereco="saida">—</p></div>
+          <div class="rounded-lg border border-base-300 p-2"><p class="text-xs font-bold uppercase text-base-content/55">No endereço</p><p class="sp-qty text-lg" data-sel-qtd="saida">0</p></div>
+          <div class="rounded-lg border border-base-300 p-2" title="Saldo da sub-parte que não está reservado para pedidos"><p class="text-xs font-bold uppercase text-base-content/55">Livre</p><p class="sp-qty text-lg" data-sel-livre="saida">0</p></div>
+        </div>
+        <div class="alert alert-warning hidden py-2 text-xs" data-reserva-aviso="saida" role="status">
+          <i class="bi bi-lock" aria-hidden="true"></i>
+          <span><strong data-reserva-qtd="saida">0</strong> un. desta sub-parte estão reservadas para pedidos. Entregas de pedidos são feitas em
+            <a class="link" href="{{ url_for('main.sq_subpartes_sc_gestao') }}">SC - Gestão de Movimentação</a>.</span>
+        </div>
+        <label class="form-control">
+          <span class="label-text mb-1 text-sm font-semibold">Quantidade <span class="text-error">*</span></span>
+          <div class="join w-full">
+            <input type="number" min="1" step="1" inputmode="numeric" class="input input-bordered join-item w-full" data-field="saida:qtd" required>
+            <button type="button" class="btn join-item" data-fill-max>Tudo</button>
+          </div>
+        </label>
+        <fieldset>
+          <legend class="mb-1 text-sm font-semibold">Motivo <span class="text-error">*</span></legend>
+          <div class="grid grid-cols-3 gap-2">
+            {% for value, icon in [('Reparo', 'bi-wrench'), ('Descarte', 'bi-trash3'), ('Entrega', 'bi-truck')] %}
+            <label class="btn btn-outline btn-sm h-auto min-h-9 flex-col gap-1 py-2 font-semibold normal-case has-[:checked]:btn-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary">
+              <input type="radio" name="saida-motivo" value="{{ value }}" class="sr-only" {% if loop.first %}checked{% endif %}>
+              <i class="bi {{ icon }}" aria-hidden="true"></i>{{ value }}
+            </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary w-full gap-2" data-submit="{{ mode }}">
+          <i class="bi {{ 'bi-box-arrow-in-down' if is_entrada else 'bi-box-arrow-up' }}" aria-hidden="true"></i>{{ 'Registrar entrada' if is_entrada else 'Registrar saída' }}
+        </button>
+      </form>
+    </aside>
+  </section>
+  {% endfor %}
+
+  {% if sc_mode == 'historico' %}
+  <section id="mov-panel-historico" class="space-y-4" data-panel="historico">
+    <div class="sp-panel grid grid-cols-3" aria-label="Resumo do filtro">
+      <div class="sp-stat"><p class="sp-stat-label">Movimentações</p><p class="sp-stat-value" data-his-kpi="movimentacoes">—</p></div>
+      <div class="sp-stat"><p class="sp-stat-label">Peças que entraram</p><p class="sp-stat-value text-success" data-his-kpi="qtd_entradas">—</p></div>
+      <div class="sp-stat"><p class="sp-stat-label">Peças que saíram</p><p class="sp-stat-value text-error" data-his-kpi="qtd_saidas">—</p></div>
+    </div>
+    <div class="sp-panel p-3 sm:p-4">
+      <div class="grid gap-2 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_165px_165px_auto]">
+        <label class="input input-bordered input-sm flex items-center gap-2 md:col-span-2 xl:col-span-1">
+          <i class="bi bi-search text-base-content/45" aria-hidden="true"></i>
+          <input id="mov-his-search" type="search" class="min-w-0 grow" placeholder="Buscar sub-parte, peça, endereço..." aria-label="Buscar no histórico">
+        </label>
+        <select id="mov-his-tipo" class="select select-bordered select-sm" aria-label="Tipo">
+          <option value="">Entradas e saídas</option>
+          <option value="entrada">Só entradas</option>
+          <option value="saida">Só saídas</option>
+        </select>
+        <label class="input input-bordered input-sm flex items-center gap-2" title="Data inicial">
+          <span class="text-xs text-base-content/55">De</span><input id="mov-his-ini" type="date" class="min-w-0 grow" aria-label="Data inicial">
+        </label>
+        <label class="input input-bordered input-sm flex items-center gap-2" title="Data final">
+          <span class="text-xs text-base-content/55">Até</span><input id="mov-his-fim" type="date" class="min-w-0 grow" aria-label="Data final">
+        </label>
+        <div class="flex gap-2">
+          <button id="mov-his-clear" type="button" class="btn btn-ghost btn-sm" disabled>Limpar</button>
+          <button id="mov-his-export" type="button" class="btn btn-primary btn-sm gap-2"><i class="bi bi-file-earmark-excel" aria-hidden="true"></i>XLSX</button>
+        </div>
+      </div>
+    </div>
+    <div class="sp-panel overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-3 py-2 sm:px-4">
+        <p id="mov-his-status" class="text-sm text-base-content/70" aria-live="polite">—</p>
+        <label class="flex items-center gap-2 text-xs text-base-content/60">Itens por página
+          <select id="mov-his-page-size" class="select select-bordered select-xs"><option value="25" selected>25</option><option value="50">50</option><option value="100">100</option></select>
+        </label>
+      </div>
+      <div class="sp-table-wrap">
+        <table class="sp-table table table-sm">
+          <thead>
+            <tr><th>Data</th><th>Tipo</th><th>Sub-parte</th><th>Peça</th><th class="text-right">Qtd</th><th>Endereço</th><th>Origem / Motivo</th><th>Pedido</th><th>Colaborador</th></tr>
+          </thead>
+          <tbody id="mov-his-body"></tbody>
+        </table>
+      </div>
+      <div class="flex items-center justify-between gap-2 border-t border-base-300 px-3 py-2 sm:px-4">
+        <span id="mov-his-page-label" class="text-xs text-base-content/60">—</span>
+        <div class="join">
+          <button id="mov-his-first" type="button" class="btn btn-sm join-item" aria-label="Primeira página"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></button>
+          <button id="mov-his-prev" type="button" class="btn btn-sm join-item" aria-label="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+          <button id="mov-his-next" type="button" class="btn btn-sm join-item" aria-label="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+          <button id="mov-his-last" type="button" class="btn btn-sm join-item" aria-label="Última página"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+  {% if sc_mode == 'gestao' %}{% include 'sqe/subpartes/_sc_gestao.html' %}{% endif %}
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/sqe/subpartes/sp_common.js') }}?v=20261030b"></script>
+{% if not sc_blocked %}
+<script defer src="{{ url_for('static', filename='js/sqe/subpartes/movimentacoes.js') }}?v=20261030f"></script>
+{% if sc_mode == 'gestao' %}<script defer src="{{ url_for('static', filename='js/sqe/subpartes/gestao_movimentacao.js') }}?v=20261030a"></script>{% endif %}
+{% endif %}
+{% endblock %}

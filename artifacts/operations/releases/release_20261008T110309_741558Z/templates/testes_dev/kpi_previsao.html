@@ -1,0 +1,214 @@
+{% extends 'base.html' %}
+
+{% block title %}KPI de Previsão por Part Number{% endblock %}
+{% block main_extra_classes %}forecast-main{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/testes_dev/kpi_previsao.css') }}?v=20260720-weibull">
+
+<div
+  id="forecast-kpi"
+  class="forecast-kpi"
+  data-api-url="{{ url_for('main.testes_dev_kpi_previsao_data') }}"
+  data-motor-url="{{ url_for('main.testes_dev_motor_deteccao') }}"
+>
+  <header class="forecast-header">
+    <div class="forecast-header__identity">
+      <span><i class="bi bi-graph-up-arrow"></i></span>
+      <div>
+        <p>TESTES (DEV) / INTELIGÊNCIA PREDITIVA</p>
+        <h1>KPI de Previsão por Part Number</h1>
+        <small>Projeção integrada de reposição, melhorias, impacto e paradas.</small>
+      </div>
+    </div>
+    <div class="forecast-header__actions">
+      <a href="{{ url_for('main.testes_dev_motor_deteccao') }}">
+        <i class="bi bi-grid-3x3-gap"></i>
+        Motor de Detecção
+      </a>
+      <button id="forecast-refresh" type="button" title="Atualizar previsão">
+        <i class="bi bi-arrow-clockwise"></i>
+        Atualizar
+      </button>
+    </div>
+  </header>
+
+  <section class="forecast-controlbar" aria-label="Controles da previsão">
+    <div class="forecast-controlbar__reference">
+      <i class="bi bi-calendar3"></i>
+      <div>
+        <span>DATA DE REFERÊNCIA</span>
+        <strong id="forecast-reference">-</strong>
+      </div>
+    </div>
+    <div class="forecast-horizon" role="group" aria-label="Horizonte da previsão">
+      <button type="button" class="is-active" data-horizon="1">Próximo mês</button>
+      <button type="button" data-horizon="3">Próximos 3 meses</button>
+    </div>
+    <div class="forecast-controlbar__status">
+      <span>MODELO</span>
+      <strong>Weibull · Crow-AMSAA</strong>
+    </div>
+    <div class="forecast-controlbar__status">
+      <span>ATUALIZADO</span>
+      <strong id="forecast-generated-at">Aguardando dados</strong>
+    </div>
+  </section>
+
+  <section id="forecast-loading" class="forecast-state">
+    <span class="loading loading-spinner loading-lg"></span>
+    <h2>Calculando o cenário previsto</h2>
+    <p>Organizando recorrência, tendência e criticidade por Part Number.</p>
+  </section>
+
+  <section id="forecast-error" class="forecast-state is-error" hidden>
+    <i class="bi bi-exclamation-triangle"></i>
+    <h2>Não foi possível gerar a previsão</h2>
+    <p id="forecast-error-message">Atualize a página para tentar novamente.</p>
+  </section>
+
+  <div id="forecast-dashboard" hidden>
+    <section class="forecast-summary" aria-label="Indicadores previstos">
+      <article class="is-primary">
+        <header><i class="bi bi-activity"></i><span>Ocorrências previstas</span></header>
+        <strong id="forecast-total">0</strong>
+        <footer>
+          <span id="forecast-period-label">Próximo mês</span>
+          <b id="forecast-total-delta">0%</b>
+        </footer>
+      </article>
+      <article>
+        <header><i class="bi bi-box-seam"></i><span>Peças de reposição</span></header>
+        <strong id="forecast-replacement-quantity">0</strong>
+        <footer>
+          <span id="forecast-replacement-bqrs">0 BQRs</span>
+          <b>Demanda</b>
+        </footer>
+      </article>
+      <article class="is-success">
+        <header><i class="bi bi-lightbulb"></i><span>Melhorias</span></header>
+        <strong id="forecast-improvements">0</strong>
+        <footer><span>Tratativas previstas</span><b>PN</b></footer>
+      </article>
+      <article class="is-warning">
+        <header><i class="bi bi-buildings"></i><span>Impactos</span></header>
+        <strong id="forecast-impacts">0</strong>
+        <footer><span>Manufatura</span><b>Master</b></footer>
+      </article>
+      <article class="is-danger">
+        <header><i class="bi bi-stopwatch"></i><span>Paradas de linha</span></header>
+        <strong id="forecast-stops">0</strong>
+        <footer><span id="forecast-stop-hours">0 h previstas</span><b>Linha</b></footer>
+      </article>
+      <article class="is-risk">
+        <header><i class="bi bi-exclamation-diamond"></i><span>PNs em alto risco</span></header>
+        <strong id="forecast-high-risk">0</strong>
+        <footer><span>Crítico ou alto</span><b>Prioridade</b></footer>
+      </article>
+      <article>
+        <header><i class="bi bi-bullseye"></i><span>Confiança da projeção</span></header>
+        <strong id="forecast-confidence">0%</strong>
+        <footer><span id="forecast-history">0 meses analisados</span><b>Modelo</b></footer>
+      </article>
+      <article>
+        <header><i class="bi bi-database-check"></i><span>Qualidade dos dados</span></header>
+        <strong id="forecast-quality">0%</strong>
+        <footer><span id="forecast-monitored-parts">0 PNs monitorados</span><b>Base</b></footer>
+      </article>
+    </section>
+
+    <section class="forecast-analytics">
+      <article class="forecast-panel forecast-panel--chart">
+        <header class="forecast-panel__header">
+          <div>
+            <span>TENDÊNCIA CONSOLIDADA</span>
+            <h2>Ocorrências observadas e previstas</h2>
+            <p>A linha pontilhada representa a projeção do ritmo atual.</p>
+          </div>
+          <div class="forecast-legend">
+            <span><i class="is-actual"></i>Observado</span>
+            <span><i class="is-projected"></i>Previsto</span>
+          </div>
+        </header>
+        <div class="forecast-chart">
+          <canvas
+            id="forecast-timeline-chart"
+            role="img"
+            aria-label="Gráfico de ocorrências observadas e previstas por mês"
+          ></canvas>
+          <div id="forecast-chart-tooltip" class="forecast-chart__tooltip" hidden></div>
+        </div>
+      </article>
+
+      <article class="forecast-panel forecast-panel--sources">
+        <header class="forecast-panel__header">
+          <div>
+            <span>COMPOSIÇÃO DA PREVISÃO</span>
+            <h2>Demanda projetada por fonte</h2>
+            <p>Comparativo com o último mês completo.</p>
+          </div>
+        </header>
+        <div id="forecast-source-list" class="forecast-source-list"></div>
+      </article>
+    </section>
+
+    <section class="forecast-risk">
+      <header class="forecast-panel__header forecast-risk__header">
+        <div>
+          <span>PORTFÓLIO PREDITIVO</span>
+          <h2>Part Numbers com maior chance de recorrência</h2>
+          <p id="forecast-risk-summary">Preparando classificação de risco.</p>
+        </div>
+        <div class="forecast-risk__tools">
+          <label>
+            <i class="bi bi-search"></i>
+            <input id="forecast-risk-search" type="search" placeholder="Buscar PN ou peça">
+          </label>
+          <select id="forecast-risk-filter" aria-label="Filtrar nível de risco">
+            <option value="all">Todos os riscos</option>
+            <option value="Crítico">Crítico</option>
+            <option value="Alto">Alto</option>
+            <option value="Moderado">Moderado</option>
+            <option value="Baixo">Baixo</option>
+          </select>
+        </div>
+      </header>
+
+      <div id="forecast-risk-distribution" class="forecast-risk-distribution"></div>
+
+      <div class="forecast-risk-table">
+        <div class="forecast-risk-table__head">
+          <span>Part Number</span>
+          <span>Risco</span>
+          <span>Probabilidade</span>
+          <span>Previsão</span>
+          <span>Tendência</span>
+          <span>Principal sinal</span>
+          <span>Última ocorrência</span>
+        </div>
+        <div id="forecast-risk-list" class="forecast-risk-table__body"></div>
+      </div>
+    </section>
+
+    <section class="forecast-method">
+      <span><i class="bi bi-info-circle"></i></span>
+      <div>
+        <p>COMO A PREVISÃO É CALCULADA</p>
+        <h2 id="forecast-method-title">Modelo estatístico</h2>
+        <small id="forecast-method-description"></small>
+        <div class="forecast-method__parameters" aria-label="Parâmetros do modelo Weibull">
+          <span>β <strong id="forecast-weibull-beta">-</strong></span>
+          <span>η <strong id="forecast-weibull-eta">-</strong></span>
+          <span>Aderência <strong id="forecast-weibull-fit">-</strong></span>
+          <span>Tendência <strong id="forecast-weibull-trend">-</strong></span>
+        </div>
+      </div>
+      <b>Previsão orientativa para priorização gerencial</b>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/testes_dev/kpi_previsao.js') }}?v=20260724-fallout"></script>
+{% endblock %}

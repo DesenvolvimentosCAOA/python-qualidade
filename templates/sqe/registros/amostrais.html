@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+
+{% block title %}Registros - Amostrais{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/amostrais.css', v='20261013a') }}">
+<div id="amostrais-page" class="am" data-process-catalog-url="{{ url_for('main.api_job_process_availability') }}">
+  <header class="am-head">
+    <div class="am-head-title">
+      <span class="am-head-icon" aria-hidden="true"><i class="bi bi-clipboard2-pulse"></i></span>
+      <div>
+        <h1>Amostrais</h1>
+        <p>Lançamento de inspeção ou retrabalho amostral por peça do JOB.</p>
+      </div>
+    </div>
+    {# Link só aparece quando a página de registros está no menu permitido ao usuário. #}
+    {% set nav_endpoints = namespace(items=[]) %}
+    {% for section in (NAV_CONFIG or {}).get('sqe') or [] %}{% set nav_endpoints.items = nav_endpoints.items + (section['items'] | map(attribute='endpoint') | list) %}{% endfor %}
+    {% if 'main.sq_registros_amostrais_registros' in nav_endpoints.items %}
+    <a class="btn btn-outline btn-sm" href="{{ url_for('main.sq_registros_amostrais_registros') }}"><i class="bi bi-table" aria-hidden="true"></i> Ver registros</a>
+    {% endif %}
+  </header>
+
+  <div class="am-flowbar">
+    <ol class="am-steps" id="am-steps" aria-label="Etapas do lançamento">
+      <li data-step-key="trabalho">Trabalho</li>
+      <li data-step-key="marca">Marca</li>
+      <li data-step-key="modelo">Modelo</li>
+      <li data-step-key="versao">Versão</li>
+      <li data-step-key="peca">Peça</li>
+      <li data-step-key="predio">Prédio</li>
+      <li data-step-key="form">Lançamento</li>
+    </ol>
+    <div class="am-summary" id="selection-summary" aria-label="Seleção atual">
+      <span class="am-chip" hidden><b>Trabalho</b><span id="sum-trabalho">-</span></span>
+      <span class="am-chip" hidden><b>Marca</b><span id="sum-marca">-</span></span>
+      <span class="am-chip" hidden><b>Modelo</b><span id="sum-modelo">-</span></span>
+      <span class="am-chip" hidden><b>Versão</b><span id="sum-versao">-</span></span>
+      <span class="am-chip" hidden><b>PN</b><span id="sum-pn">-</span></span>
+      <span class="am-chip" hidden><b>Peça</b><span id="sum-name">-</span></span>
+      <span class="am-chip" hidden><b>Prédio</b><span id="sum-predio">-</span></span>
+    </div>
+  </div>
+
+  <div id="pane-lancamentos" class="am-panel">
+    <section id="step-trabalho" class="am-step">
+      <div class="am-step-head"><div><h2>Selecione o trabalho</h2><p>O tipo define como o lançamento será classificado.</p></div></div>
+      <div class="am-choices">
+        <button type="button" data-trabalho="retrabalho" class="am-choice">
+          <span class="am-choice-icon" aria-hidden="true"><i class="bi bi-wrench-adjustable"></i></span>
+          <span><strong>Retrabalho</strong><small>Peças retrabalhadas na amostragem.</small></span>
+          <i class="bi bi-arrow-right am-choice-go" aria-hidden="true"></i>
+        </button>
+        <button type="button" data-trabalho="inspecao" class="am-choice">
+          <span class="am-choice-icon" aria-hidden="true"><i class="bi bi-search"></i></span>
+          <span><strong>Inspeção</strong><small>Peças inspecionadas na amostragem.</small></span>
+          <i class="bi bi-arrow-right am-choice-go" aria-hidden="true"></i>
+        </button>
+      </div>
+    </section>
+
+    <section id="step-marca" class="am-step hidden">
+      <div class="am-step-head">
+        <button id="back-marca" type="button" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</button>
+        <div><h2>Selecione a marca</h2></div>
+      </div>
+      <div class="am-brands">
+        {% for brand, file in [('Chery', 'chery'), ('Changan', 'changan'), ('Hyundai', 'hyundai')] %}
+        <button type="button" data-marca="{{ brand }}" class="brand-btn am-brand">
+          <span class="am-brand-media"><img src="{{ url_for('static', filename='img/brands/' ~ file ~ '.png') }}" alt="" decoding="async" onerror="this.classList.add('hidden')"><i class="bi bi-buildings" aria-hidden="true"></i></span>
+          <span class="am-brand-name">{{ brand }}</span>
+        </button>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="step-modelo" class="am-step hidden">
+      <div class="am-step-head">
+        <button id="back-modelo" type="button" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</button>
+        <div><h2>Selecione o modelo</h2></div>
+      </div>
+      <div id="modelo-grid" class="am-options"></div>
+      <div id="modelo-empty" class="am-empty hidden" role="status">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        <span>Nenhum modelo disponível para esta marca.</span>
+      </div>
+    </section>
+
+    <section id="step-versao" class="am-step hidden">
+      <div class="am-step-head">
+        <button id="back-versao" type="button" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</button>
+        <div><h2>Selecione a versão</h2></div>
+      </div>
+      <div id="versao-grid" class="am-options"></div>
+      <div id="versao-empty" class="am-empty hidden" role="status">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        <span>Nenhuma versão encontrada para o modelo selecionado.</span>
+      </div>
+    </section>
+
+    <section id="step-peca" class="am-step hidden">
+      <div class="am-step-head">
+        <button id="back-peca-list" type="button" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</button>
+        <div><h2>Selecione a peça</h2><p>Peças do JOB da versão escolhida.</p></div>
+      </div>
+      <label class="input input-bordered flex items-center gap-2 am-search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="peca-search" type="text" class="grow" placeholder="Part number ou nome" aria-label="Pesquisar peça" autocomplete="off" />
+      </label>
+      <div id="peca-loading" class="am-loading hidden" role="status">
+        <span class="loading loading-spinner loading-sm"></span>
+        <span>Carregando peças...</span>
+      </div>
+      <div id="peca-empty" class="am-empty hidden" role="status">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        <span>Nenhuma peça encontrada.</span>
+      </div>
+      <div id="peca-grid" class="am-parts"></div>
+      <div id="peca-pagination" class="am-pagination hidden"></div>
+    </section>
+
+    <section id="step-predio" class="am-step hidden">
+      <div class="am-step-head">
+        <button id="back-predio" type="button" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</button>
+        <div><h2>Selecione o prédio</h2><p>Local onde a amostragem foi feita.</p></div>
+      </div>
+      <div class="am-options am-options--predio" id="predio-grid">
+        {% for p in ['BODY SHOP','PAINT SHOP','TRIM SHOP','SMALL PARTS','FAI','PDI','WH01','WH180','PRÉDIO 11','DOOWON','RG LOG'] %}
+        <button type="button" class="am-option" data-predio="{{ p }}"><i class="bi bi-building" aria-hidden="true"></i>{{ p }}</button>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="step-form" class="am-step hidden">
+      <div class="am-step-head">
+        <button id="back-form-step" type="button" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</button>
+        <div><h2>Quantidades, lote e problema</h2><p>Informe ao menos uma quantidade maior que zero.</p></div>
+      </div>
+      <div id="form-alert" class="alert alert-error hidden" role="alert">
+        <i class="bi bi-exclamation-octagon" aria-hidden="true"></i>
+        <span id="form-alert-text"></span>
+      </div>
+      <form id="amostrais-form" class="am-form" novalidate>
+        <fieldset class="am-group">
+          <legend>Quantidades</legend>
+          <div class="am-fields">
+            <div class="am-field">
+              <label for="input-qtd">Quantidade <span class="text-error">*</span></label>
+              <input id="input-qtd" type="number" min="0" step="1" inputmode="numeric" class="input input-bordered" placeholder="0" />
+            </div>
+            <div class="am-field">
+              <label for="input-qtd-ng">QTD NG</label>
+              <input id="input-qtd-ng" type="number" min="0" step="1" inputmode="numeric" class="input input-bordered" placeholder="0" aria-describedby="qtd-hint" />
+            </div>
+          </div>
+          <p class="am-hint" id="qtd-hint">Ao menos uma das quantidades deve ser maior que zero.</p>
+        </fieldset>
+        <fieldset class="am-group">
+          <legend>Rastreabilidade</legend>
+          <div class="am-fields">
+            <div class="am-field">
+              <label for="input-lote" class="am-label-row">Lote
+                <span class="relative inline-block">
+                  <button type="button" class="btn btn-ghost btn-xs btn-circle js-lote-info" aria-label="Ajuda sobre lote" title="Padrão de lote">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                  </button>
+                  <span class="am-popover hidden js-lote-card" role="note">
+                    <strong>Padrão de Lote</strong>
+                    <span>Lote Chery: XT1YZZZZZZZZ, onde X é C ou B, Y é A, E, 8 ou 9, e Z é a sequência de Ano, Mês e Numeração do Lote.</span>
+                    <span>Lote Changan: XXXXXYYYYYYYY, onde X é o modelo (CS202, C928 e C655) e Y é a sequência de Ano, Mês e Numeração do Lote.</span>
+                  </span>
+                </span>
+              </label>
+              <input id="input-lote" type="text" class="input input-bordered am-mono" placeholder="Lote" autocomplete="off" />
+            </div>
+            <div class="am-field">
+              <label for="input-case">Case</label>
+              <input id="input-case" type="text" class="input input-bordered am-mono" placeholder="Case" autocomplete="off" />
+            </div>
+          </div>
+        </fieldset>
+        <fieldset class="am-group">
+          <legend>Problema</legend>
+          <div class="am-field">
+            <label for="input-problema" class="sr-only">Problema</label>
+            <textarea id="input-problema" class="textarea textarea-bordered" rows="3" placeholder="Descreva o problema encontrado (opcional)"></textarea>
+          </div>
+        </fieldset>
+        <div class="am-actions">
+          <button id="btn-reset" type="button" class="btn btn-ghost"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Reiniciar</button>
+          <button id="btn-save" type="submit" class="btn btn-primary"><i class="bi bi-check2-circle" aria-hidden="true"></i> Salvar</button>
+        </div>
+      </form>
+      <div id="form-success" class="hidden" aria-hidden="true"></div>
+    </section>
+  </div>
+
+  <dialog id="am-confirm" class="modal" aria-labelledby="am-confirm-title">
+    <div class="modal-box am-confirm">
+      <div class="am-confirm-head">
+        <span class="am-confirm-icon" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+        <div>
+          <h3 id="am-confirm-title">Registro salvo</h3>
+          <p id="am-confirm-meta">Lançamento amostral registrado com sucesso.</p>
+        </div>
+      </div>
+      <dl class="am-confirm-grid" id="am-confirm-details"></dl>
+      <div class="am-confirm-foot">
+        <button type="button" class="btn btn-primary" id="am-confirm-ok">OK</button>
+      </div>
+    </div>
+  </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/sqe/registros/amostrais.js') }}?v=20261130-nac"></script>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block title %}Pendências{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reclamacoes/part_picker.css', v='20261117a') }}">
+<div
+  id="log-pendencias-root"
+  class="px-4 w-full"
+  data-list-url="{{ url_for('main.log_reclamacoes_pendencias_data') }}"
+  data-get-url="{{ url_for('main.log_reclamacoes_pendencias_get') }}"
+  data-save-url="{{ url_for('main.log_reclamacoes_pendencias_save') }}"
+  data-corrigir-url="{{ url_for('main.log_reclamacoes_pendencias_corrigir') }}"
+  data-can-manage-all="{{ 1 if can_manage_all else 0 }}"
+>
+  <div class="flex flex-col gap-4">
+    <div>
+      <p class="text-sm text-base-content/60">Logística · Reclamações</p>
+      <h1 class="page-title m-0">Pendências</h1>
+      <p class="text-sm text-base-content/70 mt-1">
+        {% if can_manage_all %}
+          Você pode abrir e editar pendências para qualquer ID atual.
+        {% else %}
+          Você pode abrir e editar pendências apenas para IDs atuais emitidos por você.
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="card bg-base-100 border border-base-300 shadow-sm">
+      <div class="card-body gap-4">
+        <div class="grid grid-cols-1 gap-3 lg:grid-cols-5">
+          <label class="input input-bordered flex items-center gap-2 w-full">
+            <span class="material-icons text-base-content/60">search</span>
+            <input id="log-pendencias-search" type="text" class="grow" placeholder="Buscar por BQR, peça, PN, versão ou tipo de pendência" />
+          </label>
+          <select id="log-pendencias-filter-tipo" class="select select-bordered w-full">
+            <option value="">Todos os tipos</option>
+          </select>
+          <select id="log-pendencias-filter-marca" class="select select-bordered w-full">
+            <option value="">Todas as marcas</option>
+          </select>
+          <select id="log-pendencias-filter-status" class="select select-bordered w-full">
+            <option value="">Todos os status</option>
+            <option value="ABERTA">ABERTA</option>
+            <option value="FECHADA">FECHADA</option>
+          </select>
+          <input id="log-pendencias-filter-data" type="date" class="input input-bordered w-full" />
+        </div>
+
+        <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div id="log-pendencias-summary" class="text-sm text-base-content/70"></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="text-xs text-base-content/60">Por página</label>
+            <select id="log-pendencias-per-page" class="select select-bordered select-sm w-20">
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+            <button id="log-pendencias-page-prev" type="button" class="btn btn-sm btn-outline">Anterior</button>
+            <span id="log-pendencias-page-info" class="text-sm text-base-content/70 min-w-28 text-center">Página 1 de 1</span>
+            <button id="log-pendencias-page-next" type="button" class="btn btn-sm btn-outline">Próxima</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-base-300">
+          <table class="table w-full">
+            <thead class="bg-base-200">
+              <tr>
+                <th class="w-32">Ação</th>
+                <th class="w-44">BQR</th>
+                <th class="w-40">Pendência</th>
+                <th class="w-32">Status</th>
+                <th class="w-32">Data</th>
+                <th class="w-40">Colaborador</th>
+                <th class="w-40">Versão</th>
+                <th class="w-40">PN</th>
+                <th>Peça</th>
+              </tr>
+            </thead>
+            <tbody id="log-pendencias-tbody">
+              <tr>
+                <td colspan="9" class="py-10 text-center text-base-content/60">
+                  <span class="loading loading-spinner loading-sm"></span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="log-pendencias-modal" class="modal">
+  <div class="modal-box max-w-2xl">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h3 class="text-xl font-semibold">Editar Pendência</h3>
+        <p id="log-pendencias-modal-subtitle" class="text-sm text-base-content/65 mt-1"></p>
+      </div>
+      <button id="log-pendencias-close-top" type="button" class="btn btn-ghost btn-sm">Fechar</button>
+    </div>
+
+    <div class="grid grid-cols-1 gap-3 py-4">
+      <label class="form-control">
+        <div class="label"><span class="label-text">BQR</span></div>
+        <input id="log-pend-modal-bqr" class="input input-bordered" disabled />
+      </label>
+      <div class="form-control">
+        <div class="label"><span class="label-text">Tipos e itens da pendência</span></div>
+        <div id="log-pend-modal-groups" class="space-y-3"></div>
+        <p class="text-xs text-base-content/60 mt-2">
+          Selecione um ou mais tipos de pendência. Em cada tipo marcado, selecione um ou mais itens.
+        </p>
+      </div>
+      <label class="form-control">
+        <div class="label"><span class="label-text">Comentário</span></div>
+        <textarea id="log-pend-modal-comentario" class="textarea textarea-bordered" rows="4" placeholder="Descreva a correção ou a pendência"></textarea>
+      </label>
+      <label class="form-control">
+        <div class="label"><span class="label-text">Status</span></div>
+        <select id="log-pend-modal-status" class="select select-bordered">
+          <option value="ABERTA">ABERTA</option>
+          <option value="FECHADA">FECHADA</option>
+        </select>
+      </label>
+      <section id="log-pendencias-correcao" class="rc hidden" aria-label="Corrigir no registro"></section>
+    </div>
+
+    <div class="modal-action">
+      <button id="log-pendencias-save" type="button" class="btn btn-primary">Salvar</button>
+      <button id="log-pendencias-close-bottom" type="button" class="btn">Fechar</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button>close</button>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/reclamacoes/part_picker.js') }}?v=20261130-nac"></script>
+<script defer src="{{ url_for('static', filename='js/reclamacoes/correcao_pendencia.js') }}?v=20261117a"></script>
+<script defer src="{{ url_for('static', filename='js/logistica/reclamacao/pendencias.js') }}?v=20261117a"></script>
+{% endblock %}

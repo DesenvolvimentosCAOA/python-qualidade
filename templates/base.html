@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="pt-br" data-theme="{{ request.cookies.get('theme', 'light') }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}SQE App{% endblock %}</title>
+    {# Miniaturas de favicon_qapp.png geradas por scripts/build_system_icon_thumbs.py. #}
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/system-icon/thumb/favicon_qapp-32.png') }}?v=4">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='img/system-icon/thumb/favicon_qapp-180.png') }}?v=4">
+  <script src="{{ url_for('static', filename='js/pre_sidenav.js') }}"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    {# Fontes dos temas de jogo só para o tema ativo (theme.js carrega as do novo tema ao trocar). #}
+    {% set qapp_theme_fonts = {'fallout': 'family=VT323', 'cyberpunk': 'family=Rajdhani:wght@500;600;700', 'steinsgate': 'family=Nixie+One&family=Cormorant+Garamond:wght@600;700', 'eva01': 'family=Shippori+Mincho+B1:wght@700;800'} %}
+    {% set qapp_theme_cookie = request.cookies.get('theme', 'light') %}
+    {% if qapp_theme_cookie in qapp_theme_fonts %}<link id="qapp-theme-fonts" data-theme-fonts="{{ qapp_theme_cookie }}" href="https://fonts.googleapis.com/css2?{{ qapp_theme_fonts[qapp_theme_cookie] }}&display=swap" rel="stylesheet">{% endif %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/qapp_base.css', v='20261013a') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/qapp_game_themes.css', v='20261013b') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/themes/fallout_terminal.css', v='20261013a') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/themes/cyberpunk_2077.css', v='20261013a') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/themes/steinsgate.css', v='20261013a') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/themes/eva01.css', v='20261016a') }}">
+    {% set current_route_meta = CURRENT_ROUTE_META or {} %}
+    {% set current_system_key = system_name or current_route_meta.get('system_name') %}
+    {% if current_system_key == 'sqe' %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/ui_standard.css', v='20260520d') }}">
+    {% endif %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/qapp_corporate.css', v='20261009a') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/qapp_shell.css', v='20261009a') }}">
+  </head>
+  <body
+    data-presence-enabled="{{ '1' if session.get('user_id') else '0' }}"
+    data-presence-url="{{ url_for('main.usuarios_api_presence') if session.get('user_id') else '' }}"
+    data-current-system="{{ current_system_key or '' }}"
+  >
+    {% if system_name %}
+    <script>
+      try {
+        if (window.matchMedia('(min-width: 1024px)').matches && localStorage.getItem('sb:' + {{ system_name|tojson }} + ':collapsed') === '1') {
+          document.documentElement.classList.add('sidebar-collapsed');
+        }
+      } catch (e) {}
+    </script>
+    {% endif %}
+    {% set current_system_label = system_title or SYSTEM_TITLES.get(current_system_key) or current_route_meta.get('system_title') %}
+    {% set current_page_label = page_title or current_route_meta.get('page_title') %}
+    {% set browser_title = self.title()|striptags|trim %}
+    {% if not current_page_label and browser_title %}
+      {% set current_page_label = browser_title %}
+    {% endif %}
+    {% if request.endpoint and request.endpoint.endswith('_index') and current_system_label %}
+      {% set current_page_label = 'Início' %}
+    {% endif %}
+    {% if current_page_label and current_system_label %}
+      {% set current_page_label = current_page_label
+        |replace(' — ' ~ current_system_label, '')
+        |replace(' - ' ~ current_system_label, '')
+        |replace(current_system_label ~ ' — ', '')
+        |replace(current_system_label ~ ' - ', '')
+        |trim %}
+    {% endif %}
+    {% if current_page_label == current_system_label %}
+      {% set current_page_label = '' %}
+    {% endif %}
+    {% set user_display_name = USER_PROFILE.get('nome') or session.username or 'Usuario' %}
+    {% set user_name_parts = (user_display_name or 'U').split() %}
+    {% set user_initials = ((user_name_parts[0][:1] ~ user_name_parts[-1][:1]) if user_name_parts|length > 1 else (user_display_name or 'U')[:2])|upper %}
+    {% set nav_system = system_meta(current_system_key) if current_system_key and current_system_key in SYSTEM_TITLES else none %}
+    {% set nav_section_label = current_route_meta.get('section_title') %}
+    {% set nav_systems = available_systems(NAV_CONFIG, USER_PROFILE.get('is_admin')) if session.username else [] %}
+    <div class="qapp-navbar navbar fixed top-0 inset-x-0 z-50 text-base-content border-b border-base-300">
+      <div class="qapp-navbar-inner{% if request.endpoint == 'main.select_system' %} qapp-navbar-central{% endif %}">
+        <div class="flex-1 flex items-center gap-2 min-w-0">
+          {% if not hide_sidebar_button %}
+          <button type="button" class="btn btn-ghost navbar-menu-button lg:hidden js-open-sidenav" aria-label="Abrir menu" title="Abrir menu">
+            <i class="bi bi-list" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="btn btn-ghost navbar-menu-button hidden lg:inline-flex js-toggle-sidenav" aria-label="Recolher menu lateral" aria-expanded="true" title="Recolher menu lateral">
+            <i class="bi bi-layout-sidebar-inset js-sidebar-toggle-icon" aria-hidden="true"></i>
+          </button>
+          {% endif %}
+          <a href="{{ url_for('main.select_system') }}" class="qapp-brand flex-shrink-0" aria-label="QAPP - Central de Sistemas">QAPP</a>
+          {% if nav_systems %}
+          <div class="dropdown navbar-switcher">
+            <button type="button" tabindex="0" class="btn btn-ghost navbar-icon-control" aria-haspopup="menu" aria-label="Trocar de sistema" title="Trocar de sistema">
+              <i class="bi bi-grid-3x3-gap-fill" aria-hidden="true"></i>
+            </button>
+            <div tabindex="0" class="navbar-switcher-menu dropdown-content z-[60] mt-3 border text-base-content">
+              <div class="navbar-switcher-header">
+                <strong>Sistemas</strong>
+                <a href="{{ url_for('main.select_system') }}">Central de Sistemas <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+              </div>
+              <div class="navbar-switcher-groups">
+                {% for group in SYSTEM_GROUPS %}
+                  {% set group_systems = group.modules | select('in', nav_systems) | list %}
+                  {% if group_systems %}
+                  <section class="navbar-switcher-group" aria-label="{{ group.name }}">
+                    <p class="navbar-switcher-group-title">{{ group.name }}</p>
+                    <ul>
+                      {% for sys in group_systems %}
+                      {% set meta = system_meta(sys) %}
+                      <li>
+                        <a href="{{ url_for('main.system_home', name=sys) }}" class="navbar-switcher-link{% if sys == current_system_key %} is-current{% endif %}"{% if sys == current_system_key %} aria-current="true"{% endif %}>
+                          <i class="bi {{ meta.icon }}" aria-hidden="true"></i>
+                          <span>{{ meta.label }}</span>
+                        </a>
+                      </li>
+                      {% endfor %}
+                    </ul>
+                  </section>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+          {% endif %}
+          {% if nav_system %}
+          <nav class="navbar-context hidden md:flex" aria-label="Localização atual">
+            <ol class="navbar-breadcrumb">
+              <li>
+                <a href="{{ url_for('main.system_home', name=current_system_key) }}" class="navbar-system-link" title="Início de {{ current_system_label }}">
+                  <i class="bi {{ nav_system.icon }} navbar-system-icon" aria-hidden="true"></i>
+                  <span class="navbar-system-label">{{ current_system_label }}</span>
+                </a>
+              </li>
+              {% if nav_section_label and current_page_label and current_page_label != 'Início' %}
+              <li class="navbar-crumb-section"><i class="bi bi-chevron-right navbar-crumb-separator" aria-hidden="true"></i><span>{{ nav_section_label }}</span></li>
+              {% endif %}
+              {% if current_page_label %}
+              <li class="navbar-crumb-page"><i class="bi bi-chevron-right navbar-crumb-separator" aria-hidden="true"></i><span class="navbar-page-label" aria-current="page" title="{{ current_page_label }}">{{ current_page_label }}</span></li>
+              {% endif %}
+            </ol>
+          </nav>
+          <a href="{{ url_for('main.system_home', name=current_system_key) }}" class="navbar-system-chip md:hidden" aria-label="Início de {{ current_system_label }}" title="{{ current_system_label }}">
+            <i class="bi {{ nav_system.icon }}" aria-hidden="true"></i>
+            <span>{{ nav_system.abbr }}</span>
+          </a>
+          {% elif current_system_label %}
+          <span class="badge badge-outline badge-sm hidden sm:inline-flex md:hidden">{{ current_system_label }}</span>
+          <div class="navbar-context hidden md:flex" aria-label="Localização atual">
+            <span class="navbar-system-label">{{ current_system_label }}</span>
+            {% if current_page_label %}
+            <i class="bi bi-chevron-right navbar-crumb-separator" aria-hidden="true"></i>
+            <span class="navbar-page-label">{{ current_page_label }}</span>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+        {% if session.username %}
+        <div class="flex-none flex items-center gap-1">
+          <button type="button" class="btn btn-ghost navbar-search-trigger js-open-command" aria-haspopup="dialog" aria-controls="qapp-command" aria-keyshortcuts="Control+K" title="Buscar páginas (Ctrl+K)">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <span class="navbar-search-text">Buscar páginas</span>
+            <kbd class="kbd kbd-xs navbar-search-kbd">Ctrl K</kbd>
+          </button>
+          <div
+            id="navbar-notifications"
+            class="dropdown dropdown-end hidden"
+            data-url="{{ url_for('main.navbar_notifications_data') }}"
+          >
+            <button type="button" tabindex="0" class="btn btn-ghost navbar-icon-control relative" aria-haspopup="menu" aria-label="Abrir notificações" title="Notificações">
+              <i class="bi bi-bell" aria-hidden="true"></i>
+              <span id="navbar-notifications-badge" class="badge badge-error badge-sm navbar-notifications-badge hidden">0</span>
+            </button>
+            <div tabindex="0" class="navbar-notifications-menu dropdown-content z-[60] mt-3 border p-0 text-base-content">
+              <div class="navbar-notifications-header">
+                <span class="navbar-notifications-header-icon" aria-hidden="true"><i class="bi bi-bell"></i></span>
+                <div class="navbar-notifications-heading">
+                  <strong>Notificações</strong>
+                  <small id="navbar-notifications-updated">Carregando...</small>
+                </div>
+                <button type="button" class="navbar-notifications-refresh js-navbar-notifications-refresh" title="Atualizar notificações" aria-label="Atualizar notificações">
+                  <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                </button>
+              </div>
+              <ul id="navbar-notifications-list" class="navbar-notifications-list" aria-live="polite"></ul>
+              <div id="navbar-notifications-empty" class="navbar-notifications-empty hidden">
+                <i class="bi bi-bell-slash" aria-hidden="true"></i>
+                <strong>Tudo em dia</strong>
+                <span>Não há notificações no momento.</span>
+              </div>
+            </div>
+          </div>
+          <div class="dropdown dropdown-end">
+            <button type="button" tabindex="0" class="btn btn-ghost navbar-user-trigger js-user-menu-trigger" aria-haspopup="menu" aria-label="Abrir menu do usuário">
+              <span class="navbar-user-avatar" aria-hidden="true">{{ user_initials }}</span>
+              <span class="navbar-user-copy">
+                <strong>{{ user_display_name }}</strong>
+                {% if current_system_label %}
+                <span class="navbar-user-system">{{ current_system_label }}</span>
+                {% endif %}
+              </span>
+              <i class="bi bi-chevron-down navbar-user-chevron" aria-hidden="true"></i>
+            </button>
+            <div tabindex="0" role="menu" class="profile-menu-card navbar-user-menu dropdown-content z-[60] mt-3 w-[min(24rem,calc(100vw-1rem))] border p-0 text-base-content">
+              <div class="profile-menu-header">
+                <span class="profile-menu-avatar-wrap">
+                  <span class="navbar-user-avatar navbar-user-avatar-lg profile-menu-avatar" aria-hidden="true">{{ user_initials }}</span>
+                  <span class="profile-menu-presence" title="Conta ativa" aria-hidden="true"></span>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <strong class="profile-menu-name">{{ user_display_name }}</strong>
+                  <div class="profile-menu-meta"><span>{{ (USER_PROFILE.get('nivel') or 'Conta ativa')|capitalize }}</span><span aria-hidden="true">•</span><span>Online</span></div>
+                  <dl class="profile-menu-details">
+                    {% if session.username %}<div><dt>Matrícula</dt><dd>{{ session.username }}</dd></div>{% endif %}
+                    {% if USER_PROFILE.get('setor') %}<div><dt>Setor</dt><dd>{{ USER_PROFILE.get('setor') }}</dd></div>{% endif %}
+                    <div><dt>Hoje</dt><dd>{{ QAPP_TODAY }}{% if QAPP_SHIFT %} · {{ QAPP_SHIFT }}{% endif %}</dd></div>
+                  </dl>
+                  <a href="{{ url_for('main.select_system') }}" class="profile-context-link">
+                    <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>
+                    <span>{{ current_system_label or 'Selecionar sistema' }}</span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                  </a>
+                </div>
+                <div class="profile-menu-version"><span class="profile-beta-badge">Beta</span><span>v1.4.30.26</span></div>
+              </div>
+
+              <div class="profile-menu-actions">
+                <a href="{{ url_for('main.user_perfil') }}" class="profile-menu-link">
+                    <span class="profile-menu-link-icon"><i class="bi bi-person" aria-hidden="true"></i></span>
+                    <span class="profile-menu-link-copy">
+                      <strong>Perfil e acessos</strong>
+                      <small>Conta, dados pessoais e permissões.</small>
+                    </span>
+                    <i class="bi bi-chevron-right profile-menu-link-arrow" aria-hidden="true"></i>
+                </a>
+                <a href="{{ url_for('main.select_system') }}" class="profile-menu-link">
+                    <span class="profile-menu-link-icon"><i class="bi bi-grid" aria-hidden="true"></i></span>
+                    <span class="profile-menu-link-copy">
+                      <strong>Trocar sistema</strong>
+                      <small>Voltar para a seleção de módulos.</small>
+                    </span>
+                    <i class="bi bi-chevron-right profile-menu-link-arrow" aria-hidden="true"></i>
+                </a>
+                <a href="{{ url_for('main.logout') }}" class="profile-menu-link profile-menu-link-danger">
+                    <span class="profile-menu-link-icon"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></span>
+                    <span class="profile-menu-link-copy">
+                      <strong>Sair</strong>
+                      <small>Encerrar a sessão atual.</small>
+                    </span>
+                </a>
+              </div>
+
+              <div class="profile-menu-theme">
+                <details class="navbar-theme-details">
+                  <summary class="profile-menu-link cursor-pointer">
+                    <span class="profile-menu-link-icon"><i class="bi bi-palette" aria-hidden="true"></i></span>
+                    <span class="profile-menu-link-copy">
+                      <strong>Aparência</strong>
+                      <small>Tema atual: <span class="js-theme-label">Light</span></small>
+                    </span>
+                    <i class="bi bi-chevron-down navbar-theme-chevron profile-menu-link-arrow" aria-hidden="true"></i>
+                  </summary>
+                  <div class="navbar-theme-panel">
+                    <div class="navbar-theme-grid">
+                      <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="fallout" aria-selected="false">
+                        <span class="swatch"></span>
+                        <i class="bi bi-check-lg check" aria-hidden="true"></i>
+                        <span class="label block text-sm font-semibold">Fallout</span>
+                        <span class="theme-option-meta">Terminal RobCo</span>
+                      </button>
+                      <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="dark" aria-selected="false">
+                        <span class="swatch"></span>
+                        <i class="bi bi-check-lg check" aria-hidden="true"></i>
+                        <span class="label block text-sm font-semibold">Dark</span>
+                        <span class="theme-option-meta">Contraste</span>
+                      </button>
+                      <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="light" aria-selected="false">
+                        <span class="swatch"></span>
+                        <i class="bi bi-check-lg check" aria-hidden="true"></i>
+                        <span class="label block text-sm font-semibold">Light</span>
+                        <span class="theme-option-meta">Claro</span>
+                      </button>
+                      <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="retro" aria-selected="false">
+                        <span class="swatch"></span>
+                        <i class="bi bi-check-lg check" aria-hidden="true"></i>
+                        <span class="label block text-sm font-semibold">Retro</span>
+                        <span class="theme-option-meta">Vintage</span>
+                      </button>
+                      <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="synthwave" aria-selected="false">
+                        <span class="swatch"></span>
+                        <i class="bi bi-check-lg check" aria-hidden="true"></i>
+                        <span class="label block text-sm font-semibold">Synthwave</span>
+                        <span class="theme-option-meta">Neon</span>
+                      </button>
+                      <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="cyberpunk" aria-selected="false">
+                        <span class="swatch"></span>
+                        <i class="bi bi-check-lg check" aria-hidden="true"></i>
+                        <span class="label block text-sm font-semibold">Cyberpunk</span>
+                        <span class="theme-option-meta">Night City 2077</span>
+                      </button>
+                      <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="steinsgate" aria-selected="false">
+                        <span class="swatch"></span>
+                        <i class="bi bi-check-lg check" aria-hidden="true"></i>
+                        <span class="label block text-sm font-semibold">Steins;Gate</span>
+                        <span class="theme-option-meta">Future Gadget Lab</span>
+                      </button>
+                      <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="eva01" aria-selected="false">
+                        <span class="swatch"></span>
+                        <i class="bi bi-check-lg check" aria-hidden="true"></i>
+                        <span class="label block text-sm font-semibold">EVA-01</span>
+                        <span class="theme-option-meta">Unidade-01 NERV</span>
+                      </button>
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if session.username %}
+    <dialog id="qapp-command" class="modal qapp-command" aria-labelledby="qapp-command-title" data-url="{{ url_for('main.navigation_pages') }}">
+      <div class="modal-box qapp-command-box">
+        <h2 id="qapp-command-title" class="sr-only">Buscar páginas</h2>
+        <div class="qapp-command-search" data-daisy-input-shell>
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input type="search" id="qapp-command-input" placeholder="Buscar página, seção ou sistema" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="qapp-command-results" aria-autocomplete="list" aria-label="Buscar página, seção ou sistema">
+          <kbd class="kbd kbd-xs">Esc</kbd>
+        </div>
+        <ul id="qapp-command-results" class="qapp-command-results" role="listbox" aria-label="Páginas encontradas"></ul>
+        <p class="qapp-command-state" id="qapp-command-state" aria-live="polite">Carregando páginas...</p>
+        <div class="qapp-command-footer" aria-hidden="true">
+          <span><kbd class="kbd kbd-xs">↑</kbd><kbd class="kbd kbd-xs">↓</kbd> navegar</span>
+          <span><kbd class="kbd kbd-xs">Enter</kbd> abrir</span>
+          <span><kbd class="kbd kbd-xs">Esc</kbd> fechar</span>
+        </div>
+      </div>
+      <form method="dialog" class="modal-backdrop"><button type="submit" aria-label="Fechar busca">Fechar</button></form>
+    </dialog>
+    {% endif %}
+
+    {% if system_name %}
+      <template id="tpl-sidenav">
+        {% include 'partials/sidebar.html' %}
+      </template>
+    {% endif %}
+
+  {% if not inline_flash_messages %}{% include 'partials/toast.html' %}{% endif %}
+
+  <main class="main-content{% if system_name %} with-sidenav{% endif %} {% block main_extra_classes %}{% endblock %}" style="padding-top: calc(var(--nav-height) + 12px);">
+      <div class="page-content-shell{% if current_system_key == 'sqe' %} sqe-ui-scope{% endif %}">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+
+  <dialog id="js-confirm-modal" class="modal">
+    <div class="modal-box">
+      <h3 class="font-bold text-lg mb-2">Confirmação</h3>
+      <p id="js-confirm-message" class="py-1">Deseja confirmar esta ação?</p>
+      <div class="modal-action">
+        <button id="js-confirm-cancel" class="btn">Cancelar</button>
+        <button id="js-confirm-ok" class="btn btn-primary">Confirmar</button>
+      </div>
+    </div>
+  </dialog>
+  <script src="{{ url_for('static', filename='js/theme.js', v='20261016a') }}"></script>
+  <script src="{{ url_for('static', filename='js/base_layout.js', v='20261009a') }}"></script>
+  <script src="{{ url_for('static', filename='js/qapp_shell.js', v='20261009a') }}"></script>
+  <script src="{{ url_for('static', filename='js/base.js', v='20261013a') }}"></script>
+  <script src="{{ url_for('static', filename='js/themes/cyberpunk_fx.js', v='20261013a') }}"></script>
+  <script src="{{ url_for('static', filename='js/themes/steinsgate_fx.js', v='20261013a') }}"></script>
+  <script src="{{ url_for('static', filename='js/qapp_chart_theme.js', v='20261013a') }}"></script>
+  <script src="{{ url_for('static', filename='js/daisy_auto_enhance.js', v='20260724b') }}"></script>
+  <script>
+    document.addEventListener('click', function(event){
+      const button = event.target.closest('[data-password-toggle]');
+      if (!button) return;
+      const wrapper = button.closest('.password-input-group');
+      const input = wrapper ? wrapper.querySelector('input') : null;
+      const icon = button.querySelector('.material-icons');
+      const biIcon = button.querySelector('.bi');
+      if (!input) return;
+      const willShow = input.type === 'password';
+      input.type = willShow ? 'text' : 'password';
+      button.setAttribute('aria-label', willShow ? 'Ocultar senha' : 'Mostrar senha');
+      button.setAttribute('aria-pressed', willShow ? 'true' : 'false');
+      if (icon) icon.textContent = willShow ? 'visibility_off' : 'visibility';
+      if (biIcon) {
+        biIcon.classList.toggle('bi-eye', !willShow);
+        biIcon.classList.toggle('bi-eye-slash', willShow);
+      }
+    });
+  </script>
+    <script src="{{ url_for('static', filename='js/job_process_availability.js') }}?v=20260723b"></script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

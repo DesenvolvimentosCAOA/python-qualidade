@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+
+{% block title %}Pend&ecirc;ncias{% endblock %}
+
+{% block content %}
+<div
+  id="{{ pendencias_root_id or 'sqe-pendencias-root' }}"
+  class="px-4 w-full"
+  data-list-url="{{ pendencias_list_url or url_for('main.sq_reclamacoes_pendencias_data') }}"
+  data-get-url="{{ pendencias_get_url or url_for('main.sq_reclamacoes_pendencias_get') }}"
+  data-save-url="{{ pendencias_save_url or url_for('main.sq_reclamacoes_pendencias_save') }}"
+  data-detail-url-template="{{ pendencias_detail_url_template or '/sqe/reclamacoes/enviadas/__SOURCE__/__RID__/detail' }}"
+  data-download-evidence-zip-url-template="{{ pendencias_download_zip_url_template or '/sqe/reclamacoes/enviadas/__SOURCE__/__RID__/download-evidence-zip' }}"
+  data-can-manage-all="{{ 1 if can_manage_all else 0 }}"
+>
+  <div class="flex flex-col gap-4">
+    <div>
+      <p class="text-sm text-base-content/60">{{ pendencias_section_label or 'SQE · Reclamações' }}</p>
+      <h1 class="page-title m-0">{{ pendencias_page_title or 'Pendências' }}</h1>
+      <p class="text-sm text-base-content/70 mt-1">
+        {% if can_manage_all %}
+          {{ pendencias_scope_all or 'Você pode abrir e editar pendências para qualquer ID atual.' }}
+        {% else %}
+          {{ pendencias_scope_own or 'Você pode abrir e editar pendências apenas para IDs atuais emitidos por você.' }}
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="card bg-base-100 border border-base-300 shadow-sm">
+      <div class="card-body gap-4">
+        <div class="grid grid-cols-1 gap-3 lg:grid-cols-5">
+          <label class="input input-bordered flex items-center gap-2 w-full">
+            <span class="material-icons text-base-content/60">search</span>
+            <input id="pendencias-search" type="text" class="grow" placeholder="Buscar por BQR, pe&ccedil;a, PN, vers&atilde;o ou tipo de pend&ecirc;ncia" />
+          </label>
+          <select id="pendencias-filter-tipo" class="select select-bordered w-full">
+            <option value="">Todos os tipos</option>
+          </select>
+          <select id="pendencias-filter-marca" class="select select-bordered w-full">
+            <option value="">Todas as marcas</option>
+          </select>
+          <select id="pendencias-filter-status" class="select select-bordered w-full">
+            <option value="">Todos os status</option>
+            <option value="ABERTA">ABERTA</option>
+            <option value="FECHADA">FECHADA</option>
+          </select>
+          <input id="pendencias-filter-data" type="date" class="input input-bordered w-full" />
+        </div>
+
+        <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div id="pendencias-summary" class="text-sm text-base-content/70"></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="text-xs text-base-content/60">Por p&aacute;gina</label>
+            <select id="pendencias-per-page" class="select select-bordered select-sm w-20">
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+            <button id="pendencias-page-prev" type="button" class="btn btn-sm btn-outline">Anterior</button>
+            <span id="pendencias-page-info" class="text-sm text-base-content/70 min-w-28 text-center">P&aacute;gina 1 de 1</span>
+            <button id="pendencias-page-next" type="button" class="btn btn-sm btn-outline">Pr&oacute;xima</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-base-300">
+          <table class="table w-full">
+            <thead class="bg-base-200">
+              <tr>
+                <th class="w-32">A&ccedil;&atilde;o</th>
+                <th class="w-44">BQR</th>
+                <th class="w-40">Pend&ecirc;ncia</th>
+                <th class="w-32">Status</th>
+                <th class="w-32">Data</th>
+                <th class="w-40">Colaborador</th>
+                <th class="w-40">Vers&atilde;o</th>
+                <th class="w-40">PN</th>
+                <th>Pe&ccedil;a</th>
+              </tr>
+            </thead>
+            <tbody id="pendencias-tbody">
+              <tr>
+                <td colspan="9" class="py-10 text-center text-base-content/60">
+                  <span class="loading loading-spinner loading-sm"></span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="pendencias-modal" class="modal">
+  <div class="modal-box max-w-6xl p-0">
+    <div class="flex items-start justify-between gap-3 px-5 py-4 border-b border-base-300">
+      <div>
+        <h3 class="text-xl font-semibold">Editar Pend&ecirc;ncia</h3>
+        <p id="pendencias-modal-subtitle" class="text-sm text-base-content/65 mt-1"></p>
+      </div>
+      <button id="pendencias-close-top" type="button" class="btn btn-ghost btn-sm">Fechar</button>
+    </div>
+
+    <div class="px-5 pt-4">
+      <div role="tablist" class="tabs tabs-bordered">
+        <button id="pendencias-tab-edit" type="button" class="tab tab-active">Pend&ecirc;ncia</button>
+        <button id="pendencias-tab-evidence" type="button" class="tab">Evid&ecirc;ncias</button>
+      </div>
+    </div>
+
+    <div class="px-5 py-4 max-h-[72vh] overflow-y-auto">
+      <section id="pendencias-panel-edit" class="grid grid-cols-1 gap-3">
+        <label class="form-control">
+          <div class="label"><span class="label-text">BQR</span></div>
+          <input id="pend-modal-bqr" class="input input-bordered" disabled />
+        </label>
+        <div class="form-control">
+          <div class="label"><span class="label-text">Tipos e itens da pend&ecirc;ncia</span></div>
+          <div id="pend-modal-groups" class="space-y-3"></div>
+          <p class="text-xs text-base-content/60 mt-2">
+            Selecione um ou mais tipos de pend&ecirc;ncia. Em cada tipo marcado, selecione um ou mais itens.
+          </p>
+        </div>
+        <label class="form-control">
+          <div class="label"><span class="label-text">Coment&aacute;rio</span></div>
+          <textarea id="pend-modal-comentario" class="textarea textarea-bordered" rows="4" placeholder="Descreva a corre&ccedil;&atilde;o ou a pend&ecirc;ncia"></textarea>
+        </label>
+        <label class="form-control">
+          <div class="label"><span class="label-text">Status</span></div>
+          <select id="pend-modal-status" class="select select-bordered">
+            <option value="ABERTA">ABERTA</option>
+            <option value="FECHADA">FECHADA</option>
+          </select>
+        </label>
+      </section>
+
+      <section id="pendencias-panel-evidence" class="hidden space-y-4">
+        <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <p id="pendencias-evidence-count" class="text-sm font-medium">Carregando evid&ecirc;ncias...</p>
+              <button id="pendencias-download-all-evidence" type="button" class="btn btn-xs btn-outline hidden">Baixar tudo (.zip)</button>
+            </div>
+            <p id="pendencias-evidence-folder" class="text-xs text-base-content/60 break-all"></p>
+          </div>
+          <p class="text-xs text-base-content/60">Valide as imagens e v&iacute;deos antes de fechar a pend&ecirc;ncia.</p>
+        </div>
+        <div id="pendencias-evidence-grid" class="grid grid-cols-1 xl:grid-cols-2 gap-4"></div>
+      </section>
+    </div>
+
+    <div class="modal-action px-5 pb-5 pt-0">
+      <button id="pendencias-save" type="button" class="btn btn-primary">Salvar</button>
+      <button id="pendencias-close-bottom" type="button" class="btn">Fechar</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button>close</button>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/evidence_media.js') }}?v=20260921"></script>
+<script defer src="{{ url_for('static', filename='js/sqe/reclamacao/pendencias.js') }}?v=20260921-media"></script>
+{% endblock %}

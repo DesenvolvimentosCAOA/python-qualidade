@@ -1,0 +1,205 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Triagem — Nacionais{% endblock %}
+
+{% block content %}
+<div class="mt-1">
+  <div class="flex items-center gap-2 mb-1">
+    <span class="text-sm opacity-50">Nacionais · Controle</span>
+  </div>
+  <h1 class="page-title">Triagem</h1>
+  <p class="opacity-70 mb-4">BQR Nacionais (NBR) registrados — triagem e classificação.</p>
+
+  <!-- Search / toolbar -->
+  <div class="flex flex-wrap items-center gap-2 mb-4">
+    <input id="triagem-search" type="text" placeholder="Filtrar por BQR, part number, colaborador…"
+           class="input input-bordered input-sm w-full max-w-sm">
+    <button id="triagem-refresh" class="btn btn-ghost btn-sm" title="Atualizar">
+      <i class="bi bi-arrow-clockwise"></i>
+    </button>
+    <span id="triagem-count" class="text-sm opacity-60 ml-auto"></span>
+  </div>
+
+  <!-- Table card -->
+  <div class="card bg-base-100 shadow-sm border border-base-300">
+    <div class="card-body p-0">
+      <div class="overflow-x-auto">
+        <table class="table table-xs table-zebra w-full">
+          <thead>
+            <tr class="bg-base-200">
+              <th class="w-10">Ações</th>
+              <th class="cursor-pointer select-none" data-sort-key="bqr">BQR<span class="sort-icon opacity-0 text-xs ml-1">⇅</span></th>
+              <th class="cursor-pointer select-none" data-sort-key="data">Data<span class="sort-icon opacity-0 text-xs ml-1">⇅</span></th>
+              <th class="cursor-pointer select-none" data-sort-key="part_number">Part Number<span class="sort-icon opacity-0 text-xs ml-1">⇅</span></th>
+              <th class="cursor-pointer select-none" data-sort-key="part_name">Part Name<span class="sort-icon opacity-0 text-xs ml-1">⇅</span></th>
+              <th class="cursor-pointer select-none" data-sort-key="qtd">Qtd<span class="sort-icon opacity-0 text-xs ml-1">⇅</span></th>
+              <th class="cursor-pointer select-none" data-sort-key="descricao">Descrição<span class="sort-icon opacity-0 text-xs ml-1">⇅</span></th>
+              <th class="cursor-pointer select-none" data-sort-key="marca">Marca<span class="sort-icon opacity-0 text-xs ml-1">⇅</span></th>
+              <th class="cursor-pointer select-none" data-sort-key="modo_falha">Modo Falha<span class="sort-icon opacity-0 text-xs ml-1">⇅</span></th>
+              <th class="cursor-pointer select-none" data-sort-key="colaborador">Colaborador<span class="sort-icon opacity-0 text-xs ml-1">⇅</span></th>
+              <th class="cursor-pointer select-none" data-sort-key="triagem_nac">Triagem Nac.<span class="sort-icon opacity-0 text-xs ml-1">⇅</span></th>
+              <th class="cursor-pointer select-none" data-sort-key="tipo">Tipo<span class="sort-icon opacity-0 text-xs ml-1">⇅</span></th>
+              <th class="cursor-pointer select-none" data-sort-key="status">Status<span class="sort-icon opacity-0 text-xs ml-1">⇅</span></th>
+            </tr>
+          </thead>
+          <tbody id="triagem-tbody">
+            <tr id="triagem-loading-row">
+              <td colspan="13" class="text-center py-8">
+                <span class="loading loading-spinner loading-md"></span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <div id="triagem-pagination" class="flex items-center justify-between gap-2 mt-3 flex-wrap">
+    <span id="t-page-info" class="text-sm opacity-60"></span>
+    <div class="flex items-center gap-1">
+      <button id="t-pg-first" class="btn btn-ghost btn-xs px-1" title="Primeira">«</button>
+      <button id="t-pg-prev" class="btn btn-ghost btn-xs" title="Anterior"><i class="bi bi-chevron-left"></i></button>
+      <span id="t-pg-label" class="text-sm opacity-70 px-2 whitespace-nowrap"></span>
+      <button id="t-pg-next" class="btn btn-ghost btn-xs" title="Próxima"><i class="bi bi-chevron-right"></i></button>
+      <button id="t-pg-last" class="btn btn-ghost btn-xs px-1" title="Última">»</button>
+    </div>
+  </div>
+</div>
+
+<span
+  id="triagem-meta"
+  class="hidden"
+  data-data-url="{{ url_for('main.nacionais_controle_triagem_data') }}"
+  data-open-rnc-url="{{ url_for('main.nacionais_controle_rnc_aq_abrir') }}"
+  data-rncs-by-pn-url="{{ url_for('main.nacionais_controle_rnc_aq_rncs_by_pn') }}"
+  data-update-rnc-url="{{ url_for('main.nacionais_controle_rnc_aq_atualizar') }}"
+></span>
+
+<!-- ─── Action popover ─────────────────────────────────────────────── -->
+<div id="triagem-action-card"
+     class="hidden fixed z-50 card bg-base-100 shadow-xl border border-base-300 w-44"
+     style="min-width:160px">
+  <div class="card-body p-2 gap-1">
+    <p class="text-xs font-semibold opacity-60 px-1 mb-1" id="triagem-action-bqr-label"></p>
+    <button id="action-abrir-rnc"
+            class="btn btn-ghost btn-sm justify-start w-full text-left gap-2">
+      <i class="bi bi-file-earmark-text"></i> Abrir RNC
+    </button>
+    <button id="action-atualizar-rnc"
+            class="btn btn-ghost btn-sm justify-start w-full text-left gap-2">
+      <i class="bi bi-pencil-square"></i> Atualizar RNC
+    </button>
+    <button id="action-alerta-qualidade"
+            class="btn btn-ghost btn-sm justify-start w-full text-left gap-2">
+      <i class="bi bi-exclamation-triangle"></i> Alerta de Qualidade
+    </button>
+  </div>
+</div>
+
+<!-- ─── Abrir RNC Modal ────────────────────────────────────────────── -->
+<dialog id="modal-abrir-rnc" class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box max-w-lg">
+    <div id="rnc-step-2">
+      <h3 class="font-bold text-lg mb-3">Confirmar abertura de RNC</h3>
+      <div class="grid grid-cols-2 gap-3 text-sm mb-4">
+        <div>
+          <p class="opacity-50 text-xs mb-0.5">BQR</p>
+          <p id="rnc-confirm-bqr" class="font-mono font-semibold"></p>
+        </div>
+        <div>
+          <p class="opacity-50 text-xs mb-0.5">Part Number</p>
+          <p id="rnc-confirm-pn" class="font-mono"></p>
+        </div>
+        <div>
+          <p class="opacity-50 text-xs mb-0.5">Part Name</p>
+          <p id="rnc-confirm-pname"></p>
+        </div>
+        <div>
+          <p class="opacity-50 text-xs mb-0.5">Qtd</p>
+          <p id="rnc-confirm-qtd"></p>
+        </div>
+      </div>
+      <label class="form-control w-full mb-4">
+        <div class="label"><span class="label-text font-medium">Defeito <span class="text-error">*</span></span></div>
+        <textarea id="rnc-defeito-input" rows="3"
+                  class="textarea textarea-bordered w-full"
+                  placeholder="Descreva o defeito observado…"></textarea>
+      </label>
+      <div id="rnc-save-error" class="hidden alert alert-error text-sm py-2 mb-3"></div>
+      <div class="flex justify-end gap-2">
+        <button id="rnc-cancel-btn" type="button" class="btn">Cancelar</button>
+        <button id="rnc-save-btn" class="btn btn-primary">
+          <i class="bi bi-check2-circle me-1"></i> Salvar RNC
+        </button>
+      </div>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+<!-- ─── Atualizar RNC Modal ──────────────────────────────────────────── -->
+<dialog id="modal-atualizar-rnc" class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box max-w-lg">
+    <!-- Step 1: RNC list -->
+    <div id="atualizar-step-1">
+      <h3 class="font-bold text-lg mb-1">Atualizar RNC</h3>
+      <p id="atualizar-step-title" class="text-sm opacity-60 mb-3"></p>
+      <div id="atualizar-rnc-list" class="flex flex-col gap-1 max-h-72 overflow-y-auto pr-1">
+        <div class="flex justify-center py-6">
+          <span class="loading loading-spinner loading-sm"></span>
+        </div>
+      </div>
+    </div>
+    <!-- Step 2: Confirmation -->
+    <div id="atualizar-step-2" class="hidden">
+      <button id="atualizar-back-btn" class="btn btn-ghost btn-xs mb-3">
+        <i class="bi bi-arrow-left"></i> Voltar
+      </button>
+      <h3 class="font-bold text-lg mb-3">Confirmar atualização</h3>
+      <div class="grid grid-cols-2 gap-3 text-sm mb-4">
+        <div>
+          <p class="opacity-50 text-xs mb-0.5">BQR</p>
+          <p id="atualizar-confirm-bqr" class="font-mono font-semibold"></p>
+        </div>
+          <p class="opacity-50 text-xs mb-0.5">RNC selecionada</p>
+          <p id="atualizar-confirm-rnc" class="font-mono font-semibold text-primary"></p>
+        </div>
+        <div>
+          <p class="opacity-50 text-xs mb-0.5">Qtd do BQR</p>
+          <p id="atualizar-confirm-qtd-bqr"></p>
+        </div>
+        <div>
+          <p class="opacity-50 text-xs mb-0.5">Qtd atual da RNC</p>
+          <p id="atualizar-confirm-qtd-atual"></p>
+        </div>
+        <div class="col-span-2 bg-base-200 rounded p-2">
+          <p class="opacity-50 text-xs mb-0.5">Nova Qtd total da RNC</p>
+          <p id="atualizar-confirm-qtd-nova" class="font-bold text-lg text-success"></p>
+        </div>
+      </div>
+      <div id="atualizar-save-error" class="hidden alert alert-error text-sm py-2 mb-3"></div>
+      <div class="flex justify-end gap-2">
+        <button id="atualizar-cancel-btn" type="button" class="btn">Cancelar</button>
+        <button id="atualizar-save-btn" class="btn btn-primary">
+          <i class="bi bi-check2-circle me-1"></i> Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+<!-- ─── Success toast ─────────────────────────────────────────────── -->
+<div id="rnc-toast" class="toast toast-end hidden z-50">
+  <div class="alert alert-success">
+    <i class="bi bi-check-circle-fill"></i>
+    <span id="rnc-toast-msg"></span>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/nacionais/controle/triagem.js', v='20260519a') }}"></script>
+{% endblock %}

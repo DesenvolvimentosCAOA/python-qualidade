@@ -1,0 +1,1709 @@
+{
+  "created_at": "2026-10-08T11:03:15.048734+00:00",
+  "files": [
+    {
+      "path": "run.py",
+      "sha256": "82f9f5414c836aa4d47fc47484b78809812725d69a5e803b8efc209b52c18e30"
+    },
+    {
+      "path": "requirements.txt",
+      "sha256": "9be26c2619f278b332341fbc08ef6ca3dd82041b365a64ddf863dcfc0707cd09"
+    },
+    {
+      "path": "package.json",
+      "sha256": "5e296176d562b7109016dd7678672e83306fd1e3a49c4a606f14c14702438838"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "927f981913a4fe19ebe7dca0820eb2de6bcdf3f5cc6376ccb406408651cefbec"
+    },
+    {
+      "path": "tailwind.config.js",
+      "sha256": "f244000d1a0fe9ca3b3d7690be9a52b00624c4f4ff8bfeced20a529d7d1fa7b2"
+    },
+    {
+      "path": "app/__init__.py",
+      "sha256": "d47507d6a5f4793fe5d67694450891c85ed6c83df5e9d17645170bf9d5aaaa12"
+    },
+    {
+      "path": "app/access_control.py",
+      "sha256": "eb03d59fac0416a36af84aa6ba599eca407a5ee4ca0d5ff15ca7d98919affcc5"
+    },
+    {
+      "path": "app/auth_security.py",
+      "sha256": "8d18dbe5761c9d290ea5641402373eb2537e6cd21934aff55b46f18bf33e74b9"
+    },
+    {
+      "path": "app/db_sqlite.py",
+      "sha256": "cf77f75f29c4aea028365e66590efdf1c1274833da5d350a4eaf19fd63113060"
+    },
+    {
+      "path": "app/dms_status.py",
+      "sha256": "af4339275a4efd405cec9b19e6ff4524b5874c2dee9135917247dda51f1fd8a0"
+    },
+    {
+      "path": "app/evidence_media.py",
+      "sha256": "38125eadb06006448bc371222ff09a94b7bad1e95f869d0b68cb05b94cf1b8ab"
+    },
+    {
+      "path": "app/nav.py",
+      "sha256": "a64465d81e6bc578193b516cf2c48f5ea92679b09d5ed438c189ea0e0a960c80"
+    },
+    {
+      "path": "app/operations.py",
+      "sha256": "0e3de61ba2e0f6c39084106ebabd0d75d36d49609f0312d5168cefbbaadbc2c1"
+    },
+    {
+      "path": "app/report_translation.py",
+      "sha256": "1bbbc3320e5a293e0be7bea4a561eef8596acbf823c114fdfda4240220829a5c"
+    },
+    {
+      "path": "app/sqe_operational_assets.py",
+      "sha256": "8d2cbba73657e230fe156cb947b301fe294783775cd176b9711a2a6077c2b3f7"
+    },
+    {
+      "path": "app/timezone_utils.py",
+      "sha256": "e19dc2168e605846b9c4bed17055c096a34cc1aba3b612d9d9dccd6fcffa1a59"
+    },
+    {
+      "path": "app/turnos.py",
+      "sha256": "08851d629c785a7dfb29ecd32ff40008b0b45e6fe239100e925718f778ae10c3"
+    },
+    {
+      "path": "app/models_banco_dados/__init__.py",
+      "sha256": "071864a9a5a53f808621f434ee3e79b8af46e5ae3593bf0d876f0481cc59d72d"
+    },
+    {
+      "path": "app/models_banco_dados/pecas_caoa.py",
+      "sha256": "c6f03ac4f8d868554f5d69e3d59dfa9f1f3142f7fde89c3ec0167b890a3b11c1"
+    },
+    {
+      "path": "app/routes/__init__.py",
+      "sha256": "6e57f713062be7968d154c56eaceb21bd64f4ec338163af42409154342bdf30c"
+    },
+    {
+      "path": "app/routes/auth.py",
+      "sha256": "c59efdb9652894700e1d577ff6c3cfb5f92f93c31dcc5164f77995e042acbbe5"
+    },
+    {
+      "path": "app/routes/notificacoes.py",
+      "sha256": "d72852fa40921afe70dc1d5886716582141593e707fa0c5cfc065170a42a5bf4"
+    },
+    {
+      "path": "app/routes/system.py",
+      "sha256": "dd83351eb23a15d09065a12e7b5a3cbf59f3d2ff45ea5e9fed8edfdd380f7fe0"
+    },
+    {
+      "path": "app/routes/testes_dev.py",
+      "sha256": "9ba423c93ccf70a63934ece3682f5e55aeb3390dc50923841e26cced067a4d94"
+    },
+    {
+      "path": "app/routes/administrativo/__init__.py",
+      "sha256": "bf39d75b31789d4f7ff924e494f65ed85a41d35256dd6957c98492dc74a7f5b2"
+    },
+    {
+      "path": "app/routes/administrativo/index.py",
+      "sha256": "4a1e2d40cd14c3f00df898904b1592bddbcd44aba073833c2f54b02909555629"
+    },
+    {
+      "path": "app/routes/administrativo/insumos/__init__.py",
+      "sha256": "3f59d1273200d138caf539f5a093236c0fe052329a977f9a542ab0ae3f9bd727"
+    },
+    {
+      "path": "app/routes/administrativo/insumos/cadastro_item.py",
+      "sha256": "748e17f543a18ac66f84717958bc909bfd0ee5c4525abb2a081e0567ede4c12a"
+    },
+    {
+      "path": "app/routes/administrativo/insumos/entrada_saida.py",
+      "sha256": "a81d11068443045f05fe5c176045dbeadca411e3916977b9754fd9e9d5be9d24"
+    },
+    {
+      "path": "app/routes/administrativo/insumos/estoque_armarios.py",
+      "sha256": "c960d9ae7d38105270dd7ae223439ed2e4c14ae148f30b8f57ae1d4b1e467710"
+    },
+    {
+      "path": "app/routes/api/__init__.py",
+      "sha256": "ca207c8f19bb94aeee0609be8bc81b78422a2b86d7fb3c2a98bc3c51a5736258"
+    },
+    {
+      "path": "app/routes/api/bi.py",
+      "sha256": "a5f4d2128fc2d86c6cf2c934d398102a43fd37efab8c75ef6f6166c9839a47d5"
+    },
+    {
+      "path": "app/routes/banco_dados/__init__.py",
+      "sha256": "fe6a5dd5ae327d905275cf6a1873eebbb13848acbbffd7eef63949d3e3b9fe17"
+    },
+    {
+      "path": "app/routes/banco_dados/api.py",
+      "sha256": "59a05ed93a1b603517c3d1b08421f7fb15fcfdbd59b110fd5fb63d8a338ee1e7"
+    },
+    {
+      "path": "app/routes/banco_dados/controle_sistema.py",
+      "sha256": "942203b8f51f465984cfa64ed7cb35e9ff84040bcf51c3ce155f11e3229c63a7"
+    },
+    {
+      "path": "app/routes/banco_dados/impacto_manufatura.py",
+      "sha256": "5faa3eadbb1e9d30ee2b2fece485d52bf7a34d63f03d40466dba900265458552"
+    },
+    {
+      "path": "app/routes/banco_dados/index.py",
+      "sha256": "5d678c05ad8488b213b108c1f9fde468fb9d30008ec4facf20eb039405c0143b"
+    },
+    {
+      "path": "app/routes/banco_dados/job_carros_model.py",
+      "sha256": "1cacf755d3cd7889f49e75fdcd0cdc1894cbff0bc38a0ad06c8f3fb60df01105"
+    },
+    {
+      "path": "app/routes/banco_dados/registro_geral.py",
+      "sha256": "46a32adc581f3c9c754139d07b5dc49e8365fbfe8511e336288aeb2a1322fb7f"
+    },
+    {
+      "path": "app/routes/banco_dados/tabelas.py",
+      "sha256": "cb8a7a772589984559a1bf383cde0910600244440b21d935161a5245b6c0b5a7"
+    },
+    {
+      "path": "app/routes/body_shop/__init__.py",
+      "sha256": "627ea39ce2f76082a5e9f7dd274284813a03ef2e7077634addd4998927ceb926"
+    },
+    {
+      "path": "app/routes/body_shop/index.py",
+      "sha256": "5805906c82fd51131656e901bd1992661136dcece97b821425e9c9e59f30e17c"
+    },
+    {
+      "path": "app/routes/body_shop/retrabalho.py",
+      "sha256": "e9f7e639df689546f22a7af4d4a0692446232c34b262cba9998ab71f83403d76"
+    },
+    {
+      "path": "app/routes/dashboards/__init__.py",
+      "sha256": "c2c080d69e954dc5dc34a440d9ee9b5756257af017e702cfef01edb0f97f65ed"
+    },
+    {
+      "path": "app/routes/dashboards/acompanhamento_colaboradores.py",
+      "sha256": "d5469ffa721768063341c1b48330c3f377328eee0067db82dbfcf36970a38b5e"
+    },
+    {
+      "path": "app/routes/dashboards/impacto_manufatura.py",
+      "sha256": "a6a655dcd9e3e8c2183228811c4fffd21bc089c1afff285678cce28cde72b7ae"
+    },
+    {
+      "path": "app/routes/dashboards/index.py",
+      "sha256": "437dfd7b61ea1f2db75d29a62746db810bee324097ddcd694e97c090f5ebae92"
+    },
+    {
+      "path": "app/routes/dashboards/parada_linha.py",
+      "sha256": "af4ae823dc2301069198ed7a625eaec7836783d8d3308715dcef116226f33eae"
+    },
+    {
+      "path": "app/routes/dashboards/sqe/__init__.py",
+      "sha256": "7610be252b54b8e04de070fcc2d4235f3ee862f8de8604da146d47b1ecebb4b0"
+    },
+    {
+      "path": "app/routes/dashboards/sqe/custos.py",
+      "sha256": "60ec128bf143c5c8a02d3c18628b86a2c8818c51c590312096b6ddb6d5115319"
+    },
+    {
+      "path": "app/routes/fai/__init__.py",
+      "sha256": "ae0fb62421a72fc9809812f65e1399dee8fda351c449673f73301015151432da"
+    },
+    {
+      "path": "app/routes/fai/index.py",
+      "sha256": "1cecf74aabbea26aa6116bdc94e3f3e3066988f78d540626128134d2bb488b0a"
+    },
+    {
+      "path": "app/routes/financeiro/__init__.py",
+      "sha256": "d8c49234a54190f06ff5d100aef4a5f719cbe5b90bcb41d5ce8f5f2162928c0a"
+    },
+    {
+      "path": "app/routes/financeiro/custom_clearance.py",
+      "sha256": "2d920777ba86535eb81fc48004cdc3b95692546081ba0539446cb9afd67a9693"
+    },
+    {
+      "path": "app/routes/financeiro/custos_nao_qualidade.py",
+      "sha256": "89b8f3f588522d604d5899990e96382e3370ebef8557e829a9ec8bf06e682b92"
+    },
+    {
+      "path": "app/routes/financeiro/custos_parada_linha.py",
+      "sha256": "745fb3563d072e1a9d9cc75232c4ab2e4fde899fce53dc93c65a522483aeda91"
+    },
+    {
+      "path": "app/routes/financeiro/custos_scrap.py",
+      "sha256": "4d911d24fce9f854c78f1882121d1fdb05b7ecd0df684e6f56a96fccbdd6fd11"
+    },
+    {
+      "path": "app/routes/financeiro/dados_totvs.py",
+      "sha256": "f1401e66d2bd1a550689fa0faaede12efc0934ba50a05e0f0b810fc4976c2122"
+    },
+    {
+      "path": "app/routes/financeiro/index.py",
+      "sha256": "21fdea64b671f8df701baa230656fbfb19dafc1bfce7ea1fb6e17e509167dddb"
+    },
+    {
+      "path": "app/routes/fqe/__init__.py",
+      "sha256": "1109becc3fba9953cbec5bc3757814accd0eb8b66dd0dbcfda5ce370ca6f17a4"
+    },
+    {
+      "path": "app/routes/fqe/estoque_cbu.py",
+      "sha256": "9027133761349c83459602fc462e7ca4f070833fd8f698a952971cfd2cf1afeb"
+    },
+    {
+      "path": "app/routes/fqe/importados.py",
+      "sha256": "ad57dab93ee10a21ce05375fc4609317ebe0a3a87cc1984b212d9aec464184e1"
+    },
+    {
+      "path": "app/routes/fqe/index.py",
+      "sha256": "fb856d5b57572554934469d1e40ed9dfde4124a5b13865a4ce5572839f833e20"
+    },
+    {
+      "path": "app/routes/logistica/__init__.py",
+      "sha256": "74815e1630ec8c2a07c97b6806b62444ddbb87634c432128b1ad41e3b33edb76"
+    },
+    {
+      "path": "app/routes/logistica/index.py",
+      "sha256": "fcd6803acc844a48e9fca8ea6b72e1350d6cd75ba6baa608b302ba64b618f78d"
+    },
+    {
+      "path": "app/routes/logistica/administrativo/__init__.py",
+      "sha256": "f6e36b1be5b77e61cc7b7de71469a13b0fad89c309018204c2575c03ea0f4224"
+    },
+    {
+      "path": "app/routes/logistica/administrativo/lista_mestra.py",
+      "sha256": "de99ee4c1908e9ffdd72dd954027cb05c925fabec8f5391184fdd0c170f945ad"
+    },
+    {
+      "path": "app/routes/logistica/administrativo/registros.py",
+      "sha256": "661d4ce81684a959f0de76a63936a003a8a262856465e31966d21f1ffe37642e"
+    },
+    {
+      "path": "app/routes/logistica/administrativo/relatorios.py",
+      "sha256": "19515b92d8016e6268f175eb809b202c7603df643c62bb313131b50588e0b7ec"
+    },
+    {
+      "path": "app/routes/logistica/embarques/__init__.py",
+      "sha256": "44c686bed66fe0d00c5ae642c0560e81ed2475663faa6fd58ad2bb4c1f45a16e"
+    },
+    {
+      "path": "app/routes/logistica/embarques/lotes.py",
+      "sha256": "1819f66cf321cf64cc3daffedf4a250f733ca4cf85dae032cdff984203ada9d3"
+    },
+    {
+      "path": "app/routes/logistica/reclamacoes/__init__.py",
+      "sha256": "1113a5d5ce145d4177ef48230020ad06b75dd7ed6c185b07d3300d4d2867ce2b"
+    },
+    {
+      "path": "app/routes/logistica/reclamacoes/cancelamento.py",
+      "sha256": "904365cc74e958042abcd5761b6bd410f517d4a48538b20303797fff734ce7aa"
+    },
+    {
+      "path": "app/routes/logistica/reclamacoes/enviadas.py",
+      "sha256": "3685548d0074013ca7907287f3ea9846406648a9606f26d4d3e759f9daa46304"
+    },
+    {
+      "path": "app/routes/logistica/reclamacoes/id.py",
+      "sha256": "2644689395178ffb9e38b07fed77b52692bba90f9237f28bf7cfda20894d3abb"
+    },
+    {
+      "path": "app/routes/logistica/reclamacoes/pendencias.py",
+      "sha256": "140d43954a7a60850e253dfca6b71488eaa63ae04035f9005b8f067a6069481b"
+    },
+    {
+      "path": "app/routes/nacionais/__init__.py",
+      "sha256": "b4e2135f36938e256c3637468583e53faeb3b2348f134af92079b0fa9c6cac69"
+    },
+    {
+      "path": "app/routes/nacionais/banco_dados.py",
+      "sha256": "0881a90b0a135c0ded34aa21e43b7613b2495792ba904622797dcfb214905868"
+    },
+    {
+      "path": "app/routes/nacionais/controle.py",
+      "sha256": "da69e9dc1a0b8101cd299cf7915465a0f310bee6660201e52d74f877582eae8e"
+    },
+    {
+      "path": "app/routes/nacionais/index.py",
+      "sha256": "69a281803384eac957da2bed0b710d06e4da4cbc2a4002cb1aa607ab1908350f"
+    },
+    {
+      "path": "app/routes/nacionais/reclamacoes.py",
+      "sha256": "ab317f5a90c285c5531aca58a025f87732bb0257b5ff67600539af7b464c6036"
+    },
+    {
+      "path": "app/routes/nacionais/rnc_aq.py",
+      "sha256": "3b67b31a4de1caa44f483f9b1b9d666ea9cdc8308402f8c36cc1ca3b3070d409"
+    },
+    {
+      "path": "app/routes/paint_shop/__init__.py",
+      "sha256": "1d9c1c20a884046096c03d6873bd75b205f31d6d4bb8c49812ebf2b3ee657538"
+    },
+    {
+      "path": "app/routes/paint_shop/index.py",
+      "sha256": "626b0d3490c66d30dbf86da2fa06f2b9d0853b8bc61b488b8a649e7daebec355"
+    },
+    {
+      "path": "app/routes/salvage/__init__.py",
+      "sha256": "8e103965c7bc3d079a55206645cd021b2275a5efd1e40c91f59ddfd0851380c9"
+    },
+    {
+      "path": "app/routes/salvage/index.py",
+      "sha256": "e8312bcde3b51ae0c947fda896af7ba71f09b6397980e7b24bbf5f3ec5a88f44"
+    },
+    {
+      "path": "app/routes/salvage/registros.py",
+      "sha256": "3069976b62fb58bfcc6bb44133ec6963df8ad2c3e483517fa0c199b6f72d6299"
+    },
+    {
+      "path": "app/routes/sqe/__init__.py",
+      "sha256": "5b97befa06dabeb81d42f894307902539b6958ca69394c0119ba3127cbab2fb1"
+    },
+    {
+      "path": "app/routes/sqe/dashboard_relatorios.py",
+      "sha256": "44bba1ff2813da0af9f73b58159ef565ecabcc6cdc31efb7e033c0cc369fa9e2"
+    },
+    {
+      "path": "app/routes/sqe/index.py",
+      "sha256": "3c1f1815af020192253c68d5b30ab9f75b1848aa605c5718a909f46dd9eb65f1"
+    },
+    {
+      "path": "app/routes/sqe/subpartes.py",
+      "sha256": "fcd0f4fad7c1d6b655feff1bc926fa88bbc597fc8b51a0953ceb1cb10779f0ef"
+    },
+    {
+      "path": "app/routes/sqe/administrativo/__init__.py",
+      "sha256": "9bb77cc9ce642733cfaed293984a6e14a5b45c3cdda09b272aacb92c4ce27b13"
+    },
+    {
+      "path": "app/routes/sqe/administrativo/instrucoes_trabalho.py",
+      "sha256": "fa46017a7d30841835b805faf48d7b085038d5e1fb7d8c67cf73ebcf726e6aa3"
+    },
+    {
+      "path": "app/routes/sqe/administrativo/lista_melhoria.py",
+      "sha256": "43bfc3a9a8f2987295fc7cc1eb7721dd29dad0cad8cbbcb76dcce1ddfa8231f1"
+    },
+    {
+      "path": "app/routes/sqe/administrativo/lista_mestra.py",
+      "sha256": "29db9cf38998a24aa4705be01a80684defa27af135bdd0e0515685cfe715e538"
+    },
+    {
+      "path": "app/routes/sqe/administrativo/lista_reposicao.py",
+      "sha256": "8ba32553a28383c8c68f78fbe4398665580481721e1b7f0b6e61eb89556b4aa0"
+    },
+    {
+      "path": "app/routes/sqe/administrativo/registros.py",
+      "sha256": "5d34ef7c7a0044a23a4732a104a8a6813032553a750fbb5caeab5a2dd90671e5"
+    },
+    {
+      "path": "app/routes/sqe/administrativo/relatorios.py",
+      "sha256": "e9786b7fb8269a66d7dc85ac5a1ed81b1ebbaecec32a14bbe0fc4fe5b3983b54"
+    },
+    {
+      "path": "app/routes/sqe/api/__init__.py",
+      "sha256": "4dc9d60be5fe0f747f2e071483d2f11c1217697b64a5fabcebb520d20549a27d"
+    },
+    {
+      "path": "app/routes/sqe/api/reclamacao.py",
+      "sha256": "c3535897c17b240eb2de3eb974a99b6f34d76741b28dc7922b9f4c51e8351649"
+    },
+    {
+      "path": "app/routes/sqe/galpao/__init__.py",
+      "sha256": "1d54ea455a0deb4cd5af92f96bc7e67707777625f689187f1dbb263fb227ff3e"
+    },
+    {
+      "path": "app/routes/sqe/galpao/coleta.py",
+      "sha256": "187a9a2a6e384f838cc4b3632afb1239271d1b42448451fe8d22bb46c7886409"
+    },
+    {
+      "path": "app/routes/sqe/galpao/dashboard_estoque.py",
+      "sha256": "0e00bb763c5edc5171d98749e8485d52d15c28e9ab2dc7c42920a3f7af1ce262"
+    },
+    {
+      "path": "app/routes/sqe/galpao/enderecamento.py",
+      "sha256": "7922c6c4a65c3f158ee837f97431226f9c600a390b11155f25b9e1fd7ee5dd1f"
+    },
+    {
+      "path": "app/routes/sqe/galpao/entradas.py",
+      "sha256": "e90a793516be6e448bfe5fc569b3d92f8df57564a9f9e9259b9fe227763236c4"
+    },
+    {
+      "path": "app/routes/sqe/galpao/estoque.py",
+      "sha256": "c99e25d210f40dd6a0191ecc2725bb9cdc6710ae52a3d4d259adaad7682bbfc8"
+    },
+    {
+      "path": "app/routes/sqe/galpao/etiquetas.py",
+      "sha256": "9047d733b1ae6d99033e9025865ba9d9cf8ed83c58bffd9481434883972edfea"
+    },
+    {
+      "path": "app/routes/sqe/galpao/saidas.py",
+      "sha256": "9b2ea4648d017f715080b309acb59057d4643445109429e5f492eab1f01038c9"
+    },
+    {
+      "path": "app/routes/sqe/insumos/__init__.py",
+      "sha256": "3f59d1273200d138caf539f5a093236c0fe052329a977f9a542ab0ae3f9bd727"
+    },
+    {
+      "path": "app/routes/sqe/insumos/cadastro_item.py",
+      "sha256": "728a2eda1a0015e49e0b211a6a69c3fb918efd00fdc55b58e88b0bc7f7e1c719"
+    },
+    {
+      "path": "app/routes/sqe/insumos/entrada_saida.py",
+      "sha256": "85bb18e7bf3b7bae4f2925416b2a969ab919f06c17f51a18f9a33bb7ad41fb16"
+    },
+    {
+      "path": "app/routes/sqe/insumos/estoque_armarios.py",
+      "sha256": "075f79db1035c3a8bcd2cb81e0bd5fc36cfd767ea8304787b0463a67f860f798"
+    },
+    {
+      "path": "app/routes/sqe/reclamacoes/__init__.py",
+      "sha256": "bcef4fe5ae752028f2d1f9d23761ac59d64074344361b608c754c55f4443d58b"
+    },
+    {
+      "path": "app/routes/sqe/reclamacoes/cancelamento.py",
+      "sha256": "0a8ee394fb2110d8cc70bf3485ad3897b0343dbe36dfc671402c953574d7aafa"
+    },
+    {
+      "path": "app/routes/sqe/reclamacoes/enviadas.py",
+      "sha256": "43566c2a327acc2a6335710dccc4c03b78496fe774e64041f5b8292950442cac"
+    },
+    {
+      "path": "app/routes/sqe/reclamacoes/id.py",
+      "sha256": "8db07cd4d3f349f0a139658ed77a091e33bdf0238c3979de9d222ee1007a1a2b"
+    },
+    {
+      "path": "app/routes/sqe/reclamacoes/pecas.py",
+      "sha256": "92b98013374c408dd4851ff33680a9b84e6315f50e5fc3f66b32d1dadf90b1fd"
+    },
+    {
+      "path": "app/routes/sqe/reclamacoes/pendencias.py",
+      "sha256": "9c63b62ce658b4f6d69ee0543beed894b0268cd9df462ee0a46cb0c2846b9db0"
+    },
+    {
+      "path": "app/routes/sqe/registros/__init__.py",
+      "sha256": "b3d3127559275fec56277d4f3cd1e472c00b1c3665266121f823906047490f2f"
+    },
+    {
+      "path": "app/routes/sqe/registros/amostrais.py",
+      "sha256": "7419232e0a72fd9809d24b9b0614894e4063827b4c90c85cd5f35a106f3601cb"
+    },
+    {
+      "path": "app/routes/sqe/registros/cadastro.py",
+      "sha256": "9b6ead492fca061f0c5fcdb4f555c75b32cfd5e889786bfdceb79a7d4f75500d"
+    },
+    {
+      "path": "app/routes/sqe/registros/campanhas.py",
+      "sha256": "f975d8ea7015292a763335290a073f29a527a58065552716538d33b59c2d906f"
+    },
+    {
+      "path": "app/routes/sqe/registros/controle.py",
+      "sha256": "08f754d7a4dc6a87170d3394a10cde18cd0fce90f44c2090ebd29d683fddbb64"
+    },
+    {
+      "path": "app/routes/sqe/registros/controle_atividades.py",
+      "sha256": "f4f10fd415a8a27721983c9ec67eca664b378467f46007f3162368c9239820af"
+    },
+    {
+      "path": "app/routes/sqe/registros/controle_melhorias.py",
+      "sha256": "33491b2e3205f0564b90a3f7a1a03947b0001ea553dec9b60e4475f7bd92f978"
+    },
+    {
+      "path": "app/routes/sqe/registros/db_takttime.py",
+      "sha256": "552a8c4a55d81f34fcd03b8d8d7f012ade7126cceb7d1a173da4ff674f136df4"
+    },
+    {
+      "path": "app/routes/sqe/registros/inspecao.py",
+      "sha256": "15e102179587e0bf21f3ee05bc627bc2ab495a28527ffa415cd5ecced995e566"
+    },
+    {
+      "path": "app/routes/sqe/registros/lancamento.py",
+      "sha256": "c6823834e946dbb35acab281dd877535261f49589b42bee65b5d88fc2252c6b3"
+    },
+    {
+      "path": "app/routes/sqe/registros/retrabalho.py",
+      "sha256": "d28cc1f4995ba5379adf8f3df97963d59334ab9a9b5acce0be6ca31aeba4c8b7"
+    },
+    {
+      "path": "app/routes/sqe/registros/turnos.py",
+      "sha256": "b9a3da350a2aadb2f58803d55796e33d6e5edcf3089be52bf669b31bf1f7f9e3"
+    },
+    {
+      "path": "app/routes/trim_shop/__init__.py",
+      "sha256": "51eca5bf4f3fdf1ebd21b62caaf0071906fb7d20dc06538336d66937d3c9b2d3"
+    },
+    {
+      "path": "app/routes/trim_shop/index.py",
+      "sha256": "8626d2b095b3933f38fc1ee9e3697ab7e019dd95561e9c9f6cbee98b1d2ef9fc"
+    },
+    {
+      "path": "app/routes/usuarios/__init__.py",
+      "sha256": "9db740961c62b1838f4b045b9688b72199729771b48d80a08337cbaa64ef03d5"
+    },
+    {
+      "path": "app/routes/usuarios/bd_usuarios.py",
+      "sha256": "0a08f9527e4ad77663bcc1fd84e8957732b90dc95cd1548e460e911d842c2695"
+    },
+    {
+      "path": "app/routes/usuarios/index.py",
+      "sha256": "ff76c0831ad0cce53cbc9d16286633ab4a7a5cf3667b153705e0c047d6746566"
+    },
+    {
+      "path": "templates/base.html",
+      "sha256": "095ee0b106d0fecd0d9b35c1057269633fa8525fca5e36392b7707faeb85ed4b"
+    },
+    {
+      "path": "templates/forgot.html",
+      "sha256": "f9f43f81aa4423ca1ddd341b834bdbedfc576ff166c2204b2092da7922a4b0d2"
+    },
+    {
+      "path": "templates/login.html",
+      "sha256": "284482aaf510152ee47e68fd4d4c2a78d783ef6bb98f7e36462d8bdf79775550"
+    },
+    {
+      "path": "templates/reset_password.html",
+      "sha256": "0c658e6d3b80afa3c49688cce4f5f374ef05b73353b75fe0fd6cf87a9284dec7"
+    },
+    {
+      "path": "templates/system_selector.html",
+      "sha256": "e33da072fd059811bf8d597291e21ad6f00c023bc9a523664e170288c7f506d6"
+    },
+    {
+      "path": "templates/administrativo/insumos/cadastro_item.html",
+      "sha256": "79590fd1d1455d6a6d8ee48c1e62174e1e1a8d65b943d5d8bfc20fb382245f93"
+    },
+    {
+      "path": "templates/administrativo/insumos/entrada_saida.html",
+      "sha256": "3f39be70bbe52f6d7c6f297edf2001a96ee88be33eb024c7db7007568669dadf"
+    },
+    {
+      "path": "templates/administrativo/insumos/estoque_armarios.html",
+      "sha256": "993bcbb2b87b226969a8638cf7ca7fbdbf6674f4b1315a1ef173fabf0f7cc5e6"
+    },
+    {
+      "path": "templates/avisos/404.html",
+      "sha256": "3dc5bdc355e3f82eafeeae2ce1dc23a99553c9c78e75e2a20462f0a49e8ad152"
+    },
+    {
+      "path": "templates/avisos/Forbidden.html",
+      "sha256": "6e3a5e39c3299341b060a49fefadbc3c495104420135487de17b7fe31c5fdd29"
+    },
+    {
+      "path": "templates/avisos/Maintenance.html",
+      "sha256": "a4f91c9abd4b5c8d1c661db7a7a90f2eae93bd26a214cb313ad54e4249c02ff6"
+    },
+    {
+      "path": "templates/banco_dados/cadastro_nc.html",
+      "sha256": "e0faf00d5b4fe1ec83a3bcbb08f31e4fc886678266642a2f1b875844c4fd4486"
+    },
+    {
+      "path": "templates/banco_dados/controle_sistema.html",
+      "sha256": "78809b9191e20a1a9bd97719e4a26f94d424fbd78a85ad0d1b2216a13f476613"
+    },
+    {
+      "path": "templates/banco_dados/dados_marcas.html",
+      "sha256": "4e2e279899ba22e1320164ba16adf13b838f9a5373de4818fa1650dc637fe416"
+    },
+    {
+      "path": "templates/banco_dados/dms_fornecedores.html",
+      "sha256": "d36b4a4b969257f3a06876da74da58aa29af99843ceaf7be17f85d714cfd4333"
+    },
+    {
+      "path": "templates/banco_dados/impacto_dados_sgq.html",
+      "sha256": "045a6f62241ec9a1c6748228dbd157e7f2e68ba1c5e8fd69baaee7b76a5aae45"
+    },
+    {
+      "path": "templates/banco_dados/impacto_paradas_linha.html",
+      "sha256": "25011ecc999c23ba7384093037a3586f37b799b9441ef936d026b326f00c5064"
+    },
+    {
+      "path": "templates/banco_dados/job_carros.html",
+      "sha256": "41109f3db9341ac5a11964fa59c180b9a94a2fdfa03d2a4d20c47ab9e7a20bc3"
+    },
+    {
+      "path": "templates/banco_dados/master_edit.html",
+      "sha256": "25134c9872fffdddb092ada6794a940b9cd69f9d5dbb3b21108f81f439f38984"
+    },
+    {
+      "path": "templates/banco_dados/registro_geral.html",
+      "sha256": "860e984cacf298bb93687263fadae933ea08b13eebdde59f541db69c7c9dae16"
+    },
+    {
+      "path": "templates/body_shop/cadastro_retrabalho.html",
+      "sha256": "f49f9335a54e45819c16b6283dd846c987e883375d4decc1d6a49a7e089b09f7"
+    },
+    {
+      "path": "templates/body_shop/retrabalho_linha.html",
+      "sha256": "abc2a433043404ef8b7fecbc9b6d8126000442619dcb88a53ec25bee2b86eb2f"
+    },
+    {
+      "path": "templates/dashboards/acompanhamento_colaboradores.html",
+      "sha256": "4849f5e963fc6d60e644da25b97607333d3adeb1c733a3a5613da15b37eccbec"
+    },
+    {
+      "path": "templates/dashboards/index.html",
+      "sha256": "c28d720bd82e0c53cc95c195c9e288abcca48589856279250ecdb248ce5da2f7"
+    },
+    {
+      "path": "templates/dashboards/kpis/impacto_manufatura.html",
+      "sha256": "200141fcd8bd7895a2bfc6dc800390f8f70a7d8ea6ac2ce1fe3013f86dd1d3bf"
+    },
+    {
+      "path": "templates/dashboards/kpis/parada_linha.html",
+      "sha256": "2e2fceeadc29ef0da3bdcfa6fe71fca5b847fe8f1bbb0437a3ecad6a789f25e4"
+    },
+    {
+      "path": "templates/dashboards/sqe/acompanhamento_relatorios.html",
+      "sha256": "671e627ddc7b7ae19da3449c4c59a0c3aede7b8c69fc005a6135219322f6ba28"
+    },
+    {
+      "path": "templates/dashboards/sqe/amostrais_kpis.html",
+      "sha256": "ddfc8232fee971c1c81f4d1ed28607f9c8a3e13f79c0130e3ccb2fd8ebac3b26"
+    },
+    {
+      "path": "templates/dashboards/sqe/controle_atividades.html",
+      "sha256": "b4599b1d4f9139c8dfdb56d799c31f20e9c0910e93358fecc4a14c7b68b1600b"
+    },
+    {
+      "path": "templates/dashboards/sqe/controle_melhorias.html",
+      "sha256": "33486f1a0b0ce4ba44b890545074542f8c90451107e347a9549c79a1859043ec"
+    },
+    {
+      "path": "templates/dashboards/sqe/custos.html",
+      "sha256": "1d283fa767aea65eaacec6743ce8054415304d0aa83214a194d7fdf9541a0e46"
+    },
+    {
+      "path": "templates/dashboards/sqe/estoque.html",
+      "sha256": "296a3deedd5aed44ed6ca372516ea1b3172a0337711fd29dfa37053030ca5e57"
+    },
+    {
+      "path": "templates/financeiro/custos_custom_clearance.html",
+      "sha256": "f6e00392d4ccdf114982aaa7d6e34738d21ff37e65351f51010ae7bf642b02e7"
+    },
+    {
+      "path": "templates/financeiro/custos_parada_linha.html",
+      "sha256": "f7437be3f06b5330d7ab4e0c9449477283934b0844f7e24027f68481ec43e61d"
+    },
+    {
+      "path": "templates/financeiro/custos_retrabalho_inspecao.html",
+      "sha256": "1bb4dc92a5513ee412b480721102541f11f6f4a2861b84bba9c586034b7a9e87"
+    },
+    {
+      "path": "templates/financeiro/custos_scrap.html",
+      "sha256": "95e75aa43141ca9ccb2f1aeb5c772edd36ed33630c71026c7241caf17ffa5dc0"
+    },
+    {
+      "path": "templates/financeiro/dados_totvs.html",
+      "sha256": "e9c398d67c328943676ad4d9f940b4fda2e7cc0aa09da0ccba26774a3bc2aef2"
+    },
+    {
+      "path": "templates/fqe/estoque_cbu/entrada.html",
+      "sha256": "e1ed3c087f5b1358b5f4c4b6d50cc39c94df3960cca6c8382e6e3fdccffe14ef"
+    },
+    {
+      "path": "templates/fqe/estoque_cbu/estoque.html",
+      "sha256": "c64c3801f58ed5b6c4d1af0f3d716fb4a435abfd0de36ed7581a5e7c140a67aa"
+    },
+    {
+      "path": "templates/fqe/estoque_cbu/movimentacao.html",
+      "sha256": "2e85ee03ce5f9f32ed02cdc939022ca91f95a3bbfa77b80cab70085e88c11ab2"
+    },
+    {
+      "path": "templates/fqe/estoque_cbu/saida.html",
+      "sha256": "6ff6a1039dd82b35c542bb3270ed870f9c86518826697a643684d286f7b09c89"
+    },
+    {
+      "path": "templates/fqe/importados/consulta_pecas.html",
+      "sha256": "ad3df0522f8f847e4f823889b178ddcd37e5dd20026c28ad8687cc5942556cc5"
+    },
+    {
+      "path": "templates/fqe/importados/controle_pedidos.html",
+      "sha256": "09cc94d59ed46753bd0d0733ce234f356973fd01a219213998b9f1d1773f2b5b"
+    },
+    {
+      "path": "templates/fqe/importados/job_cbus.html",
+      "sha256": "5099963de36a2a5b4822a66c86d83452693813446f01e9858623bc435f7b7bd7"
+    },
+    {
+      "path": "templates/fqe/importados/solicitacao_pecas.html",
+      "sha256": "eace6abea499bdf13fa5482a3d84785f685ec7acda2c10a3b90c8e916d63ef75"
+    },
+    {
+      "path": "templates/fqe/importados/solicitacoes_realizadas.html",
+      "sha256": "d850540f2ea8d19f2912e39f3bf11a31cf8dbad729cac7cf2c3a92b83fe17b87"
+    },
+    {
+      "path": "templates/logistica/index.html",
+      "sha256": "84e3fbc652b3ddc2a8c9398383c51c6b66b118fb10ef42779d7e59276505ba54"
+    },
+    {
+      "path": "templates/logistica/reclamacoes_id_logistica.html",
+      "sha256": "68a3c3f56d4154a57e948d0d7dcc3f6058611b1f4a071f98f3235de2c758c74f"
+    },
+    {
+      "path": "templates/logistica/administrativo/lista_mestra.html",
+      "sha256": "fafc0be1e9731dda1c13cd811035dd3b718badcc8003aaec76f846db920fd5aa"
+    },
+    {
+      "path": "templates/logistica/administrativo/registros.html",
+      "sha256": "1bffcdcdf432ed07b552f60b258ade795707ea27462bdf38836340f01d534c4b"
+    },
+    {
+      "path": "templates/logistica/administrativo/relatorios.html",
+      "sha256": "de94e3c56e609fafb4a1e863c2a58cc5183493c7bb54f3b25f35d5f10f1e7dc9"
+    },
+    {
+      "path": "templates/logistica/embarques/_lotes_form_fields.html",
+      "sha256": "4f4550b5047bb55f2e62f1356009e5c772bb20ba640ba29d320cb2d6e0b86841"
+    },
+    {
+      "path": "templates/logistica/embarques/cadastro_lotes.html",
+      "sha256": "5c5d12fe2c82f000a96fab6598a4a5ddee1431f29f5d872805862ef055a1ae9c"
+    },
+    {
+      "path": "templates/logistica/embarques/lotes.html",
+      "sha256": "0947c46034f964f88a1692075d47ffcd1bc513c87b3f518aa353ece706ebaab3"
+    },
+    {
+      "path": "templates/logistica/reclamacoes/cancelamento.html",
+      "sha256": "eae1735ca88890e32c2d8e597da89cc3753337ec6048cc5ba9fc34e93ed0eb99"
+    },
+    {
+      "path": "templates/logistica/reclamacoes/enviadas.html",
+      "sha256": "9c3b22364796039968c3477447b81db92b936bb71ee22976aa7344b043f3070a"
+    },
+    {
+      "path": "templates/logistica/reclamacoes/pendencias.html",
+      "sha256": "1a0cf6e197cb6e482e3e83fcdd8dff99a7ab77a11e669cf835ff98bd71614bfe"
+    },
+    {
+      "path": "templates/nacionais/index.html",
+      "sha256": "770c605d53b31f423cd583f825beca80869176e608226043c67073559fb34a78"
+    },
+    {
+      "path": "templates/nacionais/banco_dados/job_allotment.html",
+      "sha256": "60b40ab447cfe7ca799c8cb1c106f50801f8d9724b4646344d05ff8c95a7765a"
+    },
+    {
+      "path": "templates/nacionais/banco_dados/registro_fornecedor.html",
+      "sha256": "5efc3b7b1b590b1c33966eb9b222cdade0622322f708fcf778550c003b43fac9"
+    },
+    {
+      "path": "templates/nacionais/controle/controle_rncs.html",
+      "sha256": "d7f12f6091de84cd00ec17edd2b525cf1a0660016484436cd4d2b09a6a71ea02"
+    },
+    {
+      "path": "templates/nacionais/controle/rnc_aq.html",
+      "sha256": "e567fa3d8cf369df5a5359b812e0443fc3d388dbb81121768f406e0370a9e8fe"
+    },
+    {
+      "path": "templates/nacionais/controle/triagem.html",
+      "sha256": "4b838e0b64b949613b818a78c65bbf58c5b5882bf6b197198e01c3e586eaecba"
+    },
+    {
+      "path": "templates/partials/_nav_builder.html",
+      "sha256": "fdf34860123e5ec9b56915258b4c5ff4b2abb1404c0ac08a7c64e337d7125033"
+    },
+    {
+      "path": "templates/partials/sidebar.html",
+      "sha256": "2c9eab8dac20e9b461552cb497a27f255b6f83352c73e8781ec7f842ac188983"
+    },
+    {
+      "path": "templates/partials/toast.html",
+      "sha256": "e5af7fd8b074687c39b514208937e09f61978e5c18a69ec67b801e9f43c12ed4"
+    },
+    {
+      "path": "templates/salvage/index.html",
+      "sha256": "3a1ca0a1db9281b0fa3049a27a4410c69f0237ae779a408a1e0b9d02f70b46c6"
+    },
+    {
+      "path": "templates/salvage/registros_ids.html",
+      "sha256": "3f004f63a2268c1ef7cc9e2d5d9873a8809db52b6e5a9d627a82cfe492793226"
+    },
+    {
+      "path": "templates/sqe/index.html",
+      "sha256": "55b8399abb13735d199206027f0a8f576ed08f35d2e5e15f55d201e82c82a7b5"
+    },
+    {
+      "path": "templates/sqe/administrativo/instrucoes_trabalho.html",
+      "sha256": "02eb882fb0597384041e7482c3a1349a5f7e9ee61e1ff5a2b93a586bf50d0f6d"
+    },
+    {
+      "path": "templates/sqe/administrativo/lista_melhoria.html",
+      "sha256": "0d108589c37dd8e7763c2aeb05b84b0616c262aa872b5761045f2f7c3cde0ca8"
+    },
+    {
+      "path": "templates/sqe/administrativo/lista_reposicao.html",
+      "sha256": "8b648f9cfa18cc6ff27689da2981d0ba373b15bb2deb5736f53354ad267bef3b"
+    },
+    {
+      "path": "templates/sqe/administrativo/registros.html",
+      "sha256": "5fddf38294b47e12cf9544224a1d6c26965da3604f89853bba44f5349863a68a"
+    },
+    {
+      "path": "templates/sqe/administrativo/relatorios.html",
+      "sha256": "3aad81dfe1a9c6007d6baafb3d376f96d66416bf4732c2095aff1d27e005fc75"
+    },
+    {
+      "path": "templates/sqe/galpao/coleta.html",
+      "sha256": "bca5911248a42d5389296470bb17a56897995ccacc31b473380c9a0f3ddd20de"
+    },
+    {
+      "path": "templates/sqe/galpao/enderecamento.html",
+      "sha256": "8e12c07911af02e2601803d2a718faebf1b45aaec34b529cef1c3dce984eca98"
+    },
+    {
+      "path": "templates/sqe/galpao/entradas.html",
+      "sha256": "6224e577b9a6f8fba6dae35dc25dc7db16d38aa75d4aabeb8ce83d34068aa154"
+    },
+    {
+      "path": "templates/sqe/galpao/estoque.html",
+      "sha256": "610b78957c6c435948df69898c0a95156e8ff09978a9d9ec0e3dba7e04045f6f"
+    },
+    {
+      "path": "templates/sqe/galpao/etiquetas.html",
+      "sha256": "7820d6d83ba1267ad3caf6388cd3f908b4b95fabaa92b0595a1f6d6fa01b5226"
+    },
+    {
+      "path": "templates/sqe/galpao/saidas.html",
+      "sha256": "dc3f0463e7c5e8310ba005318432253a8603b4093b999a297c091881db50b438"
+    },
+    {
+      "path": "templates/sqe/insumos/cadastro_item.html",
+      "sha256": "582343b13d895c9115ef11d8cf0531ae23b1e8ae9dd872183b1ba371da01e92b"
+    },
+    {
+      "path": "templates/sqe/insumos/entrada_saida.html",
+      "sha256": "89fa487c87c3a9ba595168da49ae8209d37a9fcb13869eb4960570ccf27359aa"
+    },
+    {
+      "path": "templates/sqe/insumos/estoque_armarios.html",
+      "sha256": "50a6709e79ed18424dc561975fdb0b219153d11f131313cbf563365c9c82433b"
+    },
+    {
+      "path": "templates/sqe/reclamacoes/cancelamento.html",
+      "sha256": "8c67808275dd6ec2400237e083637c673a6ca9f0860ba3f60d0b095391e16095"
+    },
+    {
+      "path": "templates/sqe/reclamacoes/enviadas.html",
+      "sha256": "19bcb20f7d9d489efeea1c978c983a63c46073a7aae603e302a9bb4f25c46ba6"
+    },
+    {
+      "path": "templates/sqe/reclamacoes/id.html",
+      "sha256": "1f26b1797ea3a9d3618faf3ed377a027816e2979ad9b1d0147ae74ea9e873144"
+    },
+    {
+      "path": "templates/sqe/reclamacoes/pecas.html",
+      "sha256": "9768d4fa88f6a13d15d48d0426bd57ab83bddc9432b1ac973f9dfcf52f9cdc4d"
+    },
+    {
+      "path": "templates/sqe/reclamacoes/pendencias.html",
+      "sha256": "eb9793a40c77ec5240015b0e09c6c2cb688bd9faee8f66e9aa3ebab3d528c589"
+    },
+    {
+      "path": "templates/sqe/reclamacoes/report_diario.html",
+      "sha256": "5de77b3f64d8c4138c6e781b35986860b82be70a6d2399a452fc9fd12eec80cb"
+    },
+    {
+      "path": "templates/sqe/registros/amostrais.html",
+      "sha256": "f589e7a4246342b35d3def839f0550692f7eb936f1ae697d77c8f3653859cff3"
+    },
+    {
+      "path": "templates/sqe/registros/amostrais_registros.html",
+      "sha256": "5fabc021cd06ae2042909372ca8a8fbe3be5c16be0e615097fcf240a41ee09ff"
+    },
+    {
+      "path": "templates/sqe/registros/cadastro.html",
+      "sha256": "d74ffe1b8ad227b520c812459edfe9e571896b530465596c6ea07ebce705f659"
+    },
+    {
+      "path": "templates/sqe/registros/campanhas.html",
+      "sha256": "f213a6a5d74a8509e41efba3919e07032878afd9e10ae670d24a47119a0ac621"
+    },
+    {
+      "path": "templates/sqe/registros/controle.html",
+      "sha256": "ba5a51b714a3e15792dc995392483b76cf3d02cb7c3e137c87374ad41cbd65c6"
+    },
+    {
+      "path": "templates/sqe/registros/inspecao.html",
+      "sha256": "44ca372c7a99ec726a5882301ec2bc9f66e372bb1c825db956db97eeae9f9009"
+    },
+    {
+      "path": "templates/sqe/registros/lancamento.html",
+      "sha256": "d3a74c2ca352faee7ae9ab1315631214cf4ef932444b8d8938b216957d40f435"
+    },
+    {
+      "path": "templates/sqe/registros/retrabalho.html",
+      "sha256": "b021df83cc4939a72a2f58f89f364b2b0e51d539accf8a61b0dbc7612cbabd55"
+    },
+    {
+      "path": "templates/sqe/subpartes/cadastro.html",
+      "sha256": "f55a7b79c867d6d7b851c3a84e5c16059dc3b326ce9467b7bb7acf68f56caf51"
+    },
+    {
+      "path": "templates/sqe/subpartes/controle_bqrs.html",
+      "sha256": "fbd58201c4e50a7995a8d4306154d6ae155787398f288fd77eeb5cd9c96df5a3"
+    },
+    {
+      "path": "templates/sqe/subpartes/estoque.html",
+      "sha256": "64816c15c5ad46b098f6f627899d0a5a20edcc4755c25dac4211d08a46e1e599"
+    },
+    {
+      "path": "templates/sqe/subpartes/movimentacoes.html",
+      "sha256": "582cb77dda1e0323be01d181d08df2d9066861e595774f6739650f356906817e"
+    },
+    {
+      "path": "templates/sqe/subpartes/pedidos.html",
+      "sha256": "0619bd5dfea860c1a465f49c6974ccf12a443b369334edf2229f096b6cd47b30"
+    },
+    {
+      "path": "templates/sqe/subpartes/solicitar.html",
+      "sha256": "99641b220af835dcdf536075448007a5d7eb046536a3875188cc856c6e4007ce"
+    },
+    {
+      "path": "templates/sqe/subpartes/subcomponentes.html",
+      "sha256": "4a321b9f6b6660762a911f43fbf7dbac05fdf53f47e1851459c2703b32a21dc8"
+    },
+    {
+      "path": "templates/system/index.html",
+      "sha256": "1b192fa643d2de6f37011aa9bcc8775532c10bad2e15723c2f71b34ec478ab5a"
+    },
+    {
+      "path": "templates/testes_dev/acompanhamento_maritimo.html",
+      "sha256": "c3aff86fd70d41d828810b32afb2a6e5f6bb89a83fbe1f3dbe87693d6eef332c"
+    },
+    {
+      "path": "templates/testes_dev/apis.html",
+      "sha256": "272456888a3bed0e603af77a2770a4a63f3d7781f9b5bc99f64c1feea0eb1556"
+    },
+    {
+      "path": "templates/testes_dev/dungeons_and_dragons.html",
+      "sha256": "2d7fb74e9b06caddbb11cef4d4ca2ff370abf6224e1bce06ebed8c6a3f983ef6"
+    },
+    {
+      "path": "templates/testes_dev/houshou_marine.html",
+      "sha256": "4fad5fd3611dea22327f0e3b4155a1082447b799d73f43810f7b8c463e96660b"
+    },
+    {
+      "path": "templates/testes_dev/kpi_previsao.html",
+      "sha256": "9f9b3766b14ff930c9509f970966c3bbd68002ba4a8036d9b74ad5de69f86bda"
+    },
+    {
+      "path": "templates/testes_dev/motor_deteccao.html",
+      "sha256": "822997952e94c6858d57993e8c8ee076c14f12b802dd1fc16e7525f8d8b1d802"
+    },
+    {
+      "path": "templates/user/perfil.html",
+      "sha256": "2281bc2ee848c9250dfc0c90cad5d20676e54cb811261a45c82bd02c7464184e"
+    },
+    {
+      "path": "templates/usuarios/acessos.html",
+      "sha256": "1f896aa54a6b59a61939e5bf05f0e64dddba31217d5e7ab3d521a4c384a96c95"
+    },
+    {
+      "path": "templates/usuarios/cadastro.html",
+      "sha256": "09358eef7a0d19e5b99e4f92d1edcfc1dc0b802c28172e8d8eade38e6da0ea46"
+    },
+    {
+      "path": "templates/usuarios/index.html",
+      "sha256": "2c7c4b2c1d39b9c6b58b7757c121265fb45cd234c8ba76dd28b125c789c6f41d"
+    },
+    {
+      "path": "templates/usuarios/password_reset_requests.html",
+      "sha256": "4987207649c7627118bb98391671e75f57fb73897d797add0d95a6f02a0cf81d"
+    },
+    {
+      "path": "templates/usuarios/status.html",
+      "sha256": "5c9b5d0e2c2cfa5fe2cd9958d4c51f0e3629371174d26458062be3016d69e05e"
+    },
+    {
+      "path": "static/css/input.css",
+      "sha256": "7a8b07838661bed82405f51991a10179ba7782d7c2acaff54777b49f020bae77"
+    },
+    {
+      "path": "static/css/qapp_corporate.css",
+      "sha256": "23aa5a8a83b9eb96cd6f7ab336ba40707b909b646b356df7542b704a539f1b04"
+    },
+    {
+      "path": "static/css/qapp_game_themes.css",
+      "sha256": "817be4f23bb269d848bf5957ad7ad356a066a1cccbc486e305d1157afe5986d5"
+    },
+    {
+      "path": "static/css/system_selector.css",
+      "sha256": "57f336e9568c581ac4ba801f05baf49997ac59cbc5a8554913f0f4205d4412a5"
+    },
+    {
+      "path": "static/css/tw.build.css",
+      "sha256": "72f1a77f11ab1eb44e16a09e5bce48f45eec1c662d8b0df84e355ae18acb5ec3"
+    },
+    {
+      "path": "static/css/banco_dados/dados_marcas_tree.css",
+      "sha256": "2bc2ab8b319c7488c2734644d7df2e7fae05a94d0e3f7e5139fa19aa62c6d05a"
+    },
+    {
+      "path": "static/css/dashboards/sqe/estoque.css",
+      "sha256": "96490eb5949e7e3eebc7795246d2b661363dbbd5ddb8e0143b42ef0bb5b70802"
+    },
+    {
+      "path": "static/css/sqe/ui_standard.css",
+      "sha256": "eb081acdf59fd00114d4d5744b505cff523d84eacc44d9e51e84842e629c0a3e"
+    },
+    {
+      "path": "static/css/system/particle_sphere.css",
+      "sha256": "f9d31ce1d2f1ad64d80da6a6a4d9c8d30711ea4790d32dd1ab558b442957e884"
+    },
+    {
+      "path": "static/css/testes_dev/dungeons_and_dragons.css",
+      "sha256": "fdf7ef40f1b7bd0c0debbb2d897f4c260a78d144c08f31860edf572014881384"
+    },
+    {
+      "path": "static/css/testes_dev/houshou_marine.css",
+      "sha256": "0f3dd52bcfa15add6ea4c31f014f3571c087835b29fdf7a4fe450d3325f053f8"
+    },
+    {
+      "path": "static/css/testes_dev/kpi_previsao.css",
+      "sha256": "972a53efb5a6987066af0ca9ee125bf316487f643f4e3b456eb4ea0d730875db"
+    },
+    {
+      "path": "static/css/testes_dev/motor_deteccao.css",
+      "sha256": "e3ea9d337312145acd024856f53186566ff45905f384795ec918ae0df0e458af"
+    },
+    {
+      "path": "static/css/usuarios/acessos.css",
+      "sha256": "da7d15377eb165275a809d5c35e541a567662f48d9ee4bfd0e261ea10beaf6bf"
+    },
+    {
+      "path": "static/css/usuarios/password_reset_requests.css",
+      "sha256": "1feced5aebbd484489467cb37a9c0f39d5f0bde069bf0b81cdf250af873886ab"
+    },
+    {
+      "path": "static/img/brands/changan.png",
+      "sha256": "c5dafa390d8dcc37b00e7edd5437139a55d21caf01f6e4cbb76221685a0d72b2"
+    },
+    {
+      "path": "static/img/brands/chery.png",
+      "sha256": "7d696b9a61f4e9ba605bb2cb818863f2621aaee6f4c282a7132792795618b3b9"
+    },
+    {
+      "path": "static/img/brands/hyundai.png",
+      "sha256": "dfaa5a57c9f1e6ecd3e3b3326a7416280413b0e1df6e69c5fbc3644d8397d1e4"
+    },
+    {
+      "path": "static/img/cars/C655.png",
+      "sha256": "5c1de6572ee56a462ebc86788f06f1baf5fa4a253d6915c5dc9152547d8bc7b8"
+    },
+    {
+      "path": "static/img/cars/C928.png",
+      "sha256": "c6d715db720ca28f4786410f3668b02a4813eac4fcc4de58f3973dc62b00694d"
+    },
+    {
+      "path": "static/img/cars/HR.png",
+      "sha256": "4489de1c9dda7fb65ef805dc276f9a228271dbb1722cb4fd89d7310f3528a721"
+    },
+    {
+      "path": "static/img/cars/S202.png",
+      "sha256": "351ac8d121489c7f337bab861ebdf36cdf96473d009b9ee13010655fb738ec8a"
+    },
+    {
+      "path": "static/img/cars/m1d.png",
+      "sha256": "6aef860250d58840d1ee3923108bd6165a299d4274e2720fdb2f68e053652d45"
+    },
+    {
+      "path": "static/img/cars/tiggo5.png",
+      "sha256": "ae750e2d8d52ae041f1236316aadda98c72f60a1c426d74deca1020bb52f866b"
+    },
+    {
+      "path": "static/img/cars/tiggo7.png",
+      "sha256": "550b097e314f0413aef2b691de09ed816991d9e9c7d8a5f0eb258f5237bd6f64"
+    },
+    {
+      "path": "static/img/cars/tiggo7phev.png",
+      "sha256": "75332c6587764e98db3cbe98eddb639821f4e8fb943ba07b62e71ff6f0441c91"
+    },
+    {
+      "path": "static/img/cars/tiggo8.png",
+      "sha256": "f100ff33cb82e5921c4bf72154dac58113efb95ec3b013067816fad46c89ccd0"
+    },
+    {
+      "path": "static/img/cars/tiggo8phev.png",
+      "sha256": "edf5e294babaec71e7e77565285ba1d1efa71b695ee6c4bd6ac90f1b9603efe6"
+    },
+    {
+      "path": "static/img/cars/tucson.png",
+      "sha256": "6e49d4feaa837862b6eef6bd4f849f47d98c500dafb249783c0e9eacc5bde11b"
+    },
+    {
+      "path": "static/img/system/Banco-Dados.png",
+      "sha256": "d5f01e5fdadbe564e3370b437cfbd762319bec92b49ebecfaafa3cb8ccb6a3c8"
+    },
+    {
+      "path": "static/img/system/Dashboards.png",
+      "sha256": "30c51a29edb4283b7f6d3f8d48011de01d6642392a1a1481a395992ef26ad201"
+    },
+    {
+      "path": "static/img/system/Logistica.png",
+      "sha256": "90c539bb2bf8051e1fa7a9cd76ea5839c03c18f23504a76b05e2f7d79bb80a63"
+    },
+    {
+      "path": "static/img/system/SQE.png",
+      "sha256": "e5a5d01e8b1d598ce3dd6da9bde262c44de067d3278644dd2ad9c29164701fc9"
+    },
+    {
+      "path": "static/img/system-icon/favicon_qapp.png",
+      "sha256": "b01338cecfbbb088d12dfac4558f0b886632335632aaa112b6a178b71ca5f18a"
+    },
+    {
+      "path": "static/img/system-icon/sistema_adm.png",
+      "sha256": "bbb13010c8a4b6fba553dda98a25cd89486407cd8a7bcd16172e7dd6f863af8a"
+    },
+    {
+      "path": "static/img/system-icon/sistema_body.png",
+      "sha256": "78241b3d26c4d0226e9732cb67452e20b83e93ab3a90f7558c44750c035b3bd2"
+    },
+    {
+      "path": "static/img/system-icon/sistema_br.png",
+      "sha256": "7b22d0c450c14b5e2de5f4b584515d125fb42a8e1feadb334dec6e4e6082e008"
+    },
+    {
+      "path": "static/img/system-icon/sistema_dash.png",
+      "sha256": "13e6ae501c181488a8921d670dbc047c5d73286291d9c91987520800742a4f59"
+    },
+    {
+      "path": "static/img/system-icon/sistema_db.png",
+      "sha256": "c1990c09043592aab99bbd40eb5f610c7dfd0b1ee1b4d600c7d38b1a1fd57ed3"
+    },
+    {
+      "path": "static/img/system-icon/sistema_dev.png",
+      "sha256": "ef891d00d4502a2097bde55233f33a6bba566ea9b6a2ab1f1c18ca16843d3412"
+    },
+    {
+      "path": "static/img/system-icon/sistema_fai.png",
+      "sha256": "f14e3515dbe235893d01d91f8e28e5fe14a09e2a22fda50a4a4883c7ef41ab3b"
+    },
+    {
+      "path": "static/img/system-icon/sistema_fin.png",
+      "sha256": "01d5725b995eb2929fac5f9c77e5db9e6ba315f173309bf119036ac456a8cbd5"
+    },
+    {
+      "path": "static/img/system-icon/sistema_fqe.png",
+      "sha256": "9350e48a5cb38400d0db98dd6a3a8423287b2bd7049a887f4576c000c48ec45f"
+    },
+    {
+      "path": "static/img/system-icon/sistema_log.png",
+      "sha256": "c19d7bcda297c43d943884a0dae25c495ddcd27da2310980042532b84400bd87"
+    },
+    {
+      "path": "static/img/system-icon/sistema_paint.png",
+      "sha256": "21a12e7d882cbafe8825252a8660fb4772618f956d0435b3a0cf2a2d87af8f15"
+    },
+    {
+      "path": "static/img/system-icon/sistema_sqe.png",
+      "sha256": "9a90c03625916acede2c889e662cf18e7e2505caaef010ced431241bccafa79c"
+    },
+    {
+      "path": "static/img/system-icon/sistema_svg.png",
+      "sha256": "79bed08a7bb69eca2e33b5247e02fc68628b6b2a68cae5099f105a3638ef4fa6"
+    },
+    {
+      "path": "static/img/system-icon/sistema_trim.png",
+      "sha256": "45d5f2ec21b3e1bbf8e25c24c7c8cdc43cf78474527aee759686f398558995cb"
+    },
+    {
+      "path": "static/img/system-icon/sistema_users.png",
+      "sha256": "71e07e62b154ed532af090e4f3bb04f1f2f7185a91309dcb721ada6b779417b0"
+    },
+    {
+      "path": "static/img/testes-dev/dev-lab-hero.png",
+      "sha256": "0e877c6a439caa95cbc5834efd581e51a06579c615db3824865c80b2371eafa7"
+    },
+    {
+      "path": "static/img/testes-dev/dnd/dragon-citadel.png",
+      "sha256": "75ed55ed4dd151d6a57baa4806d49eeda7de27e8f5a6ebf1255aac6ea6e104ce"
+    },
+    {
+      "path": "static/img/testes-dev/marine/ahoy.png",
+      "sha256": "18499e6b62e97429fdb905bbab9d182e658c3cef68f615a910e0f03cb4442dda"
+    },
+    {
+      "path": "static/img/testes-dev/marine/chest.png",
+      "sha256": "de77c1942e6017b4b11e9dc8959e558ba070ccb67997413a538dabc5d329cf60"
+    },
+    {
+      "path": "static/img/testes-dev/marine/iii.png",
+      "sha256": "07a0036e042241dd187c23904992821a351ccddf0ed785f7c576d34bda47c5a6"
+    },
+    {
+      "path": "static/img/testes-dev/marine/portrait.png",
+      "sha256": "d6dcc3f5ddbd537014fb8452b71932c0a6744d8dd7ee54ea2c797219e790a8ea"
+    },
+    {
+      "path": "static/img/vaultboy/VBMaintenance.png",
+      "sha256": "024a51a3a8d385aeeb8c04e45d4f221ef839b781ed3cb23a76af176f33a993fb"
+    },
+    {
+      "path": "static/img/vaultboy/VBdata.png",
+      "sha256": "df542921bdf122d4b1fb81373d74c7113a990461e5082fbd0f6a324e863d5886"
+    },
+    {
+      "path": "static/img/vaultboy/VBforbidden.png",
+      "sha256": "b1382b5a6af07179e4e7d1be585fecb2556e73eec7eeb08bb5e01172560e69a3"
+    },
+    {
+      "path": "static/js/base.js",
+      "sha256": "9eada851d5f7aef0c2c37ed5f52bea1426c327722672475a7015081aa327cbd4"
+    },
+    {
+      "path": "static/js/base_layout.js",
+      "sha256": "13c98ba1092bc31137863ae0bca71b8b0c9dfccc6f21c818261276b20142823f"
+    },
+    {
+      "path": "static/js/daisy_auto_enhance.js",
+      "sha256": "500f84ddcfb953eab8e0bcd54ff4bf8c872ad36f191967276a5c3f237635b2f2"
+    },
+    {
+      "path": "static/js/evidence_media.js",
+      "sha256": "b536272910b6efc235b5e49ff7825c0fc87c6da27e5a5e5b564c5fdf69c92328"
+    },
+    {
+      "path": "static/js/job_process_availability.js",
+      "sha256": "0c451540ca13ecfcf72fc60298d00943cc0b06770dbf96f930c8d66730eab290"
+    },
+    {
+      "path": "static/js/pre_sidenav.js",
+      "sha256": "63b9375e6b36d93e56c982c7d9b647bee25d1e69483d0d2b0bc8c810c9f30739"
+    },
+    {
+      "path": "static/js/qapp_chart_theme.js",
+      "sha256": "06c3422ffee655813ce1808f7a153d4087e0d2e2d1939fb36b238d2a5b1bb799"
+    },
+    {
+      "path": "static/js/system_selector.js",
+      "sha256": "d203c666689d7c401e5f4292115a2ad86fe9cd48487f818b3e6fa95bba7ce71b"
+    },
+    {
+      "path": "static/js/theme.js",
+      "sha256": "161d9fbb1d72194cb5a507a12bfd3846f139e9505420949241c75b5345196c22"
+    },
+    {
+      "path": "static/js/administrativo/insumos/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "static/js/banco_dados/cadastro_nc.js",
+      "sha256": "5af2265d3b306dc3ff5b13b3dbe6bed1fbfa5205ca2cabd28530fa300c17c09e"
+    },
+    {
+      "path": "static/js/banco_dados/controle_sistema.js",
+      "sha256": "cd9267f7f006102ebb5a1e85e52a69820d6b4408abc374903240011d93218353"
+    },
+    {
+      "path": "static/js/banco_dados/dms_fornecedores.js",
+      "sha256": "551376092e06a16ee9c06f5565278fad1005d24427f4c85bffb3e934bb09e647"
+    },
+    {
+      "path": "static/js/banco_dados/impacto_dados_sgq.js",
+      "sha256": "5f15c25ab299538c35322b9e16d88b24f7cf5f41b177a9fccb2148126ea19078"
+    },
+    {
+      "path": "static/js/banco_dados/impacto_paradas_linha.js",
+      "sha256": "ba6c83129278c141909f0a150edbf892f2206d81b930515bf66b978968e4fcab"
+    },
+    {
+      "path": "static/js/banco_dados/job_carros.js",
+      "sha256": "7c100fd3dbba383844cdca763571b0170d6d985c0223ccaf6455b478df3c2109"
+    },
+    {
+      "path": "static/js/banco_dados/registro_geral.js",
+      "sha256": "2214d115a54e878de03bf57f7ed58a9ecf16c7f8b0ff345f009e449563f28e1a"
+    },
+    {
+      "path": "static/js/body_shop/cadastro_retrabalho.js",
+      "sha256": "c510395afdbeb3e5867a5f920e081a10a55b3b3d1b5a835dab9ba2a2ec804c26"
+    },
+    {
+      "path": "static/js/body_shop/retrabalho_linha.js",
+      "sha256": "b51b419eab4e0821ff4da564f6fdd0ffcc8df6084d62627581ea9e5604f4eaa2"
+    },
+    {
+      "path": "static/js/dashboards/kpis/impacto_manufatura.js",
+      "sha256": "4194ad510e1606a6304fa592cec2ab863a739e9ef5d1b537b4214aa194d5ae42"
+    },
+    {
+      "path": "static/js/dashboards/kpis/parada_linha.js",
+      "sha256": "d0c05e744284cd9f57694a878ca5aa476d9a57fa68aac7968c34565b0251c4c9"
+    },
+    {
+      "path": "static/js/dashboards/sqe/acompanhamento_relatorios.js",
+      "sha256": "cca2d9308ef69dac1fcffe7fb58045770bbea9a6ef0619a0c8d58f64abfb7634"
+    },
+    {
+      "path": "static/js/dashboards/sqe/amostrais_kpis.js",
+      "sha256": "974fc829828c8798d2d9be5290159b3ba0196c0b7aeb7de95475c36a00b3631c"
+    },
+    {
+      "path": "static/js/dashboards/sqe/controle_atividades.js",
+      "sha256": "3f505765a45653e5682080567dccc069fdb77835647f8bfffcc17df0d5859fb1"
+    },
+    {
+      "path": "static/js/dashboards/sqe/controle_melhorias.js",
+      "sha256": "b3c59c6dcd9fe2baaceeaf3a29959723a1f15ab6f14937a8e6629f672abd9c62"
+    },
+    {
+      "path": "static/js/dashboards/sqe/custos.js",
+      "sha256": "018e4712f41ee1933ebaf6c1dd97224952a439ace1f3e3886808f9d95d2012c0"
+    },
+    {
+      "path": "static/js/dashboards/sqe/estoque.js",
+      "sha256": "6fbfa414c069dca08f064dcc3f7bb112becc4cce4de633113c8ab6a54bd59300"
+    },
+    {
+      "path": "static/js/financeiro/custos_custom_clearance.js",
+      "sha256": "d5b4cdd23e9ac72253f9f37e05398b2b868c54e4da33329c728d13c78518b818"
+    },
+    {
+      "path": "static/js/financeiro/custos_parada_linha.js",
+      "sha256": "6812f94b1ee8ce27e87d723c2c328baa848e83d627e39c9121d742afa02f4366"
+    },
+    {
+      "path": "static/js/financeiro/custos_retrabalho_inspecao.js",
+      "sha256": "befbe96f3865877595c6292bd445b7418b2dd4e8e2c93cd7f87665c749cb80ba"
+    },
+    {
+      "path": "static/js/financeiro/custos_scrap.js",
+      "sha256": "de4ab728cca54611eff863a67c820a62d814dc50654f8eec64a7e7be273aeb88"
+    },
+    {
+      "path": "static/js/financeiro/dados_totvs.js",
+      "sha256": "6ac02619505d5afb4b43405b6669bc71b9dd99696eeea58c70a9a13fb5733fc0"
+    },
+    {
+      "path": "static/js/fqe/estoque_cbu.js",
+      "sha256": "d65ed581262eb53272ea4faf5a9d25949bf3c4f5ab085f16f9469758caaef00d"
+    },
+    {
+      "path": "static/js/fqe/estoque_cbu_movimentacao.js",
+      "sha256": "6e132dcc4658753bd70493f3ccf0a51f1ab0a86d559b664da97c8cc40a61cdaf"
+    },
+    {
+      "path": "static/js/fqe/importados/consulta_pecas.js",
+      "sha256": "40bca26d9110bcd42d4da13a619c0b852f4e8d8dd667745918b2598b08ea14d6"
+    },
+    {
+      "path": "static/js/fqe/importados/controle_pedidos.js",
+      "sha256": "3b4f44dd4fff16654b08b845351a72caeebb39897469940852158c97dbe87ef5"
+    },
+    {
+      "path": "static/js/fqe/importados/job_cbus.js",
+      "sha256": "8b67416bab81addfae348ff34723252bfe97cc617b85b960557f61f4597f812f"
+    },
+    {
+      "path": "static/js/fqe/importados/solicitacao_pecas.js",
+      "sha256": "8b5ae2f5563527cc984355a340c024135ea01e6751b7788bec536179ae143e84"
+    },
+    {
+      "path": "static/js/fqe/importados/solicitacoes_realizadas.js",
+      "sha256": "0b5ed13f40ca83eca0408c31d4d9b91b8ea2cf7d0385040732602c71fd640017"
+    },
+    {
+      "path": "static/js/logistica/administrativo/lista_mestra.js",
+      "sha256": "15c70002f59d497cc8e57ccf6974e7bea2aadbd70430d529ff9d1a8680edc626"
+    },
+    {
+      "path": "static/js/logistica/administrativo/registros.js",
+      "sha256": "e6709d1a617d4f6c3c88ab9cc2d359d458332e793425396c6beaa9004cdf4e56"
+    },
+    {
+      "path": "static/js/logistica/administrativo/relatorios.js",
+      "sha256": "c661c66235b37e748bbff13d9a6e7dcf06adf93c055fa47e807a251ec87d7da2"
+    },
+    {
+      "path": "static/js/logistica/embarques/cadastro_lotes.js",
+      "sha256": "a2ec96850d86d07005fed2cb868c61af8bc1fb1d7bb0ab5b77dad48ac0d1479a"
+    },
+    {
+      "path": "static/js/logistica/embarques/lotes.js",
+      "sha256": "4caed08fd95eaf3bbe044457174192f3ea34c9c22c653ea08f989e925d756e55"
+    },
+    {
+      "path": "static/js/logistica/reclamacao/enviadas.js",
+      "sha256": "b970be7f77fbf53560cd7b255e3ab61e5b0bff60be6334fe87b97ae48268139b"
+    },
+    {
+      "path": "static/js/logistica/reclamacao/id.js",
+      "sha256": "9187c0539d1d73d558a9b7cfb1298f0788117b1e21dd366db761fc8453b121df"
+    },
+    {
+      "path": "static/js/logistica/reclamacao/pendencias.js",
+      "sha256": "0299ae70a426d80e7446917ba0a42d144b9bd9ed051b79444f420c37a1a5767f"
+    },
+    {
+      "path": "static/js/nacionais/job_allotment.js",
+      "sha256": "1b4be476d62366a17801bb328ded7e2a8d30eadbdc36d947f0a40694eb1ccecf"
+    },
+    {
+      "path": "static/js/nacionais/main.js",
+      "sha256": "54a45546ca3374c82bab390c8e7088a1d52f714fc0a6ca3cb261babe4fe95d27"
+    },
+    {
+      "path": "static/js/nacionais/controle/controle_rncs.js",
+      "sha256": "f8a32e6201a6b7b8a9b9d1a541d7f303cd2a3d63c26d78c2805f2a98c74b6011"
+    },
+    {
+      "path": "static/js/nacionais/controle/rnc_aq.js",
+      "sha256": "a6cb883eb26467a9426bbc9792cb408f6511a6e78643973d1cee712b071cd286"
+    },
+    {
+      "path": "static/js/nacionais/controle/triagem.js",
+      "sha256": "299d0f95060f5f81c022e87586aed02793c715bdcd2ad112347964830ddb8baf"
+    },
+    {
+      "path": "static/js/salvage/registros_ids.js",
+      "sha256": "45732c798a793a6491e5065507113e7428021a517437e5d46038014b66d5bcfe"
+    },
+    {
+      "path": "static/js/sqe/reclamacao_id_sqe.js",
+      "sha256": "db5313d6351ff45cead28e3e7a579ec76c2cb69ccf89eb159509cb398c4999cb"
+    },
+    {
+      "path": "static/js/sqe/administrativo/instrucoes_trabalho.js",
+      "sha256": "12fdf1f7c93e638aaaa45d2777acd9c2a200336b329af3940c125bd7ccbad9f4"
+    },
+    {
+      "path": "static/js/sqe/administrativo/registros.js",
+      "sha256": "5e06c7d36c4e22bd087b02db41ff268cb530b6d44a3b3f024b51cca49e6f4e76"
+    },
+    {
+      "path": "static/js/sqe/administrativo/relatorios.js",
+      "sha256": "04bca2ef5ad384683349a12a652195a20c6f2941a1e9d93a6d9125a43c9b27f8"
+    },
+    {
+      "path": "static/js/sqe/galpao/coleta.js",
+      "sha256": "aa7a7849f0ba0db24ffc5fc35b517aa198a38f1f8847238a553038fa056be203"
+    },
+    {
+      "path": "static/js/sqe/galpao/enderecamento.js",
+      "sha256": "c9e9f2c1025f852df843ef289530f43827ba61e4d9d55a03491fabc05e6c9474"
+    },
+    {
+      "path": "static/js/sqe/galpao/entradas.js",
+      "sha256": "a64b0bf87964457be53ab830c4d8d9fd84c262ebd7684c51e74565cbb89e0521"
+    },
+    {
+      "path": "static/js/sqe/galpao/estoque.js",
+      "sha256": "d163e34294ca780d2d96b16edc9f494dc1aa97ca2a804b48d661b050a3b3cfb0"
+    },
+    {
+      "path": "static/js/sqe/galpao/etiquetas.js",
+      "sha256": "bcf02f1d6e0e96b9b647051d06b48f1f63931ad7e2d5a99bcd348bbb195ac63c"
+    },
+    {
+      "path": "static/js/sqe/galpao/saidas.js",
+      "sha256": "c815a7be82828c859f0f0a0bb43f4def7e6db59207b035e952842470f7caec48"
+    },
+    {
+      "path": "static/js/sqe/reclamacao/cancelamento.js",
+      "sha256": "fc4f17e357887b9bcb6e1cb019967ccb48d6882a3eade8498a5b6d4db66fc98c"
+    },
+    {
+      "path": "static/js/sqe/reclamacao/enviadas.js",
+      "sha256": "e3abf3143b1e798cc6576cf545dafe7437af4e6692d8b028b658d07ea91e9bc0"
+    },
+    {
+      "path": "static/js/sqe/reclamacao/id.bundle.esm.js",
+      "sha256": "685cf4ae69c80fcb3c97afb55fa21917592a4ce236fa903d009570d980fc423c"
+    },
+    {
+      "path": "static/js/sqe/reclamacao/id.bundle.min.js",
+      "sha256": "8aef14755114e5204911c8cabac9a0b3f044e7b7cacfb4af8b91391576fd4e4f"
+    },
+    {
+      "path": "static/js/sqe/reclamacao/id.js",
+      "sha256": "ded0e6aad56cee859c00df9ef1c6e23974162de2b0391ac7026ce82c6add19c4"
+    },
+    {
+      "path": "static/js/sqe/reclamacao/pecas.js",
+      "sha256": "c8ab0ea84150d48f61dd221ae0dda778707b5068501d921fc863b9f96e628115"
+    },
+    {
+      "path": "static/js/sqe/reclamacao/pendencias.js",
+      "sha256": "85a7f119d4984776937778fceb5dae83d749ab2b5429141827d0da39fdbb835c"
+    },
+    {
+      "path": "static/js/sqe/reclamacao/report_diario.js",
+      "sha256": "374b9b0e10ae75cbe553ad1648a662516e3c38a5148ebfca09e0f38122fc492e"
+    },
+    {
+      "path": "static/js/sqe/registros/amostrais.js",
+      "sha256": "551b4f9862fc2cf10cd2f0d789b396808526113ae2f21b0a34abd67ab5adedd6"
+    },
+    {
+      "path": "static/js/sqe/registros/amostrais_registros.js",
+      "sha256": "ab2b32e64bf2607ca757af4b42ece54d47a2a4859071e0d2dcf3e1b6b3470e8e"
+    },
+    {
+      "path": "static/js/sqe/registros/cadastro.js",
+      "sha256": "495c8a8437eea555e36ac63cb564d8323ff9045379fafa1ccd454932ff8f83d4"
+    },
+    {
+      "path": "static/js/sqe/registros/campanhas.js",
+      "sha256": "48778534ba1a2cb3b08716bf1ce5909425c6e0e86552af5025627b8a55026081"
+    },
+    {
+      "path": "static/js/sqe/registros/inspecao.js",
+      "sha256": "158c5e57c277d6a003d68b3f0e3e95b8cfa6b2e001ead19df75b35681edad68f"
+    },
+    {
+      "path": "static/js/sqe/registros/lancamento.js",
+      "sha256": "6c9586153f938525bea1dd45dbb7f279c3dd2cc4e05ae5fbf61d40063889f4d2"
+    },
+    {
+      "path": "static/js/sqe/registros/retrabalho.js",
+      "sha256": "0213e2382ec675f24471ca1760d28d48eff635a1047e84eb98dc6c6ae636e406"
+    },
+    {
+      "path": "static/js/sqe/subpartes/cadastro.js",
+      "sha256": "c3cf937c01700435b6a9b81ec5aef68306b7ce77f5add88b9a83f0bb53752d79"
+    },
+    {
+      "path": "static/js/sqe/subpartes/controle_bqrs.js",
+      "sha256": "6a48fb88a0d987208d5f814cec4fbb8aec1b75149a3f672559baff0f3a87c109"
+    },
+    {
+      "path": "static/js/sqe/subpartes/movimentacoes.js",
+      "sha256": "d4246a5cacd92178e91aaf4c688dd25cb0c301fe0957d1bc7105b44351c1f470"
+    },
+    {
+      "path": "static/js/sqe/subpartes/solicitar.js",
+      "sha256": "e677afb84836836ca9bd4ab5c446f651486ec37403dcedb1b9abe793bfc5b12e"
+    },
+    {
+      "path": "static/js/sqe/subpartes/subcomponentes.js",
+      "sha256": "f9b8b7ea759c0e023a9537e7d3b3dbeab0dbef502cf59742b1627459bb240636"
+    },
+    {
+      "path": "static/js/system/particle_sphere.bundle.js",
+      "sha256": "56ac9589e92e34be6adcf9396d6437fd1509014d2447bb186b4f5938108bd39d"
+    },
+    {
+      "path": "static/js/system/particle_sphere.mjs",
+      "sha256": "e47c8ca4196870378d72c7439aa488b88954afcc78ebc9e31d065d0a355f7132"
+    },
+    {
+      "path": "static/js/system/particle_sphere_model.mjs",
+      "sha256": "d43bed946589b8141638275574550b82a928ce490d0418dd595909ff6f202a72"
+    },
+    {
+      "path": "static/js/testes_dev/acompanhamento_maritimo.js",
+      "sha256": "73761d5135504f289199042edc0b2dac79a626ec6b4d9ed0540d02cbdd744678"
+    },
+    {
+      "path": "static/js/testes_dev/dungeons_and_dragons.js",
+      "sha256": "19d9a0028ce00e4921db5c3a7eb1e8a854a7f8426f1cb3565309d73fd464ddd1"
+    },
+    {
+      "path": "static/js/testes_dev/kpi_previsao.js",
+      "sha256": "68844401295e25cc058284b55a7b0d2859ae28a95a6b03e5d4cffbbdce6e8e14"
+    },
+    {
+      "path": "static/js/testes_dev/motor_deteccao.js",
+      "sha256": "2250cdef736aa9f643d2973671afe1e39f738da699d2a1240ff41c66ff4b64ee"
+    },
+    {
+      "path": "static/js/usuarios/acessos.js",
+      "sha256": "0dd2e3974d29f9735b61259a5f54e33574b957e826b313070735e29f1d7d9c73"
+    },
+    {
+      "path": "static/js/usuarios/index.js",
+      "sha256": "0f0f699a462e5bc343aa191f7c939dc1724047981c0318deb63e8ec3e0ffbcbd"
+    },
+    {
+      "path": "static/js/usuarios/password_reset_requests.js",
+      "sha256": "b892dcdaef3603982eeafb0ee1f0931c60b9fbc11540ee81ad8a6dfdbcdcb47b"
+    },
+    {
+      "path": "static/js/usuarios/status.js",
+      "sha256": "6081b74d2e79dbe769093f67bf33a3558b0fad03f8e94e6846115cc9b6d54aae"
+    },
+    {
+      "path": "scripts/backup_qapp.py",
+      "sha256": "3e883d3c189285de54628cc50f3e297faa6ca1711d6ce8429e90d8757067a6ae"
+    },
+    {
+      "path": "scripts/backup_qapp_config.json",
+      "sha256": "708fdaf31e989b2cdb21c9d79762a436e912118bfdafd404a1d207b1f6e778d5"
+    },
+    {
+      "path": "scripts/backup_retention.py",
+      "sha256": "02480451c84defc67b143d259b778e6c32be1b8e995de27be516ec7a4770c121"
+    },
+    {
+      "path": "scripts/check_qapp_health.ps1",
+      "sha256": "1a5accf79af6b47d471f8538351022f95330d17b5cd03907aab3800a3098396c"
+    },
+    {
+      "path": "scripts/configure_qapp_service_secret.ps1",
+      "sha256": "6d7f0ae04a1f39442dc958e32b7719385e787a04d672d3b04c5e255b3d7eda36"
+    },
+    {
+      "path": "scripts/deploy_qapp_code.py",
+      "sha256": "24f53ca62633cc589c180e8ea140d0f33c32615d35162c9cbffd51206078484c"
+    },
+    {
+      "path": "scripts/deploy_qapp_service.ps1",
+      "sha256": "29039a2e29461bcde263c6a7ed9ba6919db7dffd7aa74ecd73a5048fe63856dc"
+    },
+    {
+      "path": "scripts/generate_qapp_management_report.py",
+      "sha256": "c3a1abea09787c6678a8f34d3b77ffde51272363d0cc4047de5ff71a77be1604"
+    },
+    {
+      "path": "scripts/homologate_qapp.py",
+      "sha256": "557bf6c575a1e01f7f17ff14c2bb7dde4a0376fc1918f161034acd0efc36682b"
+    },
+    {
+      "path": "scripts/inventory_qapp_service.ps1",
+      "sha256": "8d66238c1f7f8cd0adbf6d23932cc04228cf6c20691cf28fba963944e8a365a0"
+    },
+    {
+      "path": "scripts/preview_system_ui.py",
+      "sha256": "9bdab0e594cae2f0e35e265dfd772c02c0618f526265ddcc14e8c575bb17c417"
+    },
+    {
+      "path": "scripts/register_qapp_backup_task.ps1",
+      "sha256": "0e6d0a76cff98a564cca16fd9e85e6a548f8ee09226f63068d983e37a790a0ed"
+    },
+    {
+      "path": "scripts/release_qapp.py",
+      "sha256": "4cf58e42e4a6c40ad5f6b8fdb8852e46b560153a932036fb57541b2c0222f019"
+    },
+    {
+      "path": "scripts/restore_qapp_drill.py",
+      "sha256": "a288892d6713380a9dc2e2e8d14e56891708d5e6a90fc82d0f052b4933104a67"
+    },
+    {
+      "path": "scripts/run_qapp_backup.ps1",
+      "sha256": "1b1fb42caf2de031f7d7c0e2e9c79cbe5f770c3e4ad31014189722fb4db96bfb"
+    },
+    {
+      "path": "scripts/server_runtime_monitor.py",
+      "sha256": "78663f0e7253bf1871742487a440ab5d892de62425d3f82f5d6b39d03dca7e17"
+    },
+    {
+      "path": "scripts/offline_deps/README_OFFLINE_DEPS.txt",
+      "sha256": "ea18a29d933a191c2677828632485ad7ffe7d708028a7008e7e96e1d34ade512"
+    },
+    {
+      "path": "scripts/offline_deps/install_wheelhouse_local.ps1",
+      "sha256": "77c66ca4943c07f47ec7483d2f98d8c186ef2e0ac3e7eba0ce15971eb2f64f90"
+    },
+    {
+      "path": "scripts/offline_deps/prepare_wheelhouse.ps1",
+      "sha256": "c45a9596d2a1854654d76c1ccb9a30077f7a9fc0168f8695ffdf466d6e1fc62e"
+    },
+    {
+      "path": "config/operations.development.json",
+      "sha256": "041fa96de7bd6bdf9ddb4fbe5081ba8d008154a020cd26e840c8fb822f3b496b"
+    },
+    {
+      "path": "config/operations.homologation.json",
+      "sha256": "d1497819e0bb621d910811a19076254e970da46833ca5dd0fe6b0e395453dad9"
+    },
+    {
+      "path": "config/operations.production.json",
+      "sha256": "527e046aad47bbf18943824445f3f176ddfa5cccae71fb7130cdc7e5261422f8"
+    }
+  ]
+}

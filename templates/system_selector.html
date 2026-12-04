@@ -1,0 +1,97 @@
+{% set hide_sidebar_button = True %}{% extends 'base.html' %}
+{% block title %}Central de Sistemas | QAPP{% endblock %}
+{% block main_extra_classes %}system-central-main{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/system_selector.css', v='20261013a') }}">
+{% set system_categories = SYSTEM_GROUPS %}
+{% set first_name = ((USER_PROFILE.get('nome') if USER_PROFILE else '') or session.username or '').split(' ')[0] | title %}
+{% macro module_icon(card) %}
+  <span class="system-select-icon" aria-hidden="true">
+    <i class="bi {{ card.icon }}"></i>
+    {# Miniaturas geradas por scripts/build_system_icon_thumbs.py; sem miniatura, mantém o ícone Bootstrap. #}
+    {% set thumb = 'img/system-icon/thumb/sistema_' ~ card.abbr|lower %}
+    <picture>
+      <source type="image/webp" srcset="{{ url_for('static', filename=thumb ~ '-96.webp') }} 1x, {{ url_for('static', filename=thumb ~ '-192.webp') }} 2x">
+      <img src="{{ url_for('static', filename=thumb ~ '-96.png') }}" srcset="{{ url_for('static', filename=thumb ~ '-96.png') }} 1x, {{ url_for('static', filename=thumb ~ '-192.png') }} 2x" alt="" width="48" height="48" loading="lazy" decoding="async" onload="this.closest('.system-select-icon').classList.add('has-image')" onerror="this.parentElement.remove()">
+    </picture>
+  </span>
+{% endmacro %}
+{% macro module_link(sys, variant='tile') %}
+  {% set card = system_meta(sys) %}
+  {% set nav = namespace(pages=0, terms=[]) %}
+  {% for section in NAV_CONFIG.get(sys) or [] %}
+    {% set nav.pages = nav.pages + (section['items'] | length) %}
+    {% set nav.terms = nav.terms + [section['title']] + (section['items'] | map(attribute='text') | list) %}
+  {% endfor %}
+  <a href="{{ url_for('main.system_home', name=sys) }}" class="system-select-button system-select-button--{{ variant }}" aria-label="Abrir sistema {{ card.label }}" data-system-key="{{ sys }}" data-system-label="{{ card.label }}" data-search="{{ ([card.label, card.abbr, SYSTEM_TITLES.get(sys, ''), card.description, card.stage or ''] + nav.terms) | join(' ') }}">
+    {{ module_icon(card) }}
+    <span class="system-select-text">
+      <span class="system-select-name">{{ card.label }}</span>
+      <span class="system-select-desc">{{ card.stage if variant == 'station' and card.stage else card.description }}</span>
+    </span>
+    {% if nav.pages %}<span class="system-select-meta" title="{{ nav.pages }} {{ 'página' if nav.pages == 1 else 'páginas' }} no menu">{{ nav.pages }} {{ 'pág.' }}</span>{% endif %}
+    <i class="bi bi-arrow-right system-select-arrow" aria-hidden="true"></i>
+  </a>
+{% endmacro %}
+<div class="central" aria-labelledby="system-selector-title" data-recent-key="qapp:central-recent:{{ session.username or 'anon' }}">
+  <header class="central-top">
+    <div class="central-title">
+      <h1 id="system-selector-title">Central de Sistemas</h1>
+      <p class="central-meta">
+        {% if first_name %}<span>Olá, {{ first_name }}</span>{% endif %}
+        {% if QAPP_TODAY %}<span><i class="bi bi-calendar3" aria-hidden="true"></i>{{ QAPP_TODAY }}</span>{% endif %}
+        {% if QAPP_SHIFT %}<span><i class="bi bi-clock-history" aria-hidden="true"></i>{{ QAPP_SHIFT }}</span>{% endif %}
+        <span aria-label="{{ systems|length }} módulos disponíveis"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>{{ systems|length }} {{ 'módulo' if systems|length == 1 else 'módulos' }}</span>
+      </p>
+    </div>
+    {% if systems %}
+    <div class="central-search">
+      <label class="input input-bordered system-search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" id="system-search" class="grow" placeholder="Buscar módulo ou página…" aria-label="Buscar módulo ou página" autocomplete="off" spellcheck="false" aria-describedby="system-search-status">
+        <kbd class="kbd kbd-sm" aria-hidden="true">/</kbd>
+      </label>
+      <p class="system-search-status" id="system-search-status" aria-live="polite"></p>
+    </div>
+    {% endif %}
+  </header>
+
+  <nav class="central-recent" id="system-recent" aria-label="Acessos recentes" hidden>
+    <span class="central-recent-label"><i class="bi bi-clock-history" aria-hidden="true"></i>Recentes</span>
+    <div class="central-recent-list" id="system-recent-list"></div>
+  </nav>
+
+  <div id="system-modules" class="central-areas" aria-label="Categorias de sistemas">
+    {% for category in system_categories %}
+      {% set visible_modules = category.modules | select('in', systems) | list %}
+      {% if visible_modules %}
+      <section class="system-category central-area central-area--{{ category.layout }}" id="category-{{ category.key }}" aria-labelledby="category-{{ category.key }}-title" data-system-category>
+        <header class="central-area-head">
+          <i class="bi {{ category.icon }}" aria-hidden="true"></i>
+          <h2 id="category-{{ category.key }}-title">{{ category.name }}</h2>
+          <p>{{ category.description }}</p>
+        </header>
+        {% if category.layout == 'flow' %}
+        <ol class="system-flow" aria-label="Módulos de {{ category.name }} na ordem do fluxo produtivo">
+          {% for sys in visible_modules %}
+          <li class="system-flow-step" data-system-item>{{ module_link(sys, 'station') }}</li>
+          {% endfor %}
+        </ol>
+        {% else %}
+        <ul class="system-selector-grid system-selector-grid--{{ category.layout }}" aria-label="Módulos de {{ category.name }}">
+          {% for sys in visible_modules %}<li class="system-selector-cell" data-system-item>{{ module_link(sys, 'row' if category.layout == 'list' else 'tile') }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+      </section>
+      {% endif %}
+    {% endfor %}
+    <div class="system-search-empty" id="system-search-empty" hidden>
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <div><strong>Nenhum módulo encontrado.</strong><span>Tente o nome do sistema, a sigla ou o nome de uma página.</span></div>
+    </div>
+    {% if not systems %}<div class="system-selector-empty alert"><i class="bi bi-lock" aria-hidden="true"></i><span>Nenhum módulo disponível para seu perfil. Solicite acesso ao administrador do QAPP.</span></div>{% endif %}
+  </div>
+  <footer class="system-selector-footer"><span>QAPP · Manufatura automotiva</span><a href="{{ url_for('main.user_perfil') }}">Minha conta <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></footer>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/system_selector.js', v='20261013a') }}"></script>{% endblock %}

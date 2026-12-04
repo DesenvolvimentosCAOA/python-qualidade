@@ -1,0 +1,36 @@
+{% import 'partials/_nav_builder.html' as nb with context %}
+{% set sidebar_sections = NAV_CONFIG.get(system_name, []) %}
+
+<div class="fixed inset-0 z-40 hidden bg-black/40 lg:hidden js-sidenav-overlay"></div>
+
+<aside id="tw-sidenav" data-system="{{ system_name }}" class="qapp-sidebar fixed left-0 z-50 -translate-x-full border-r border-base-300 bg-base-200 text-base-content transition-transform lg:translate-x-0"
+  style="top: var(--nav-height); height: calc(100vh - var(--nav-height)); width: var(--sidenav-width);">
+  <div class="sidebar-header">
+    <a href="{{ url_for('main.select_system') }}" class="sidebar-heading" aria-label="Selecionar sistema">
+      <i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i>
+      <span>Menus</span>
+    </a>
+    <div class="sidebar-header-actions">
+      <button type="button" class="sidebar-icon-button js-sb-toggle-all" title="Expandir tudo" aria-label="Expandir tudo" aria-pressed="false">
+        <span class="material-icons">unfold_more</span>
+      </button>
+      <button type="button" class="sidebar-icon-button js-close-sidenav" title="Fechar menu" aria-label="Fechar menu">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+  </div>
+
+  {% if sidebar_sections|length >= 5 %}
+  <div class="sidebar-search-region">
+    <label class="sidebar-search" for="sidebar-search">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input id="sidebar-search" type="search" placeholder="Buscar no menu" autocomplete="off" aria-label="Buscar página ou menu">
+    </label>
+    <p id="sidebar-search-empty" class="sidebar-search-empty hidden">Nenhum menu encontrado.</p>
+  </div>
+  {% endif %}
+
+  <nav class="sidebar-navigation" aria-label="Navegação do sistema">
+    {{ nb.render_sidebar(system_name) }}
+  </nav>
+</aside>

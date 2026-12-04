@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+
+{% block title %}Galpao - Etiquetas{% endblock %}
+
+{% block content %}
+<style>
+  main.main-content {
+    max-width: 100%;
+  }
+  #sqe-galpao-etiquetas-root {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .etiquetas-shell {
+    display: grid;
+    gap: 1rem;
+  }
+  .etiquetas-panel {
+    border: 1px solid hsl(var(--b3) / 0.55);
+    background: hsl(var(--b1) / 1);
+  }
+  .etiquetas-feedback.hidden {
+    display: none;
+  }
+  .etiquetas-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  .etiquetas-table {
+    width: max-content;
+    min-width: 1180px;
+  }
+  .etiquetas-table thead th {
+    white-space: nowrap;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: hsl(var(--bc) / 0.6);
+  }
+  .etiquetas-row-selectable {
+    cursor: pointer;
+  }
+  .etiquetas-row-selectable.is-selected {
+    background: hsl(var(--p) / 0.1);
+  }
+  .etiquetas-print-card.hidden {
+    display: none;
+  }
+  .etiquetas-doc-viewer {
+    width: 100%;
+    height: 560px;
+    border: 1px solid hsl(var(--b3) / 0.55);
+    border-radius: 0.85rem;
+    background: hsl(var(--b1) / 1);
+  }
+  @media (max-width: 1024px) {
+    #sqe-galpao-etiquetas-root {
+      padding-left: 0.5rem !important;
+      padding-right: 0.5rem !important;
+    }
+  }
+  @media (max-width: 640px) {
+    .etiquetas-table thead th,
+    .etiquetas-table tbody td {
+      font-size: 0.72rem;
+      padding: 0.45rem 0.4rem;
+    }
+    .etiquetas-doc-viewer {
+      height: 420px;
+    }
+  }
+</style>
+
+<div
+  id="sqe-galpao-etiquetas-root"
+  class="container mx-auto px-3 md:px-4 py-4 md:py-6 max-w-screen-2xl"
+  data-ids-url="{{ url_for('main.sq_galpao_etiquetas_ids') }}"
+  data-print-url="{{ url_for('main.sq_galpao_etiquetas_print') }}"
+  data-export-url="{{ url_for('main.sq_galpao_etiquetas_export') }}"
+>
+  <div class="etiquetas-shell">
+    <section class="etiquetas-panel rounded-[28px] p-5 md:p-6 shadow-sm">
+      <div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4">
+        <div class="flex items-start gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-primary/12 flex items-center justify-center shrink-0">
+            <i class="bi bi-upc-scan text-primary text-3xl leading-none" aria-hidden="true"></i>
+          </div>
+          <div>
+            <p class="text-xs uppercase tracking-[0.18em] text-base-content/45">SQE · Galpao</p>
+            <h1 class="text-3xl md:text-4xl font-black mt-1 text-base-content">Etiquetas</h1>
+            <p class="text-sm text-base-content/65 mt-2">Selecione um ID e gere o arquivo EtiquetaG6.xlsm preenchido para impressao Zebra.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-4">
+      <article class="etiquetas-panel rounded-[28px] p-4 md:p-5 shadow-sm">
+        <div class="flex flex-col md:flex-row gap-3 items-end">
+          <label class="form-control flex-1">
+            <div class="label pb-1"><span class="label-text font-medium">Buscar IDs</span></div>
+            <input id="etiquetas-search" class="input input-bordered w-full" placeholder="Buscar por origem, ID, BQR, tipo, PN, nome, modelo, predio ou marca..." />
+          </label>
+          <label class="form-control w-full md:w-44">
+            <div class="label pb-1"><span class="label-text font-medium">Origem</span></div>
+            <select id="etiquetas-source" class="select select-bordered w-full">
+              <option value="">Todas</option>
+              <option value="SQE">SQE</option>
+              <option value="LOGISTICA">Logistica</option>
+            </select>
+          </label>
+          <label class="form-control w-full md:w-32">
+            <div class="label pb-1"><span class="label-text font-medium">Itens</span></div>
+            <select id="etiquetas-page-size" class="select select-bordered w-full">
+              <option value="10">10</option>
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="etiquetas-feedback" class="etiquetas-feedback hidden alert mt-4"></div>
+
+        <div class="flex items-center justify-between gap-3 flex-wrap mt-4">
+          <p id="etiquetas-total" class="text-sm font-medium text-base-content/70">0 item(ns)</p>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="etiquetas-export-btn" class="btn btn-sm btn-outline" type="button">Baixar tudo (XLSX)</button>
+            <button id="etiquetas-first" class="btn btn-sm btn-outline btn-square" type="button">«</button>
+            <button id="etiquetas-prev" class="btn btn-sm btn-outline btn-square" type="button">‹</button>
+            <span id="etiquetas-page-label" class="px-3 py-2 rounded-xl bg-base-200 text-sm min-w-[110px] text-center">0 / 0</span>
+            <button id="etiquetas-next" class="btn btn-sm btn-outline btn-square" type="button">›</button>
+            <button id="etiquetas-last" class="btn btn-sm btn-outline btn-square" type="button">»</button>
+          </div>
+        </div>
+
+        <div class="etiquetas-table-wrap rounded-2xl border border-base-300/50 mt-4">
+          <table class="table table-zebra etiquetas-table">
+            <thead class="bg-base-200/70">
+              <tr>
+                <th>Origem</th>
+                <th>ID</th>
+                <th>BQR</th>
+                <th>Tipo</th>
+                <th>Part Number</th>
+                <th>Part Name</th>
+                <th>Modelo</th>
+                <th>Predio</th>
+                <th>Qtde</th>
+                <th>Data</th>
+                <th>Marca</th>
+                <th>Colaborador</th>
+              </tr>
+            </thead>
+            <tbody id="etiquetas-body">
+              <tr>
+                <td colspan="12" class="text-center py-10 text-base-content/55">Carregando IDs...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <aside class="etiquetas-panel rounded-[28px] p-5 md:p-6 shadow-sm">
+        <h2 class="text-2xl font-black">Impressao de etiqueta</h2>
+        <p class="text-sm text-base-content/70 mt-2">Arquivo modelo: <span class="font-semibold">EtiquetaG6.xlsm</span></p>
+
+        <div class="rounded-2xl border border-base-300/50 bg-base-200/30 p-4 mt-4">
+          <p class="text-xs uppercase tracking-[0.18em] text-base-content/45">ID selecionado</p>
+          <div id="etiquetas-preview" class="grid gap-2 mt-3 text-sm text-base-content/70">
+            <div>Nenhum ID selecionado.</div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <button id="etiquetas-print-btn" class="btn btn-primary w-full" type="button" disabled>Gerar etiqueta (XLSM)</button>
+        </div>
+
+        <section id="etiquetas-print-card" class="etiquetas-print-card hidden rounded-2xl border border-base-300/50 bg-base-100 p-4 mt-4">
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              <p class="text-xs uppercase tracking-[0.18em] text-base-content/45">Preview para impressao</p>
+              <h3 class="text-lg font-bold">Visualizacao do arquivo XLSM</h3>
+            </div>
+            <button id="etiquetas-print-now-btn" class="btn btn-outline btn-sm" type="button">Imprimir</button>
+          </div>
+          <p class="text-xs text-base-content/60 mt-2">Preview renderizado a partir do arquivo XLSM preenchido.</p>
+          <iframe id="etiquetas-doc-viewer" class="etiquetas-doc-viewer mt-3" title="Preview da etiqueta"></iframe>
+        </section>
+
+        <div class="rounded-2xl border border-base-300/50 bg-base-200/20 p-4 mt-4 text-sm text-base-content/65">
+          <p class="font-semibold">Mapeamento no XLSM</p>
+          <p class="mt-2">J1 BQR · J2 TIPO · J3 PN · J4 Part Name · J5 Modelo · J6 QTD · J7 Data · J8 Colaborador · J9 Grupo Falha · J10 Modo Falha · J11 Marca</p>
+        </div>
+      </aside>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/sqe/galpao/etiquetas.js') }}"></script>
+{% endblock %}

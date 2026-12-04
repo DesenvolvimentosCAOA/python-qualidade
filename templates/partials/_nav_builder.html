@@ -1,0 +1,75 @@
+{% macro render_sidebar(system_name) %}
+  {% set sections = NAV_CONFIG.get(system_name, []) %}
+  {% set ICONS = {
+    'Peças': 'bi-box-seam',
+    'Peças e Carros': 'bi-car-front',
+    'Reclamações': 'bi-exclamation-octagon',
+    'Consultas': 'bi-search',
+    'Registro': 'bi-journal-text',
+    'Registros': 'bi-journal-check',
+    'Estoque': 'bi-boxes',
+    'Administrativo': 'bi-gear',
+    'Atividades Operacionais': 'bi-clipboard2-check',
+    'Galpão': 'bi-building',
+    'Sub-Partes': 'bi-diagram-3',
+    'Salvage': 'bi-life-preserver',
+    'Componentes': 'bi-grid',
+    'Insumos': 'bi-bag',
+    'Dashboards': 'bi-speedometer2',
+    "KPI's": 'bi-graph-up-arrow',
+    'SQE': 'bi-shield-check',
+    'Importados': 'bi-globe2',
+    'Geral': 'bi-grid-1x2',
+    'Retrabalho': 'bi-wrench-adjustable',
+    'Conta': 'bi-person-circle',
+    'Gestão': 'bi-sliders',
+    'Controle': 'bi-clipboard-data',
+    'Banco de Dados': 'bi-database',
+    'Banco': 'bi-server',
+    'Impacto Manuftura': 'bi-buildings',
+    'Impacto Manufatura': 'bi-buildings',
+    'Rastreamento Maritimo': 'bi-water',
+    'Embarques': 'bi-truck',
+    'Estoque CBU': 'bi-boxes',
+    'Custos - Não Qualidade': 'bi-cash-stack',
+    'Dados': 'bi-table',
+    'Testes de UI': 'bi-palette',
+    'Inteligência Operacional': 'bi-cpu',
+    'Integrações': 'bi-plug',
+    'Sistema': 'bi-gear-wide-connected'
+  } %}
+  {% set cookie_key = 'sb_' ~ system_name ~ '_open' %}
+  {% set open_cookie = request.cookies.get(cookie_key) or '' %}
+  {% set open_cookie = open_cookie.replace('%2C', ',') %}
+  {% set open_keys = open_cookie.split(',') if open_cookie else [] %}
+  <ul class="sidebar-menu" role="list">
+  {% for section in sections %}
+    {% set skey = 'sec-' ~ loop.index %}
+    {% set is_open = (skey in open_keys) %}
+    <li class="sidebar-section" data-sidebar-section>
+      <details {% if is_open %}open{% endif %} data-key="{{ skey }}">
+        <summary class="sidebar-section-summary" data-sidebar-summary data-rail-trigger>
+          <i class="bi {{ ICONS.get(section['title'], 'bi-folder2') }} sidebar-section-icon" aria-hidden="true"></i>
+          <span class="sidebar-section-title">{{ section['title'] }}</span>
+          <span class="sidebar-section-count">{{ section['items']|length }}</span>
+          <i class="bi bi-chevron-down sidebar-section-chevron" aria-hidden="true"></i>
+        </summary>
+        {% if section['items'] %}
+        <ul class="sidebar-submenu" {% if not is_open %}hidden{% endif %}>
+          {% for it in section['items'] %}
+            {% set p = it.get('params') %}
+            <li data-sidebar-item>
+              {% if p and p.get('name') %}
+                <a class="sidebar-link" href="{{ url_for(it['endpoint'], name=p.get('name')) }}">{{ it['text'] }}</a>
+              {% else %}
+                <a class="sidebar-link" href="{{ url_for(it['endpoint']) }}">{{ it['text'] }}</a>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </details>
+    </li>
+  {% endfor %}
+  </ul>
+{% endmacro %}

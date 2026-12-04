@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }} | FQE{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/fqe/campanhas.css', v='20261123a') }}">
+<main id="fqe-campanhas" class="fc-page mx-auto w-full max-w-[1440px] space-y-4 px-3 py-5 sm:px-5 lg:px-7"
+      data-page="historico"
+      data-list-url="{{ url_for('main.fqe_campanhas_lista') }}"
+      data-vins-url-template="{{ url_for('main.fqe_campanhas_vins', campaign_id='__ID__') }}">
+  {% set header_icon = 'bi-clipboard-data' %}{% set header_hint = 'Selecione a campanha para ver o andamento e o resultado de cada VIN.' %}
+  {% include 'fqe/campanhas/_header.html' %}
+
+  <section data-screen="campanhas" class="space-y-3">
+    <div class="flex flex-wrap items-end justify-between gap-2">
+      <h2 class="text-lg font-bold">Campanhas</h2>
+      <label class="input input-bordered input-sm flex w-full max-w-sm items-center gap-2">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input data-campaign-search type="search" class="grow" placeholder="ID, modelo, versão ou problema" aria-label="Buscar campanha">
+      </label>
+    </div>
+    <div data-campaign-grid class="fc-grid" aria-live="polite">
+      <div class="col-span-full grid min-h-48 place-items-center"><span class="loading loading-spinner loading-md text-primary"></span></div>
+    </div>
+  </section>
+
+  <section data-screen="detalhe" class="hidden space-y-4">
+    <div class="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm">
+      <div class="min-w-0 space-y-1">
+        <div class="flex flex-wrap items-center gap-2"><p class="fc-mono text-lg text-primary" data-campaign-id>-</p><span class="badge" data-campaign-status>-</span></div>
+        <p class="text-sm font-semibold" data-campaign-vehicle>-</p>
+        <p class="text-sm text-base-content/75"><span class="font-semibold">Problema:</span> <span data-campaign-problem>-</span></p>
+        <p class="text-xs text-base-content/60" data-campaign-meta></p>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm gap-2" data-back="campanhas"><i class="bi bi-arrow-left" aria-hidden="true"></i>Trocar campanha</button>
+    </div>
+
+    <div class="fc-kpis" aria-label="Indicadores da campanha">
+      <div class="fc-kpi" data-tone="info"><span>VINs na campanha</span><strong data-kpi="total">0</strong></div>
+      <div class="fc-kpi"><span>Verificados</span><strong data-kpi="verificados">0</strong></div>
+      <div class="fc-kpi" data-tone="warning"><span>Pendentes</span><strong data-kpi="pendentes">0</strong></div>
+      <div class="fc-kpi" data-tone="error"><span>Com problema</span><strong data-kpi="com_problema">0</strong></div>
+      <div class="fc-kpi" data-tone="success"><span>Sem problema</span><strong data-kpi="sem_problema">0</strong></div>
+      <div class="fc-kpi" data-tone="error"><span>Incidência (verificados)</span><strong data-kpi="incidencia">0%</strong></div>
+    </div>
+    <progress class="progress progress-primary w-full" value="0" max="100" data-campaign-progress aria-label="Progresso da verificação"></progress>
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="fc-chips" role="group" aria-label="Filtrar por resultado">
+        <button type="button" class="fc-chip" data-status="" aria-pressed="true">Todos</button>
+        <button type="button" class="fc-chip" data-status="Pendente" aria-pressed="false">Pendentes</button>
+        <button type="button" class="fc-chip" data-status="Com problema" aria-pressed="false">Com problema</button>
+        <button type="button" class="fc-chip" data-status="Sem problema" aria-pressed="false">Sem problema</button>
+      </div>
+      <label class="input input-bordered input-sm flex w-full max-w-xs items-center gap-2">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="fc-vin-search" type="search" class="grow" maxlength="17" placeholder="Buscar VIN" aria-label="Buscar VIN">
+      </label>
+    </div>
+    <div class="fc-table-wrap">
+      <table class="table table-zebra table-sm min-w-[760px]">
+        <thead><tr><th>VIN</th><th>Resultado</th><th>Observação</th><th>Lançado em</th><th>Lançado por</th></tr></thead>
+        <tbody id="fc-vins-body" aria-live="polite"><tr><td colspan="5" class="py-8 text-center"><span class="loading loading-spinner loading-sm"></span></td></tr></tbody>
+      </table>
+    </div>
+    <div class="flex items-center justify-between gap-2 text-sm">
+      <span id="fc-vins-meta" class="text-base-content/60">-</span>
+      <div class="join">
+        <button id="fc-page-prev" type="button" class="btn btn-sm btn-outline join-item" aria-label="Página anterior" title="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <span id="fc-page-info" class="btn btn-sm join-item pointer-events-none">1 / 1</span>
+        <button id="fc-page-next" type="button" class="btn btn-sm btn-outline join-item" aria-label="Próxima página" title="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/fqe/campanhas.js') }}?v=20261123a"></script>
+{% endblock %}

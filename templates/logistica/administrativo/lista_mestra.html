@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div
+  id="log-lista-mestra-root"
+  class="{% if system_name == 'sqe' %}lm-sqe-page mx-auto w-full min-w-0 max-w-[1680px] px-3 py-5 sm:px-5 lg:px-7 space-y-4{% else %}px-4 w-full{% endif %}"
+  data-page-title="{{ page_title }}"
+  data-system-name="{{ system_name or '' }}"
+  data-kind="{{ kind }}"
+  data-read-only="{{ 'true' if read_only else 'false' }}"
+  data-is-admin="{{ 'true' if is_admin else 'false' }}"
+  data-data-url="{{ data_url }}"
+  data-save-url="{{ save_url }}"
+  data-delete-url-template="{{ delete_url_template }}"
+  data-export-url="{{ export_url }}"
+  data-import-url="{{ import_url }}"
+  data-bi-url="{{ url_for('main.api_bi_sqe_lista_mestra', kind=kind) }}"
+  data-bi-token="{{ bi_copy_token or '' }}"
+  data-detail-url="{{ detail_url }}"
+  data-dms-preview-url="{{ dms_preview_url }}"
+  data-use-improvement-filters="{{ 'true' if use_improvement_filters else 'false' }}"
+  data-default-filter-year="{{ default_filter_year or '' }}"
+>
+  <script id="log-lista-mestra-fields" type="application/json">{{ fields | tojson }}</script>
+  <script id="log-lista-mestra-table-fields" type="application/json">{{ table_fields | default([]) | tojson }}</script>
+  <script id="log-lista-mestra-brands" type="application/json">{{ brands | tojson }}</script>
+
+  <header class="lm-page-header navbar min-h-0 gap-4 rounded-box border border-base-300 bg-base-100 px-4 py-3 shadow-sm lg:px-5">
+    <div class="flex min-w-0 flex-1 items-center gap-3">
+      <div class="lm-page-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-box bg-primary/10 text-primary">
+        <i class="bi {{ 'bi-arrow-repeat' if kind == 'reposicao' else 'bi-lightbulb' }} text-xl" aria-hidden="true"></i>
+      </div>
+      <div class="min-w-0">
+        <p class="lm-page-eyebrow text-xs font-bold uppercase tracking-wider text-base-content/55">{{ section_label or 'Logística · Administrativo' }}</p>
+        <h1 class="lm-page-title truncate text-2xl font-black leading-tight">{{ page_title }}</h1>
+        <p class="lm-page-description mt-0.5 text-sm text-base-content/60">{{ brand_description or 'Gestão por marca para Chery e Changan.' }}</p>
+      </div>
+    </div>
+    <div class="lm-header-actions flex w-full flex-wrap items-center justify-end gap-2 lg:w-auto">
+          {% if switch_view_url %}
+          <a href="{{ switch_view_url }}" class="btn btn-outline btn-sm gap-2">
+            <i class="bi bi-archive" aria-hidden="true"></i>
+            {{ switch_view_label or 'Arquivo' }}
+          </a>
+          {% endif %}
+          {% if is_admin %}
+          <button id="lm-btn-copy-bi" type="button" class="btn btn-outline btn-sm gap-2">
+            <i class="bi bi-link-45deg" aria-hidden="true"></i>
+            Copiar link BI
+          </button>
+          {% endif %}
+          <button id="lm-btn-export" type="button" class="btn btn-outline btn-sm gap-2">
+            <i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i>
+            Exportar XLSX
+          </button>
+          {% if is_admin %}
+          <div class="dropdown dropdown-end">
+            <button id="lm-btn-options" tabindex="0" type="button" class="btn btn-outline btn-sm gap-2">
+              <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+              Opções
+            </button>
+            <ul tabindex="0" class="dropdown-content menu z-30 mt-2 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-xl">
+              <li><button id="lm-btn-import" type="button">
+                <i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i>
+                Importar planilha
+              </button></li>
+            </ul>
+          </div>
+          {% endif %}
+          <button id="lm-btn-refresh" type="button" class="btn btn-primary btn-sm gap-2">
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            Atualizar
+          </button>
+    </div>
+  </header>
+
+  <section class="lm-filter-shell rounded-box border border-base-300 bg-base-100 p-3 shadow-sm sm:p-4">
+    <div class="lm-brand-row flex flex-col gap-2 border-b border-base-300 pb-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-base-content/50">Marca ativa</p>
+        <div class="tabs tabs-boxed mt-2 w-fit" id="lm-brand-tabs" role="tablist" aria-label="Selecionar marca"></div>
+      </div>
+      {% if read_only %}<span class="badge badge-neutral badge-outline">Somente leitura</span>{% endif %}
+    </div>
+
+    <div class="lm-filter-toolbar mt-3 flex flex-col gap-3 xl:flex-row xl:items-end">
+      <div class="form-control min-w-0 flex-1">
+        <label class="label py-0 pb-1" for="lm-search-input"><span class="label-text text-xs font-semibold">Buscar na lista</span></label>
+        <div class="relative">
+          <i class="bi bi-search pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-base-content/45" aria-hidden="true"></i>
+          <input id="lm-search-input" type="search" class="input input-bordered input-sm w-full pl-9 pr-10" placeholder="BQR, Part Number, peça ou conteúdo da lista" autocomplete="off" />
+          <button id="lm-search-clear" type="button" class="btn btn-ghost btn-xs btn-circle absolute right-1.5 top-1/2 hidden -translate-y-1/2" aria-label="Limpar busca"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+      </div>
+
+      {% if use_improvement_filters %}
+      <div class="lm-improvement-filters grid w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:w-auto">
+        <div class="form-control w-full sm:w-40">
+          <label class="label py-0 pb-1" for="lm-year-filter"><span class="label-text text-xs font-semibold">Ano</span></label>
+          <select id="lm-year-filter" class="select select-sm w-full">
+            <option value="{{ default_filter_year }}">{{ default_filter_year }}</option>
+          </select>
+        </div>
+        <div class="form-control w-full sm:w-56">
+          <label class="label py-0 pb-1" for="lm-status-filter"><span class="label-text text-xs font-semibold">Status da melhoria</span></label>
+          <select id="lm-status-filter" class="select select-sm w-full">
+            <option value="">Todos</option>
+          </select>
+        </div>
+      </div>
+      {% else %}
+      <div class="dropdown dropdown-end self-start xl:self-end">
+        <button id="lm-filter-toggle" tabindex="0" type="button" class="btn btn-outline btn-sm gap-2">
+          <i class="bi bi-funnel" aria-hidden="true"></i>
+          Filtros
+          <span id="lm-filter-badge" class="badge badge-primary badge-sm hidden">1</span>
+        </button>
+        <div id="lm-filter-panel" tabindex="0" class="dropdown-content z-30 mt-2 hidden w-[22rem] max-w-[90vw] rounded-box border border-base-300 bg-base-100 p-4 shadow-xl">
+          <div class="form-control">
+            <label class="label py-0 pb-1" for="lm-filter-field"><span class="label-text text-xs font-semibold">Campo</span></label>
+            <select id="lm-filter-field" class="select select-sm w-full">
+              <option value="">Selecione um campo</option>
+            </select>
+          </div>
+          <div class="form-control mt-2">
+            <label class="label py-0 pb-1" for="lm-filter-value"><span class="label-text text-xs font-semibold">Valor</span></label>
+            <select id="lm-filter-value" class="select select-sm w-full" disabled>
+              <option value="">Selecione uma opção</option>
+            </select>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-2">
+            <button id="lm-filter-clear" type="button" class="btn btn-ghost btn-sm">Limpar</button>
+            <button id="lm-filter-close" type="button" class="btn btn-primary btn-sm">Aplicar</button>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+      <div class="form-control lm-page-size-control w-full sm:w-32">
+        <label class="label py-0 pb-1" for="lm-page-size"><span class="label-text text-xs font-semibold">Itens por página</span></label>
+        <select id="lm-page-size" class="select select-sm w-full" aria-label="Itens por página">
+          <option value="25">25</option>
+          <option value="50" selected>50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="lm-table-frame overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-sm" aria-label="Tabela da lista mestra">
+    <div class="lm-table-meta flex flex-col gap-2 border-b border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h2 class="lm-table-title text-sm font-extrabold">Lista Mestra de {{ 'Reposição' if kind == 'reposicao' else 'Melhoria' }}</h2>
+        <div class="mt-0.5 text-xs text-base-content/65" id="lm-results-count"></div>
+      </div>
+      <span class="badge badge-ghost gap-2"><span class="inline-block h-2 w-2 rounded-full bg-primary"></span>{{ 'Atual' if not read_only else 'Arquivo' }}</span>
+    </div>
+
+    <div class="lm-table-scroll overflow-auto">
+      <table class="lm-master-table table table-sm table-zebra w-full {% if system_name == 'nacionais' %}table-fixed min-w-[1680px] text-[13px]{% endif %}">
+        <thead>
+          <tr id="lm-table-head"></tr>
+        </thead>
+        <tbody id="lm-table-body"></tbody>
+      </table>
+    </div>
+
+    <nav id="lm-pagination" class="lm-table-pagination hidden items-center justify-between gap-3 border-t border-base-300 bg-base-200/35 px-4 py-3" aria-label="Paginação da lista mestra">
+      <p id="lm-page-info" class="text-xs text-base-content/65"></p>
+      <div class="join">
+        <button id="lm-page-prev" type="button" class="btn btn-sm join-item" aria-label="Página anterior" title="Página anterior">
+          <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
+        <span id="lm-page-current" class="btn btn-sm join-item pointer-events-none min-w-24 font-semibold" aria-live="polite"></span>
+        <button id="lm-page-next" type="button" class="btn btn-sm join-item" aria-label="Próxima página" title="Próxima página">
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </nav>
+
+    <div id="lm-loading" class="lm-table-loading hidden px-6 py-10 text-center">
+      <span class="loading loading-spinner loading-md text-primary"></span>
+      <p class="mt-3 text-sm text-base-content/70">Carregando dados...</p>
+    </div>
+  </section>
+</div>
+
+{% include 'partials/lista_mestra_modals.html' %}
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename=(script_filename or 'js/logistica/administrativo/lista_mestra.js')) }}?v=20260807-visible-columns"></script>
+{% endblock %}

@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+
+{% block title %}Reclamações Enviadas{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reclamacoes/fila.css', v='20261014a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/registros_relatorios.css', v='20261019a') }}">
+<div
+  id="{{ enviadas_root_id or 'sqe-enviadas-root' }}"
+  class="rq"
+  data-list-url="{{ enviadas_list_url or url_for('main.sq_reclamacoes_enviadas_data') }}"
+  data-detail-url-template="{{ enviadas_detail_url_template or '/sqe/reclamacoes/enviadas/__SOURCE__/__RID__/detail' }}"
+  data-create-folder-url-template="{{ enviadas_create_folder_url_template or '/sqe/reclamacoes/enviadas/__SOURCE__/__RID__/create-folder' }}"
+  data-upload-evidence-url-template="{{ enviadas_upload_evidence_url_template or '/sqe/reclamacoes/enviadas/__SOURCE__/__RID__/upload-evidence' }}"
+  data-download-evidence-zip-url-template="{{ enviadas_download_zip_url_template or '/sqe/reclamacoes/enviadas/__SOURCE__/__RID__/download-evidence-zip' }}"
+  data-update-field-url-template="{{ enviadas_update_field_url_template or '/sqe/reclamacoes/enviadas/__SOURCE__/__RID__/update-field' }}"
+  data-upload-pending-url-template="{{ enviadas_upload_pending_url_template or '/sqe/reclamacoes/enviadas/__SOURCE__/__RID__/upload-pending-evidence' }}"
+  data-can-view-all="{{ 1 if can_view_all else 0 }}"
+>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-send-check"></i></span>
+      <div>
+        <p class="rq-eyebrow">{{ enviadas_section_label or 'SQE · Reclamações' }}</p>
+        <h1>{{ enviadas_page_title or 'Reclamações Enviadas' }}</h1>
+      </div>
+    </div>
+    <p class="rq-scope">
+      {% if can_view_all %}
+        <i class="bi bi-people" aria-hidden="true"></i> {{ enviadas_scope_all or 'Todos os IDs atuais emitidos' }}
+      {% else %}
+        <i class="bi bi-person" aria-hidden="true"></i> {{ enviadas_scope_own or 'Somente os seus IDs atuais' }}
+      {% endif %}
+    </p>
+  </header>
+
+  <section class="rq-panel" aria-label="IDs enviados">
+    <div id="enviadas-statusbar" class="rq-statusbar" role="group" aria-label="Filtrar por pendência">
+      <button type="button" class="rq-status" data-pendencia="" aria-pressed="true"><span class="rq-dot" aria-hidden="true"></span>Todos<span class="rq-count" data-count="TODOS">–</span></button>
+      <button type="button" class="rq-status" data-pendencia="ABERTA" data-tone="warning" aria-pressed="false"><span class="rq-dot" aria-hidden="true"></span>Pendência aberta<span class="rq-count" data-count="ABERTA">–</span></button>
+      <button type="button" class="rq-status" data-pendencia="FECHADA" data-tone="success" aria-pressed="false"><span class="rq-dot" aria-hidden="true"></span>Pendência fechada<span class="rq-count" data-count="FECHADA">–</span></button>
+      <button type="button" class="rq-status" data-pendencia="SEM" data-tone="neutral" aria-pressed="false"><span class="rq-dot" aria-hidden="true"></span>Sem pendência<span class="rq-count" data-count="SEM">–</span></button>
+    </div>
+
+    <div class="rq-toolbar">
+      <label class="input input-bordered input-sm rq-search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="enviadas-search" type="search" class="grow" placeholder="BQR, PN, peça, versão ou colaborador" aria-label="Buscar" autocomplete="off" />
+      </label>
+      <select id="enviadas-filter-tipo" class="select select-bordered select-sm" aria-label="Tipo"><option value="">Todos os tipos</option></select>
+      <select id="enviadas-filter-marca" class="select select-bordered select-sm" aria-label="Marca"><option value="">Todas as marcas</option></select>
+      <input id="enviadas-filter-data" type="date" class="input input-bordered input-sm" aria-label="Data de emissão" />
+      <button id="enviadas-clear" type="button" class="btn btn-ghost btn-sm hidden"><i class="bi bi-x-circle" aria-hidden="true"></i> Limpar</button>
+    </div>
+
+    <div class="rq-table-wrap">
+      <table class="table table-sm rq-table">
+        <thead>
+          <tr>
+            <th class="rq-col-action"><span class="sr-only">Ação</span></th>
+            <th>BQR</th>
+            <th>Emissão</th>
+            <th>Veículo</th>
+            <th>Peça</th>
+          </tr>
+        </thead>
+        <tbody id="enviadas-tbody" aria-live="polite">
+          <tr><td colspan="5" class="rq-empty"><span class="loading loading-spinner loading-sm"></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="rq-foot">
+      <div id="enviadas-summary">Carregando…</div>
+      <div class="rq-pager">
+        <label class="flex items-center gap-2">Por página
+          <select id="enviadas-per-page" class="select select-bordered select-xs">
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+        <button id="enviadas-page-prev" type="button" class="btn btn-sm btn-ghost btn-square" aria-label="Página anterior" title="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <span id="enviadas-page-info" class="rq-page-info">Página 1 de 1</span>
+        <button id="enviadas-page-next" type="button" class="btn btn-sm btn-ghost btn-square" aria-label="Próxima página" title="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+    </footer>
+  </section>
+</div>
+
+<dialog id="enviadas-detail-modal" class="modal rq-modal" aria-labelledby="enviadas-modal-title">
+  <div class="modal-box max-w-6xl">
+    <div class="rq-modal-head">
+      <div class="min-w-0">
+        <p class="rq-eyebrow">{{ enviadas_section_label or 'SQE · Reclamações' }}</p>
+        <h3 id="enviadas-modal-title" class="rq-mono">Detalhes do ID</h3>
+        <p id="enviadas-modal-subtitle" class="rq-sub"></p>
+      </div>
+      <button id="enviadas-close-top" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Fechar" title="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </div>
+
+    <div class="rq-modal-tabs" role="tablist" aria-label="Seções do ID">
+      <button id="enviadas-tab-details" type="button" role="tab" class="rq-status tab-active" aria-pressed="true" aria-selected="true" aria-controls="enviadas-panel-details"><i class="bi bi-card-text" aria-hidden="true"></i>Detalhes</button>
+      <button id="enviadas-tab-evidence" type="button" role="tab" class="rq-status" aria-pressed="false" aria-selected="false" aria-controls="enviadas-panel-evidence"><i class="bi bi-images" aria-hidden="true"></i>Evidências</button>
+    </div>
+
+    <div class="rq-modal-body">
+      <section id="enviadas-panel-details" class="space-y-4" role="tabpanel" aria-labelledby="enviadas-tab-details">
+        <section id="enviadas-pendencia-card" class="hidden rq-pend-card">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="font-bold flex items-center gap-2"><i class="bi bi-flag" aria-hidden="true"></i> Pendência aberta</h4>
+            <span id="enviadas-pendencia-status" class="badge badge-warning badge-sm">ABERTA</span>
+          </div>
+          <p id="enviadas-pendencia-resumo" class="text-sm"></p>
+          <p id="enviadas-pendencia-comentario" class="text-xs text-base-content/70"></p>
+
+          <div id="enviadas-pendencia-field-wrap" class="hidden space-y-3">
+            <p class="rq-label">Campos para correção</p>
+            <div id="enviadas-pendencia-field-list" class="space-y-3"></div>
+          </div>
+
+          <div id="enviadas-pendencia-evidence-wrap" class="hidden space-y-3">
+            <div>
+              <p class="rq-label">Evidências pendentes</p>
+              <p class="rq-sub">Somente as caixas exigidas pela pendência ficam disponíveis para envio.</p>
+            </div>
+            <div id="enviadas-pendencia-evidence-types" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3"></div>
+            <div id="enviadas-pendencia-upload-status" class="hidden space-y-2" aria-live="polite">
+              <div class="flex items-center justify-between gap-3 text-xs text-base-content/70">
+                <span id="enviadas-pendencia-progress-label">Preparando envio...</span>
+                <span id="enviadas-pendencia-progress-percent" class="font-semibold tabular-nums">0%</span>
+              </div>
+              <progress id="enviadas-pendencia-progress-bar" class="progress progress-primary w-full" value="0" max="100"></progress>
+              <p class="rq-sub">Imagens compatíveis são reduzidas antes do upload. Vídeos e outros formatos vão no original.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="enviadas-pendencia-create-folder" type="button" class="btn btn-sm btn-outline"><i class="bi bi-folder-plus" aria-hidden="true"></i> Criar pasta</button>
+              <button id="enviadas-pendencia-upload" type="button" class="btn btn-sm btn-primary"><i class="bi bi-upload" aria-hidden="true"></i> Enviar evidências</button>
+            </div>
+          </div>
+
+          <p id="enviadas-pendencia-feedback" class="text-xs text-base-content/70" aria-live="polite"></p>
+        </section>
+
+        <div id="enviadas-detail-grid" class="rd-sections"></div>
+      </section>
+
+      <section id="enviadas-panel-evidence" class="hidden space-y-4" role="tabpanel" aria-labelledby="enviadas-tab-evidence">
+        <div class="rq-evidence-head">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <p id="enviadas-evidence-count" class="text-sm font-semibold"></p>
+              <button id="enviadas-download-all-evidence" type="button" class="btn btn-xs btn-outline hidden"><i class="bi bi-file-earmark-zip" aria-hidden="true"></i> Baixar tudo (.zip)</button>
+            </div>
+            <p id="enviadas-evidence-folder" class="rq-sub break-all"></p>
+          </div>
+          <div class="flex flex-col items-start md:items-end gap-1">
+            <button id="enviadas-create-folder-evidence" type="button" class="btn btn-sm btn-outline hidden"><i class="bi bi-folder-plus" aria-hidden="true"></i> Criar pasta</button>
+            <p id="enviadas-create-folder-message" class="rq-sub"></p>
+          </div>
+        </div>
+        <div id="enviadas-evidence-grid" class="rq-evidence-grid"></div>
+
+        <section id="enviadas-evidence-upload-wrap" class="hidden rd-section space-y-4">
+          <div>
+            <h4 class="font-bold">Subir evidências neste ID</h4>
+            <p class="rq-sub">Fotos ou vídeos enviados direto para este registro.</p>
+          </div>
+          <div id="enviadas-evidence-upload-types" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3"></div>
+          <div id="enviadas-evidence-upload-status" class="hidden space-y-2" aria-live="polite">
+            <div class="flex items-center justify-between gap-3 text-xs text-base-content/70">
+              <span id="enviadas-evidence-progress-label">Preparando envio...</span>
+              <span id="enviadas-evidence-progress-percent" class="font-semibold tabular-nums">0%</span>
+            </div>
+            <progress id="enviadas-evidence-progress-bar" class="progress progress-primary w-full" value="0" max="100"></progress>
+            <p class="rq-sub">Imagens compatíveis são reduzidas antes do upload. Vídeos e outros formatos vão no original.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="enviadas-upload-evidence" type="button" class="btn btn-sm btn-primary"><i class="bi bi-upload" aria-hidden="true"></i> Enviar evidências</button>
+          </div>
+        </section>
+      </section>
+    </div>
+
+    <div class="rq-modal-foot">
+      <span class="rq-hint">Evidências e correções ficam vinculadas a este ID.</span>
+      <button id="enviadas-close-bottom" type="button" class="btn btn-sm">Fechar</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">close</button></form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/evidence_media.js') }}?v=20260921"></script>
+<script defer src="{{ url_for('static', filename='js/sqe/reclamacao/enviadas.js') }}?v=20261019a"></script>
+{% endblock %}

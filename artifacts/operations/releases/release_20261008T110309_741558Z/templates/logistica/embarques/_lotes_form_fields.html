@@ -1,0 +1,52 @@
+<section class="model-form-section">
+  <h3><span class="material-icons">tag</span>Identificação e pedidos</h3>
+  <div class="model-form-grid model-grid-3">
+    <label class="model-field model-span-2"><span>Lote <b>*</b></span><input id="model-field-lotes" class="input input-bordered" name="lotes" required maxlength="160" placeholder="Ex.: LOTE 2026-001"></label>
+    <label class="model-field"><span>Quantidade de lotes</span><input id="model-field-qtd-lotes" class="input input-bordered" name="qtd_lotes" type="number" min="0" step="1" value="0"></label>
+    <label class="model-field"><span>Pedido de carros</span><input id="model-field-pedido-carro" class="input input-bordered" name="pedido_carro" type="number" min="0" step="1" value="0"></label>
+    <label class="model-field"><span>Pedido de kits</span><input id="model-field-pedido-kits" class="input input-bordered" name="pedido_kits" type="number" min="0" step="1" value="0"></label>
+    <label class="model-field"><span>Navio</span><input id="model-field-navio" class="input input-bordered" name="navio" maxlength="160" placeholder="Nome ou identificação do navio"></label>
+  </div>
+</section>
+
+<section class="model-form-section">
+  <h3><span class="material-icons">event</span>Planejamento</h3>
+  <div class="model-form-grid model-grid-3">
+    <label class="model-field"><span>Data ETD</span><input id="model-field-data-etd" class="input input-bordered" name="data_etd" type="date"></label>
+    <label class="model-field"><span>Data ETA</span><input id="model-field-data-eta" class="input input-bordered" name="data_eta" type="date"></label>
+    <label class="model-field"><span>Data montadora</span><input id="model-field-data-montadora" class="input input-bordered" name="data_montadora" type="date"></label>
+  </div>
+</section>
+
+<section class="model-form-section">
+  <h3><span class="material-icons">local_shipping</span>Fluxo de contêineres</h3>
+  <div class="model-form-grid model-grid-4">
+    <label class="model-field"><span>CTNR no mar</span><input id="model-field-ctnr-mar" class="input input-bordered" name="ctnr_mar" type="number" min="0" step="1" value="0"></label>
+    <label class="model-field"><span>CTNR em Santos</span><input id="model-field-ctnr-santos" class="input input-bordered" name="ctnr_santos" type="number" min="0" step="1" value="0"></label>
+    <label class="model-field"><span>CTNR em transporte</span><input id="model-field-ctnr-transporte" class="input input-bordered" name="ctnr_transporte" type="number" min="0" step="1" value="0"></label>
+    <label class="model-field"><span>CTNR no Porto Seco</span><input id="model-field-ctnr-portoseco" class="input input-bordered" name="ctnr_portoseco" type="number" min="0" step="1" value="0"></label>
+    <label class="model-field"><span>CTNR na CAOA</span><input id="model-field-ctnr-caoa" class="input input-bordered" name="ctnr_caoa" type="number" min="0" step="1" value="0"></label>
+    <label class="model-field"><span>CTNR total</span><input id="model-field-ctnr-ttl" class="input input-bordered" name="ctnr_ttl" type="number" min="0" step="1" value="0"></label>
+    <label class="model-field"><span>Saldo em trânsito</span><input id="model-field-saldo-transito" class="input input-bordered" name="saldo_transito" type="number" min="0" step="1" value="0"></label>
+  </div>
+</section>
+
+<section class="model-form-section">
+  <h3><span class="material-icons">precision_manufacturing</span>Operação e produção</h3>
+  <div class="model-form-grid model-grid-3">
+    <label class="model-field"><span>Data do barcode</span><input id="model-field-data-barcode" class="input input-bordered" name="data_barcode" type="date"></label>
+    <label class="model-field"><span>Triagem TTL</span><input id="model-field-triagem-ttl" class="input input-bordered" name="triagem_ttl" maxlength="160" placeholder="Status, data ou referência"></label>
+    <label class="model-field"><span>Produção Body</span><input id="model-field-prod-body" class="input input-bordered" name="prod_body" maxlength="160" placeholder="Status, data ou referência"></label>
+    <label class="model-field"><span>Produção Paint</span><input id="model-field-prod-paint" class="input input-bordered" name="prod_paint" maxlength="160" placeholder="Status, data ou referência"></label>
+    <label class="model-field"><span>Produção Trim</span><input id="model-field-prod-trim" class="input input-bordered" name="prod_trim" maxlength="160" placeholder="Status, data ou referência"></label>
+    <label class="model-field"><span>Nacionalização</span><input id="model-field-nacionalizacao" class="input input-bordered" name="nacionalizacao" maxlength="240" placeholder="Andamento da nacionalização"></label>
+  </div>
+</section>
+
+<section class="model-form-section">
+  <h3><span class="material-icons">notes</span>Complementos</h3>
+  <div class="model-form-grid">
+    <label class="model-field"><span>Mudanças de engenharia</span><textarea id="model-field-mudancas-eng" class="textarea textarea-bordered" name="mudancas_eng" rows="3" placeholder="Registre alterações vinculadas ao lote"></textarea></label>
+    <label class="model-field"><span>Observação</span><textarea id="model-field-observacao" class="textarea textarea-bordered" name="observacao" rows="3" placeholder="Inclua informações relevantes para o acompanhamento"></textarea></label>
+  </div>
+</section>

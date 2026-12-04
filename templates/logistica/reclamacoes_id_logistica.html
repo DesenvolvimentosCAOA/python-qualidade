@@ -1,0 +1,438 @@
+{% extends 'base.html' %}
+
+{% block title %}Reclamações - Logística{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reclamacoes/id_flow.css', v='20261009a') }}">
+<div
+	id="log-id-page-config"
+	class="hidden"
+	data-submit-url="{{ url_for('main.reclamacoes_id_logistica_submit') }}"
+	data-evidence-create-url="{{ url_for('main.reclamacoes_id_logistica_create_evidence_folder') }}"
+	data-evidence-upload-url="{{ url_for('main.reclamacoes_id_logistica_upload_evidence_files') }}"
+	data-process-catalog-url="{{ url_for('main.api_job_process_availability') }}"
+></div>
+
+<div class="rid" data-rid-domain="log">
+	<header class="rid-head">
+		<div class="rid-head-title">
+			<span class="rid-head-icon" aria-hidden="true"><i class="bi bi-truck"></i></span>
+			<div>
+				<p class="rid-eyebrow">Logística · Reclamações</p>
+				<h1>Reclamação por ID</h1>
+			</div>
+		</div>
+	</header>
+
+	<div class="rid-flowbar">
+		<section id="log-flow-progress" class="hidden rid-steps" aria-label="Etapas da reclamação">
+			<ul class="steps steps-horizontal w-full">
+				<li id="log-step-start" class="step">Tipo</li>
+				<li id="log-step-marca" class="step">Marca</li>
+				<li id="log-step-carro" class="step">Carro</li>
+				<li id="log-step-versao" class="step">Versão</li>
+				<li id="log-step-peca" class="step">Peça</li>
+				<li id="log-step-form" class="step">Formulário</li>
+			</ul>
+		</section>
+		<section id="log-flow-summary" class="hidden" aria-label="Seleção atual">
+			<div class="rid-summary">
+				<span class="rid-chip" id="log-sum-flow">Fluxo: —</span>
+				<span class="rid-chip" id="log-sum-brand">Marca: —</span>
+				<span class="rid-chip" id="log-sum-car">Carro: —</span>
+				<span class="rid-chip" id="log-sum-version">Versão: —</span>
+				<span class="rid-chip" id="log-sum-part">PN: —</span>
+			</div>
+		</section>
+	</div>
+
+	<section id="log-id-finish-feedback" class="hidden w-full scroll-mt-28 md:scroll-mt-20" aria-live="polite">
+		<div id="log-id-finish-feedback-card" class="card rid-feedback border border-base-300 bg-base-100 shadow-sm">
+			<div class="card-body gap-4">
+				<div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+					<div class="flex items-start gap-3">
+						<i id="log-id-finish-feedback-icon" class="bi bi-exclamation-triangle-fill rid-feedback-icon text-warning" aria-hidden="true"></i>
+						<div class="space-y-1">
+							<h3 id="log-id-finish-feedback-title" class="text-base font-semibold">Atenção ao finalizar o ID</h3>
+							<p id="log-id-finish-feedback-message" class="text-sm text-base-content/80"></p>
+							<p id="log-id-finish-feedback-detail" class="text-xs text-base-content/60"></p>
+						</div>
+					</div>
+					<div class="flex flex-wrap gap-2 lg:justify-end">
+						<button id="log-id-finish-feedback-action" type="button" class="btn btn-warning btn-sm hidden">Criar pasta e subir evidências</button>
+						<button id="log-id-finish-feedback-dismiss" type="button" class="btn btn-ghost btn-sm">Fechar card</button>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section id="log-screen-start" class="rid-screen">
+		<div class="rid-screen-head">
+			<div>
+				<div>
+					<h2>Selecione uma opção</h2>
+					<p>Escolha o tipo de registro para iniciar a seleção de marca, carro, versão e peça.</p>
+				</div>
+			</div>
+		</div>
+		<div class="rid-choices">
+			<button id="log-btn-peca-inteira" type="button" class="rid-choice">
+				<span class="rid-choice-icon" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
+				<strong>Peça Inteira</strong>
+				<small>Reclamação logística da peça completa (reposição): danos, faltas ou modelo errado.</small>
+				<i class="bi bi-arrow-right rid-choice-go" aria-hidden="true"></i>
+			</button>
+			<button id="log-btn-melhoria-peca" type="button" class="rid-choice tone-secondary">
+				<span class="rid-choice-icon" aria-hidden="true"><i class="bi bi-tools"></i></span>
+				<strong>Melhoria de Peça</strong>
+				<small>Registro de melhoria para a peça selecionada, com o mesmo formulário.</small>
+				<i class="bi bi-arrow-right rid-choice-go" aria-hidden="true"></i>
+			</button>
+			<button id="log-btn-sub-parte" type="button" class="rid-choice tone-warning">
+				<span class="badge badge-warning badge-sm rid-choice-tag">Em manutenção</span>
+				<span class="rid-choice-icon" aria-hidden="true"><i class="bi bi-diagram-3"></i></span>
+				<strong>Solicitar Sub-Parte</strong>
+				<small>Fluxo ainda não disponível.</small>
+				<i class="bi bi-arrow-right rid-choice-go" aria-hidden="true"></i>
+			</button>
+		</div>
+	</section>
+
+	<section id="log-screen-marca" class="hidden rid-screen">
+		<div class="rid-screen-head">
+			<div>
+				<button type="button" class="btn btn-ghost btn-sm rid-back" id="log-back-marca"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</button>
+				<div>
+					<h2>Seleção de Marca</h2>
+					<p>Marcas com JOB ativo no catálogo de processos.</p>
+				</div>
+			</div>
+		</div>
+		<div class="rid-tiles rid-brands">
+			<button id="log-marca-chery" type="button" class="rid-tile">
+				<span class="rid-tile-media"><img src="{{ url_for('static', filename='img/brands/chery.png') }}" alt="" class="js-log-brand-img" decoding="async"><i class="bi bi-buildings rid-tile-fallback" aria-hidden="true"></i></span>
+				<span class="rid-tile-label">Chery</span>
+			</button>
+			<button id="log-marca-changan" type="button" class="rid-tile">
+				<span class="rid-tile-media"><img src="{{ url_for('static', filename='img/brands/changan.png') }}" alt="" class="js-log-brand-img" decoding="async"><i class="bi bi-buildings rid-tile-fallback" aria-hidden="true"></i></span>
+				<span class="rid-tile-label">Changan</span>
+			</button>
+			<button id="log-marca-hyundai" type="button" class="rid-tile">
+				<span class="rid-tile-media"><img src="{{ url_for('static', filename='img/brands/hyundai.png') }}" alt="" class="js-log-brand-img" decoding="async"><i class="bi bi-buildings rid-tile-fallback" aria-hidden="true"></i></span>
+				<span class="rid-tile-label">Hyundai</span>
+			</button>
+		</div>
+	</section>
+
+	<section id="log-screen-carro" class="hidden rid-screen">
+		<div class="rid-screen-head">
+			<div>
+				<button type="button" class="btn btn-ghost btn-sm rid-back" id="log-back-carro"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</button>
+				<div>
+					<h2>Seleção de Carro</h2>
+					<p>Modelos disponíveis para a marca escolhida.</p>
+				</div>
+			</div>
+		</div>
+		<div class="rid-tiles" id="log-list-carro"></div>
+	</section>
+
+	<section id="log-screen-versao" class="hidden rid-screen">
+		<div class="rid-screen-head">
+			<div>
+				<button type="button" class="btn btn-ghost btn-sm rid-back" id="log-back-versao"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</button>
+				<div>
+					<h2>Seleção de Versão</h2>
+					<p>A versão define a tabela JOB usada na busca de peças.</p>
+				</div>
+			</div>
+		</div>
+		<div class="rid-versions" id="log-list-versao"></div>
+	</section>
+
+	<section id="log-screen-peca" class="hidden rid-screen">
+		<div class="rid-screen-head">
+			<div>
+				<button type="button" class="btn btn-ghost btn-sm rid-back" id="log-back-peca"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</button>
+				<div>
+					<h2>Seleção de Peça</h2>
+					<p>Pesquise por Part Number ou nome e selecione a peça.</p>
+				</div>
+			</div>
+		</div>
+		<div class="rid-toolbar">
+			<label class="input input-bordered input-sm flex items-center gap-2 rid-search">
+				<i class="bi bi-search" aria-hidden="true"></i>
+				<input type="text" id="log-search-peca" placeholder="Pesquisar por Part Number ou Nome..." class="grow" autocomplete="off" aria-label="Pesquisar peça" />
+			</label>
+			<span class="rid-result-count" id="log-result-count-peca" aria-live="polite"></span>
+			<div class="rid-pagination" id="log-pagination-peca"></div>
+		</div>
+		<div class="rid-list" id="log-list-peca"></div>
+	</section>
+
+	<section id="log-screen-form" class="hidden rid-screen">
+		<div class="rid-screen-head">
+			<div>
+				<button type="button" class="btn btn-ghost btn-sm rid-back" id="log-back-form"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</button>
+				<div>
+					<h2>Revisão da Reclamação</h2>
+					<p>Confira a identificação e preencha os detalhes. Campos com <span class="text-error">*</span> são obrigatórios.</p>
+				</div>
+			</div>
+		</div>
+
+		<div class="rid-form-layout">
+			<div class="rid-form-main">
+				<div id="log-form-validation-summary" class="alert alert-error hidden" role="alert">
+					<i class="bi bi-exclamation-octagon" aria-hidden="true"></i>
+					<span id="log-form-validation-text">Preencha os campos obrigatórios.</span>
+				</div>
+
+				<div class="rid-card">
+					<div class="rid-card-head"><span class="rid-card-num">1</span><div><h3>Quantidade e rastreabilidade</h3></div></div>
+					<div class="rid-fields cols-3">
+						<div class="rid-field">
+							<label class="label" for="log-form-qtd"><span class="label-text">Qtd. <span class="text-error">*</span></span></label>
+							<input type="number" id="log-form-qtd" min="1" placeholder="Digite a Qt." class="input input-bordered w-full" />
+						</div>
+						<div class="rid-field">
+							<label class="label" for="log-form-lote"><span class="label-text">Nº Lote <span class="text-error">*</span></span></label>
+							<input type="text" id="log-form-lote" placeholder="Digite o Nº do lote" class="input input-bordered w-full" />
+						</div>
+						<div class="rid-field">
+							<label class="label" for="log-form-case"><span class="label-text">Nº Case</span></label>
+							<input type="text" id="log-form-case" placeholder="Digite o Nº da case" class="input input-bordered w-full" />
+						</div>
+					</div>
+				</div>
+
+				<div class="rid-card">
+					<div class="rid-card-head"><span class="rid-card-num">2</span><div><h3>Solicitação</h3></div></div>
+					<div id="log-form-group-grupo-falha" class="rid-group" role="radiogroup" aria-labelledby="q-log-solicitante">
+						<p class="rid-question" id="q-log-solicitante">Solicitante <span class="text-error">*</span></p>
+						<div class="rid-options cols-3">
+							<label class="rid-opt">
+								<input type="radio" name="log_grupo_falha" value="SOLICITANTE 1T" class="radio radio-primary radio-sm">
+								<span>SOLICITANTE 1T</span>
+							</label>
+							<label class="rid-opt">
+								<input type="radio" name="log_grupo_falha" value="SOLICITANTE 2T" class="radio radio-primary radio-sm">
+								<span>SOLICITANTE 2T</span>
+							</label>
+							<label class="rid-opt">
+								<input type="radio" name="log_grupo_falha" value="SOLICITANTE 3T" class="radio radio-primary radio-sm">
+								<span>SOLICITANTE 3T</span>
+							</label>
+						</div>
+					</div>
+				</div>
+
+				<div class="rid-card">
+					<div class="rid-card-head"><span class="rid-card-num">3</span><div><h3>Problema e local</h3></div></div>
+					<div class="rid-fields cols-2">
+						<div class="rid-field">
+							<label class="label" for="log-form-modo-falha"><span class="label-text">Qual o tipo de problema? <span class="text-error">*</span></span></label>
+							<select id="log-form-modo-falha" class="select select-bordered w-full">
+								<option value="">Selecione uma opção</option>
+								<option>Peça Danificada</option>
+								<option>Embalagem Danificada</option>
+								<option>Faltando Peças</option>
+								<option>Modelo Errado</option>
+							</select>
+						</div>
+						<div class="rid-field">
+							<label class="label" for="log-form-predio"><span class="label-text">Onde Encontrou? <span class="text-error">*</span></span></label>
+							<select id="log-form-predio" class="select select-bordered w-full">
+								<option value="">Selecione uma opção</option>
+								<option>BODY SHOP</option>
+								<option>PAINT SHOP</option>
+								<option>TRIM SHOP</option>
+								<option>SMALL PARTS</option>
+								<option>FAI</option>
+								<option>PDI</option>
+								<option>WH01</option>
+								<option>WH180</option>
+								<option>PRÉDIO 11</option>
+								<option>DOOWON</option>
+								<option>RG LOG</option>
+							</select>
+						</div>
+					</div>
+					<div id="log-form-group-origem" class="rid-group mt-3" role="radiogroup" aria-labelledby="q-log-quando">
+						<p class="rid-question" id="q-log-quando">Quando encontrou? <span class="text-error">*</span></p>
+						<div class="rid-options cols-3">
+							<label class="rid-opt">
+								<input type="radio" name="log_origem" value="Na Inspeção" class="radio radio-primary radio-sm">
+								<span>Na Inspeção</span>
+							</label>
+							<label class="rid-opt">
+								<input type="radio" name="log_origem" value="No Container" class="radio radio-primary radio-sm">
+								<span>No Container</span>
+							</label>
+							<label class="rid-opt">
+								<input type="radio" name="log_origem" value="Na Embalagem" class="radio radio-primary radio-sm">
+								<span>Na Embalagem</span>
+							</label>
+						</div>
+					</div>
+				</div>
+
+				<div class="rid-card">
+					<div class="rid-card-head"><span class="rid-card-num">4</span><div><h3>Descrição</h3></div></div>
+					<div class="rid-field">
+						<label class="label" for="log-form-descricao-problema"><span class="label-text">Descrição do Problema <span class="text-error">*</span></span></label>
+						<textarea id="log-form-descricao-problema" class="textarea textarea-bordered w-full" rows="5" placeholder="Descreva o problema encontrado..."></textarea>
+					</div>
+				</div>
+
+				<div class="rid-actions">
+					<span class="rid-hint"><i class="bi bi-info-circle" aria-hidden="true"></i> Após salvar, envie as evidências do ID.</span>
+					<button id="log-form-save" type="button" class="btn btn-primary"><i class="bi bi-check2-circle" aria-hidden="true"></i> Salvar</button>
+				</div>
+			</div>
+
+			<aside class="rid-ident" aria-label="Identificação">
+				<h3><i class="bi bi-card-checklist" aria-hidden="true"></i> Identificação</h3>
+				<div class="rid-ident-grid">
+					<div>
+						<label for="log-form-data">Data</label>
+						<input type="text" id="log-form-data" class="input" readonly />
+					</div>
+					<div>
+						<label for="log-form-marca">Marca</label>
+						<input type="text" id="log-form-marca" class="input" readonly />
+					</div>
+					<div class="is-wide">
+						<label for="log-form-colaborador">Colaborador</label>
+						<input type="text" id="log-form-colaborador" class="input" value="{{ colaborador_prefill or '' }}" readonly />
+					</div>
+					<div class="is-wide">
+						<label for="log-form-modelo">Versão</label>
+						<input type="text" id="log-form-modelo" class="input" readonly />
+					</div>
+					<div class="is-wide">
+						<label for="log-form-part-number">Part Number</label>
+						<input type="text" id="log-form-part-number" class="input font-mono" readonly />
+					</div>
+					<div class="is-wide">
+						<label for="log-form-part-name">Part Name</label>
+						<input type="text" id="log-form-part-name" class="input" readonly />
+					</div>
+				</div>
+			</aside>
+		</div>
+
+		<dialog id="log-review-modal" class="modal">
+			<div class="modal-box rid-modal-box w-[calc(100%-1rem)] max-w-3xl">
+				<div class="rid-modal-head">
+					<div>
+						<h3><i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i> Informações submetidas</h3>
+						<p>Registro salvo. Envie as evidências para concluir o ID.</p>
+					</div>
+				</div>
+				<div id="log-review-content" class="rid-modal-body rid-review text-sm"></div>
+				<div class="rid-modal-foot">
+					<button type="button" class="btn btn-ghost" id="log-review-back"><i class="bi bi-plus-circle" aria-hidden="true"></i> Nova reclamação</button>
+					<form method="dialog">
+						<button class="btn btn-outline">Fechar</button>
+					</form>
+					<button type="button" class="btn btn-secondary" id="log-review-upload"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i> Subir Evidencias</button>
+				</div>
+			</div>
+			<form method="dialog" class="modal-backdrop">
+				<button>close</button>
+			</form>
+		</dialog>
+
+		<dialog id="log-evidence-modal" class="modal">
+			<div class="modal-box rid-modal-box rid-evidence w-[calc(100%-1rem)] max-w-4xl">
+				<div class="rid-modal-head">
+					<div>
+						<h3><i class="bi bi-images text-primary" aria-hidden="true"></i> Subir Evidências</h3>
+						<p>ID: <span id="log-evidence-id-label" class="font-semibold text-base-content">-</span></p>
+						<p>Pasta: <span id="log-evidence-folder-path">-</span></p>
+					</div>
+				</div>
+
+				<div class="rid-modal-body">
+				<div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+					<div id="log-ev-zone-pack-list" class="card bg-base-200 border border-base-300 transition-colors evidence-dropzone">
+						<div class="card-body p-3 gap-3">
+							<div class="flex items-center justify-between gap-2">
+								<div class="flex items-center gap-2 min-w-0"><i class="bi bi-list-check text-primary" aria-hidden="true"></i><h4 class="font-semibold">Pack List</h4></div>
+								<span id="log-ev-count-pack-list" class="badge badge-outline">0 itens</span>
+							</div>
+							<div class="rounded-xl border border-dashed border-base-300 bg-base-100/70 p-3 text-center space-y-2 cursor-pointer">
+								<i class="bi bi-cloud-arrow-up rid-drop-icon" aria-hidden="true"></i>
+								<p class="text-sm font-medium">Clique para selecionar</p>
+								<p class="text-xs text-base-content/60">Arraste imagens ou vídeos aqui no desktop</p>
+								<input id="log-ev-pack-list" type="file" class="file-input file-input-bordered file-input-sm w-full" accept="image/*,video/*" multiple>
+							</div>
+							<div id="log-ev-preview-pack-list" class="grid grid-cols-2 gap-2"></div>
+							<button type="button" id="log-ev-clear-pack-list" class="btn btn-ghost btn-xs justify-start hidden">Limpar seleção</button>
+						</div>
+					</div>
+					<div id="log-ev-zone-embalagem" class="card bg-base-200 border border-base-300 transition-colors evidence-dropzone">
+						<div class="card-body p-3 gap-3">
+							<div class="flex items-center justify-between gap-2">
+								<div class="flex items-center gap-2 min-w-0"><i class="bi bi-box2 text-primary" aria-hidden="true"></i><h4 class="font-semibold">Embalagem</h4></div>
+								<span id="log-ev-count-embalagem" class="badge badge-outline">0 itens</span>
+							</div>
+							<div class="rounded-xl border border-dashed border-base-300 bg-base-100/70 p-3 text-center space-y-2 cursor-pointer">
+								<i class="bi bi-cloud-arrow-up rid-drop-icon" aria-hidden="true"></i>
+								<p class="text-sm font-medium">Clique para selecionar</p>
+								<p class="text-xs text-base-content/60">Arraste imagens ou vídeos aqui no desktop</p>
+								<input id="log-ev-embalagem" type="file" class="file-input file-input-bordered file-input-sm w-full" accept="image/*,video/*" multiple>
+							</div>
+							<div id="log-ev-preview-embalagem" class="grid grid-cols-2 gap-2"></div>
+							<button type="button" id="log-ev-clear-embalagem" class="btn btn-ghost btn-xs justify-start hidden">Limpar seleção</button>
+						</div>
+					</div>
+					<div id="log-ev-zone-evidencias" class="card bg-base-200 border border-base-300 transition-colors evidence-dropzone">
+						<div class="card-body p-3 gap-3">
+							<div class="flex items-center justify-between gap-2">
+								<div class="flex items-center gap-2 min-w-0"><i class="bi bi-camera text-primary" aria-hidden="true"></i><h4 class="font-semibold">Evidencias</h4></div>
+								<span id="log-ev-count-evidencias" class="badge badge-outline">0 itens</span>
+							</div>
+							<div class="rounded-xl border border-dashed border-base-300 bg-base-100/70 p-3 text-center space-y-2 cursor-pointer">
+								<i class="bi bi-cloud-arrow-up rid-drop-icon" aria-hidden="true"></i>
+								<p class="text-sm font-medium">Clique para selecionar</p>
+								<p class="text-xs text-base-content/60">Arraste imagens ou vídeos aqui no desktop</p>
+								<input id="log-ev-evidencias" type="file" class="file-input file-input-bordered file-input-sm w-full" accept="image/*,video/*" multiple>
+							</div>
+							<div id="log-ev-preview-evidencias" class="grid grid-cols-2 gap-2"></div>
+							<button type="button" id="log-ev-clear-evidencias" class="btn btn-ghost btn-xs justify-start hidden">Limpar seleção</button>
+						</div>
+					</div>
+				</div>
+
+				<div id="log-evidence-upload-status" class="mt-4 hidden space-y-2">
+					<div class="flex items-center justify-between gap-3 text-xs text-base-content/70">
+						<span id="log-evidence-status-text">Preparando envio...</span>
+						<span id="log-evidence-status-percent" class="font-semibold">0%</span>
+					</div>
+					<progress id="log-evidence-progress-bar" class="progress progress-primary w-full" value="0" max="100"></progress>
+					<p class="text-[11px] text-base-content/60">Imagens e videos compatíveis são reduzidos antes do upload. Formatos não suportados seguem no formato original.</p>
+				</div>
+				</div>
+
+				<div class="rid-modal-foot">
+					<form method="dialog">
+						<button class="btn btn-ghost">Fechar</button>
+					</form>
+					<button type="button" id="log-evidence-submit" class="btn btn-primary"><i class="bi bi-upload" aria-hidden="true"></i> Enviar arquivos</button>
+				</div>
+			</div>
+			<form method="dialog" class="modal-backdrop">
+				<button>close</button>
+			</form>
+		</dialog>
+	</section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/logistica/reclamacao/id.js') }}?v=20261130-nac"></script>
+{% endblock %}

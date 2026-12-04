@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+
+{% block title %}Nacionais - Registros de BQR{% endblock %}
+
+{% block content %}
+<style>
+  .nbr-page { width: min(1600px, 100%); margin: 0 auto; min-width: 0; }
+  .nbr-panel { border: 1px solid oklch(var(--b3) / .85); border-radius: 8px; background: oklch(var(--b1)); min-width: 0; }
+  .nbr-tab { display: inline-flex; align-items: center; gap: .5rem; padding: .55rem .9rem; border: 1px solid oklch(var(--b3) / .85);
+    border-bottom: 0; border-radius: 8px 8px 0 0; margin-bottom: -1px; background: oklch(var(--b1)); color: oklch(var(--p)); font-weight: 600; font-size: .9rem; }
+  .nbr-table-wrap { width: 100%; max-width: 100%; overflow: auto; max-height: min(70vh, 800px); overscroll-behavior: contain; }
+  .nbr-table { font-size: .8rem; }
+  #nbr-root .nbr-table thead th { position: sticky; top: 0; z-index: 2; background: oklch(var(--b2)); white-space: nowrap;
+    font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; color: oklch(var(--bc) / .62); }
+  .nbr-table td { vertical-align: top; white-space: nowrap; }
+  .nbr-table td.nbr-wrap { white-space: normal; min-width: 14rem; max-width: 24rem; }
+  .nbr-table td.nbr-clip { white-space: normal; min-width: 16rem; max-width: 26rem; }
+  .nbr-clip > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .nbr-table tbody tr.is-cancelled td { color: oklch(var(--bc) / .5); }
+  .nbr-table tbody tr.is-cancelled td.nbr-bqr button { text-decoration: line-through; }
+  .nbr-table tbody tr[data-bqr] { cursor: pointer; }
+  .nbr-table tbody tr[data-bqr]:hover td { background: oklch(var(--b2) / .55); }
+  .nbr-open { font-family: inherit; font-weight: 700; color: oklch(var(--p)); text-underline-offset: 3px; }
+  .nbr-open:hover, .nbr-open:focus-visible { text-decoration: underline; outline: none; }
+  /* Card do BQR */
+  .nbr-modal-box { width: min(1080px, calc(100vw - 1.5rem)); max-width: none; max-height: min(92vh, 900px); padding: 0;
+    border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+  .nbr-mtab { display: inline-flex; align-items: center; gap: .45rem; padding: .55rem .85rem; border-bottom: 2px solid transparent;
+    font-weight: 600; font-size: .88rem; color: oklch(var(--bc) / .6); margin-bottom: -1px; }
+  .nbr-mtab:hover { color: oklch(var(--bc)); }
+  .nbr-mtab[aria-selected="true"] { color: oklch(var(--p)); border-bottom-color: oklch(var(--p)); }
+  .nbr-mtab:focus-visible { outline: 2px solid oklch(var(--p)); outline-offset: -2px; border-radius: 6px; }
+  .nbr-info-section h3 { font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: oklch(var(--bc) / .5); margin-bottom: .5rem; }
+  .nbr-info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem; }
+  .nbr-field { border: 1px solid oklch(var(--b3) / .8); border-radius: 6px; padding: .5rem .65rem; min-width: 0; }
+  .nbr-field dt { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: oklch(var(--bc) / .5); }
+  .nbr-field dd { margin-top: .15rem; font-weight: 600; font-size: .86rem; overflow-wrap: anywhere; white-space: pre-line; }
+  .nbr-field.is-wide { grid-column: 1 / -1; }
+  .nbr-field.is-wide dd { font-weight: 400; }
+  .nbr-evid-groups { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: flex-start; }
+  .nbr-evid-group { min-width: 0; max-width: 100%; }
+  .nbr-evid-grid { display: flex; flex-wrap: wrap; gap: .6rem; }
+  .nbr-thumb { display: flex; flex-direction: column; width: 8.5rem; border: 1px solid oklch(var(--b3)); border-radius: 6px; overflow: hidden;
+    background: oklch(var(--b1)); text-align: left; transition: border-color .15s ease; min-width: 0; }
+  .nbr-thumb:hover, .nbr-thumb:focus-visible { border-color: oklch(var(--p)); outline: none; }
+  .nbr-thumb-media { display: grid; place-items: center; aspect-ratio: 4 / 3; background: oklch(var(--b2) / .8); overflow: hidden; }
+  /* Até carregar, a miniatura fica oculta (sem texto alternativo com aparência de imagem quebrada). */
+  .nbr-thumb-media img { width: 100%; height: 100%; object-fit: cover; opacity: 0; color: transparent; transition: opacity .2s ease; }
+  .nbr-thumb-media img.is-loaded { opacity: 1; }
+  .nbr-thumb-name { padding: .35rem .5rem; font-size: .7rem; line-height: 1.25; }
+  /* Sem display aqui: o "hidden" do Tailwind precisa vencer (o flex vem das classes utilitárias). */
+  .nbr-viewer { position: absolute; inset: 0; z-index: 20; background: oklch(var(--b1)); }
+  .nbr-viewer-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: oklch(0.18 0 0); }
+  .nbr-viewer-stage > img, .nbr-viewer-stage > video { position: absolute; inset: .5rem; width: calc(100% - 1rem); height: calc(100% - 1rem); object-fit: contain; }
+  .nbr-viewer-stage > div { position: absolute; inset: 0; display: grid; place-items: center; }
+</style>
+
+<main id="nbr-root" class="nbr-page space-y-4"
+  data-data-url="{{ url_for('main.nacionais_controle_registros_bqr_data') }}"
+  data-export-url="{{ url_for('main.nacionais_controle_registros_bqr_export') }}"
+  data-detail-url="{{ url_for('main.nacionais_controle_registros_bqr_detail', bqr='__BQR__') }}"
+  data-evidence-url="{{ url_for('main.nacionais_controle_registros_bqr_evidence', bqr='__BQR__') }}">
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+        <i class="bi bi-flag text-2xl" aria-hidden="true"></i>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Nacionais · Controle</p>
+        <h1 class="page-title m-0 mt-1">Registros de BQR</h1>
+        <p class="mt-1 text-sm text-base-content/60">BQRs nacionais (NBR) lançados em SQE › Reclamações. Clique em um BQR para ver as informações e as evidências.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button id="nbr-refresh" type="button" class="btn btn-outline btn-sm gap-1">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar
+      </button>
+      <a id="nbr-export" href="{{ url_for('main.nacionais_controle_registros_bqr_export') }}" class="btn btn-primary btn-sm gap-1"
+        title="Exporta todos os registros do filtro atual (não apenas a página exibida)">
+        <i class="bi bi-file-earmark-excel" aria-hidden="true"></i><span>Exportar XLSX</span>
+      </a>
+    </div>
+  </header>
+
+  <div>
+    <div class="flex gap-1 border-b border-base-300" role="tablist" aria-label="Registros">
+      <span class="nbr-tab" role="tab" aria-selected="true" id="nbr-tab">
+        <i class="bi bi-list-ul" aria-hidden="true"></i>NBR lançados
+        <span id="nbr-tab-count" class="badge badge-sm badge-ghost">—</span>
+      </span>
+    </div>
+
+    <article class="nbr-panel overflow-hidden rounded-tl-none" role="tabpanel" aria-labelledby="nbr-tab">
+      <form id="nbr-filters" class="grid grid-cols-2 items-end gap-3 border-b border-base-300 p-3 md:grid-cols-[minmax(0,1fr)_10rem_9rem_auto]" role="search">
+        <label class="form-control col-span-2 md:col-span-1">
+          <span class="label-text mb-1 text-xs font-semibold">Buscar</span>
+          <span class="input input-bordered input-sm flex items-center gap-2">
+            <i class="bi bi-search text-base-content/45" aria-hidden="true"></i>
+            <input id="nbr-q" type="search" class="min-w-0 grow" placeholder="BQR, Part Number, peça, modelo, lote, falha, colaborador..." autocomplete="off">
+          </span>
+        </label>
+        <label class="form-control">
+          <span class="label-text mb-1 text-xs font-semibold">Status</span>
+          <select id="nbr-status" class="select select-bordered select-sm w-full">
+            <option value="">Todos</option>
+            <option value="ativos">Ativos</option>
+            <option value="cancelados">Cancelados</option>
+          </select>
+        </label>
+        <label class="form-control">
+          <span class="label-text mb-1 text-xs font-semibold">Ano</span>
+          <select id="nbr-ano" class="select select-bordered select-sm w-full">
+            <option value="">Todos</option>
+          </select>
+        </label>
+        <button id="nbr-clear" type="button" class="btn btn-ghost btn-sm col-span-2 md:col-span-1">Limpar</button>
+      </form>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+        <p id="nbr-summary" class="text-sm text-base-content/60" aria-live="polite">Carregando...</p>
+        <div class="flex items-center gap-2">
+          <select id="nbr-page-size" class="select select-bordered select-sm" aria-label="Linhas por página">
+            <option value="50" selected>50 por página</option>
+            <option value="100">100 por página</option>
+            <option value="200">200 por página</option>
+          </select>
+          <div class="join" aria-label="Paginação">
+            <button id="nbr-prev" type="button" class="btn btn-sm join-item" aria-label="Página anterior" title="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <span id="nbr-page" class="btn btn-sm join-item no-animation pointer-events-none min-w-[5rem]">— / —</span>
+            <button id="nbr-next" type="button" class="btn btn-sm join-item" aria-label="Próxima página" title="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="nbr-table-wrap border-t border-base-300">
+        <table class="table table-sm nbr-table">
+          <thead>
+            <tr>
+              <th>BQR</th>
+              <th>Data</th>
+              <th>Status</th>
+              <th>Modelo</th>
+              <th>Part Number</th>
+              <th>Part Name</th>
+              <th class="text-right">Qtde</th>
+              <th>Lote</th>
+              <th>Origem</th>
+              <th>Grupo / Modo de falha</th>
+              <th>Local</th>
+              <th>Prédio</th>
+              <th>Descrição</th>
+              <th>Colaborador</th>
+            </tr>
+          </thead>
+          <tbody id="nbr-body">
+            <tr><td colspan="14" class="py-10 text-center text-base-content/55"><span class="loading loading-spinner loading-sm"></span> Carregando BQRs nacionais...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </div>
+
+  <!-- Card do BQR: Informações / Evidências -->
+  <dialog id="nbr-modal" class="modal" aria-labelledby="nbr-modal-title">
+    <div class="modal-box nbr-modal-box">
+      <header class="flex items-start justify-between gap-3 border-b border-base-300 px-4 py-3 sm:px-5">
+        <div class="min-w-0">
+          <p class="text-xs font-bold uppercase tracking-[0.14em] text-base-content/50">BQR nacional</p>
+          <h2 id="nbr-modal-title" class="font-mono text-xl font-bold text-primary">—</h2>
+          <p id="nbr-modal-sub" class="mt-0.5 text-sm text-base-content/65"></p>
+        </div>
+        <div class="flex shrink-0 items-center gap-2">
+          <span id="nbr-modal-status"></span>
+          <button type="button" class="btn btn-ghost btn-sm btn-square" data-nbr-close aria-label="Fechar" title="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+      </header>
+
+      <div class="flex gap-1 overflow-x-auto border-b border-base-300 px-3 sm:px-4" role="tablist" aria-label="Dados do BQR">
+        <button id="nbr-mtab-info" type="button" class="nbr-mtab" role="tab" aria-selected="true" aria-controls="nbr-pane-info" data-pane="info">
+          <i class="bi bi-info-circle" aria-hidden="true"></i>Informações
+        </button>
+        <button id="nbr-mtab-evid" type="button" class="nbr-mtab" role="tab" aria-selected="false" aria-controls="nbr-pane-evid" data-pane="evid" tabindex="-1">
+          <i class="bi bi-images" aria-hidden="true"></i>Evidências <span id="nbr-evid-count" class="badge badge-sm badge-ghost">…</span>
+        </button>
+      </div>
+
+      <div id="nbr-modal-scroll" class="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+        <section id="nbr-pane-info" role="tabpanel" aria-labelledby="nbr-mtab-info" class="space-y-4"></section>
+        <section id="nbr-pane-evid" role="tabpanel" aria-labelledby="nbr-mtab-evid" class="hidden space-y-4"></section>
+      </div>
+
+      <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-base-300 px-4 py-3 sm:px-5">
+        <p id="nbr-modal-folder" class="w-full min-w-0 truncate font-mono text-xs text-base-content/50 sm:w-auto sm:flex-1"></p>
+        <div class="flex w-full gap-2 sm:w-auto">
+          <button type="button" class="btn btn-ghost btn-sm hidden sm:inline-flex" data-nbr-close>Fechar</button>
+          <a id="nbr-zip" href="#" class="btn btn-primary btn-sm btn-disabled flex-1 gap-1 sm:flex-none" aria-disabled="true">
+            <i class="bi bi-file-earmark-zip" aria-hidden="true"></i><span>Baixar evidências (.zip)</span>
+          </a>
+        </div>
+      </footer>
+
+      <div id="nbr-viewer" class="nbr-viewer hidden flex-col" role="dialog" aria-label="Visualizar evidência">
+        <div class="flex items-center justify-between gap-2 border-b border-base-300 px-3 py-2">
+          <p id="nbr-viewer-name" class="min-w-0 truncate text-sm font-semibold"></p>
+          <div class="flex shrink-0 items-center gap-1">
+            <button id="nbr-viewer-prev" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Evidência anterior" title="Anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <span id="nbr-viewer-pos" class="min-w-[3.5rem] text-center text-xs tabular-nums text-base-content/60"></span>
+            <button id="nbr-viewer-next" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Próxima evidência" title="Próxima"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+            <a id="nbr-viewer-open" href="#" target="_blank" rel="noopener" class="btn btn-ghost btn-sm btn-square" aria-label="Abrir em nova aba" title="Abrir em nova aba"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+            <button id="nbr-viewer-close" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Voltar para a lista de evidências" title="Voltar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <div id="nbr-viewer-stage" class="nbr-viewer-stage"></div>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button type="submit" tabindex="-1">Fechar</button></form>
+  </dialog>
+</main>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/nacionais/registros_bqr.js') }}?v=20261023-8"></script>
+{% endblock %}

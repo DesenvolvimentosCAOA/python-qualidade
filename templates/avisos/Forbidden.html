@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}403 - Acesso Negado{% endblock %}
+
+{% block content %}
+<div class="w-full px-4 py-12">
+  <div class="max-w-3xl mx-auto">
+    <div class="flex flex-col items-center justify-center min-h-[50vh] text-center space-y-4">
+      <img src="{{ url_for('static', filename='img/vaultboy/VBforbidden.png') }}" alt="VBForbidden" class="w-48 h-auto" />
+      <h1 class="text-3xl font-bold">Sem permissão de acesso</h1>
+      <p class="text-sm text-base-content/70">{{ control_message or 'Você não tem permissão para acessar este recurso.' }}</p>
+      <div class="pt-2">
+        <a href="/" class="btn btn-primary">Voltar ao início</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

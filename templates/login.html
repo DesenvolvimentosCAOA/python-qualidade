@@ -1,0 +1,117 @@
+{% set hide_sidebar_button = True %}{% set inline_flash_messages = True %}{% extends 'base.html' %}
+
+{% block title %}Entrar | QAPP{% endblock %}
+{% block main_extra_classes %}auth-main{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css', v='20261013a') }}">
+<div class="auth">
+  <section class="auth-brand" aria-hidden="true">
+    <img class="auth-logo" src="{{ url_for('static', filename='img/system-icon/thumb/favicon_qapp-180.png', v=4) }}" alt="" width="72" height="72" decoding="async" onerror="this.remove()">
+    <p class="auth-brand-name">QAPP</p>
+    <p class="auth-brand-text">Qualidade, processo produtivo, logística e gestão da planta em um único ambiente.</p>
+    <ol class="auth-flow">
+      <li><i class="bi bi-truck"></i><span>Logística</span></li>
+      <li><i class="bi bi-car-front-fill"></i><span>Body Shop</span></li>
+      <li><i class="bi bi-brush-fill"></i><span>Paint Shop</span></li>
+      <li><i class="bi bi-scissors"></i><span>Trim Shop</span></li>
+    </ol>
+  </section>
+
+  <section class="auth-card" aria-labelledby="auth-title">
+    <div class="auth-card-head">
+      <h1 id="auth-title">Entrar</h1>
+      <p>Use sua matrícula e a senha do QAPP.</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, msg in messages %}
+      <div class="alert {{ 'alert-error' if category in ['danger', 'error'] else ('alert-warning' if category == 'warning' else 'alert-info') }} auth-alert" role="alert">
+        <i class="bi {{ 'bi-exclamation-octagon' if category in ['danger', 'error'] else 'bi-info-circle' }}" aria-hidden="true"></i>
+        <span>{{ msg }}</span>
+      </div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="post" class="auth-form" id="login-form" novalidate>
+      <div class="auth-field">
+        <label for="username">Matrícula</label>
+        <label class="input input-bordered auth-input">
+          <i class="bi bi-person-badge" aria-hidden="true"></i>
+          <input id="username" name="username" type="text" class="grow" required inputmode="numeric" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="0000000" value="{{ request.form.get('username', '') }}" aria-describedby="username-hint" {% if not request.form.get('username') %}autofocus{% endif %} />
+        </label>
+        <p class="auth-hint" id="username-hint">7 dígitos. Zeros à esquerda são completados automaticamente.</p>
+      </div>
+      <div class="auth-field">
+        <label for="password">Senha</label>
+        <div class="password-input-group auth-password">
+          <label class="input input-bordered auth-input">
+            <i class="bi bi-lock" aria-hidden="true"></i>
+            <input id="password" name="password" type="password" class="grow" required autocomplete="current-password" aria-describedby="caps-hint" {% if request.form.get('username') %}autofocus{% endif %} />
+          </label>
+          <button type="button" class="btn btn-ghost btn-square password-toggle-btn" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha">
+            <i class="bi bi-eye" aria-hidden="true"></i>
+          </button>
+        </div>
+        <p class="auth-hint auth-caps" id="caps-hint" hidden><i class="bi bi-capslock-fill" aria-hidden="true"></i> Caps Lock está ativado.</p>
+      </div>
+      <button class="btn btn-primary auth-submit" type="submit" id="login-submit">
+        <span class="loading loading-spinner loading-sm" aria-hidden="true" hidden></span>
+        <span class="auth-submit-label">Entrar</span>
+      </button>
+    </form>
+
+    <div class="auth-links">
+      <a href="{{ url_for('main.forgot_password') }}" class="link link-primary">Esqueci minha senha</a>
+      <span>Primeiro acesso? <a href="{{ url_for('main.usuarios_registro') }}" class="link link-primary">Cadastre-se</a></span>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script>
+    (function () {
+      const form = document.getElementById('login-form');
+      const user = document.getElementById('username');
+      const pass = document.getElementById('password');
+      const caps = document.getElementById('caps-hint');
+      const submit = document.getElementById('login-submit');
+      if (!form || !user || !pass || !submit) return;
+      const showCaps = (event) => {
+        if (caps && event.getModifierState) caps.hidden = !event.getModifierState('CapsLock');
+      };
+      pass.addEventListener('keydown', showCaps);
+      pass.addEventListener('keyup', showCaps);
+      pass.addEventListener('blur', () => { if (caps) caps.hidden = true; });
+      form.addEventListener('submit', (event) => {
+        // Validação simples no navegador; a autenticação continua no servidor.
+        const empty = [user, pass].find((field) => !field.value.trim());
+        if (empty) {
+          event.preventDefault();
+          empty.setAttribute('aria-invalid', 'true');
+          empty.closest('.auth-input')?.classList.add('input-error');
+          empty.focus();
+          return;
+        }
+        if (submit.disabled) { event.preventDefault(); return; }
+        submit.disabled = true;
+        submit.setAttribute('aria-busy', 'true');
+        submit.querySelector('.loading').hidden = false;
+        submit.querySelector('.auth-submit-label').textContent = 'Entrando...';
+      });
+      [user, pass].forEach((field) => field.addEventListener('input', () => {
+        field.removeAttribute('aria-invalid');
+        field.closest('.auth-input')?.classList.remove('input-error');
+      }));
+      // Ao voltar pelo histórico, o botão não pode ficar travado.
+      window.addEventListener('pageshow', () => {
+        submit.disabled = false;
+        submit.removeAttribute('aria-busy');
+        submit.querySelector('.loading').hidden = true;
+        submit.querySelector('.auth-submit-label').textContent = 'Entrar';
+      });
+    })();
+  </script>
+{% endblock %}

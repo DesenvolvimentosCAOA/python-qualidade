@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+
+{% block title %}Galpão - Saídas{% endblock %}
+
+{% set tipo_icons = {
+  'Descarte': 'bi-trash3',
+  'Devolução Processo': 'bi-arrow-return-left',
+  'Reparo': 'bi-tools',
+  'Baixa Sistemica': 'bi-clipboard-minus',
+  'Retorno Fornecedor': 'bi-truck',
+  'Cancelamento': 'bi-x-octagon',
+} %}
+
+{% block content %}
+<style>
+  .gs-page { width: min(1560px, 100%); margin: 0 auto; min-width: 0; }
+  .gs-panel { border: 1px solid oklch(var(--b3) / .85); border-radius: 8px; background: oklch(var(--b1)); min-width: 0; }
+  .gs-tab { display: inline-flex; align-items: center; gap: .5rem; padding: .55rem .9rem; border-radius: 8px 8px 0 0;
+    border: 1px solid transparent; border-bottom: 0; font-weight: 600; font-size: .9rem; color: oklch(var(--bc) / .62); }
+  .gs-tab:hover { color: oklch(var(--bc)); background: oklch(var(--b2) / .6); }
+  .gs-tab[aria-selected="true"] { color: oklch(var(--p)); background: oklch(var(--b1)); border-color: oklch(var(--b3) / .85);
+    margin-bottom: -1px; }
+  .gs-tab:focus-visible { outline: 2px solid oklch(var(--p)); outline-offset: 2px; }
+  .gs-table-wrap { width: 100%; max-width: 100%; overflow: auto; max-height: min(68vh, 760px); overscroll-behavior: contain; }
+  .gs-table { width: 100%; font-size: .82rem; }
+  /* #id: o padrão SQE (ui_standard.css) usa cabeçalho translúcido, que vaza sob colunas fixas. */
+  #sqe-galpao-saidas-root .gs-table thead th { position: sticky; top: 0; z-index: 3; background: oklch(var(--b2)); white-space: nowrap;
+    font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; color: oklch(var(--bc) / .62); }
+  .gs-table td { vertical-align: middle; white-space: nowrap; }
+  .gs-table td.gs-wrap { white-space: normal; min-width: 14rem; max-width: 22rem; }
+  .gs-table tbody tr.gs-row { cursor: pointer; }
+  .gs-table tbody tr.gs-row:hover td { background: oklch(var(--b2) / .55); }
+  .gs-table tbody tr.is-selected td { background: oklch(var(--p) / .09); }
+  .gs-table tbody tr.is-selected td:first-child { box-shadow: inset 3px 0 0 oklch(var(--p)); }
+  #sqe-galpao-saidas-root .gs-sticky-action { position: sticky; right: 0; z-index: 2; background: oklch(var(--b1)); box-shadow: -8px 0 12px -12px oklch(var(--bc) / .5); }
+  #sqe-galpao-saidas-root .gs-table thead th.gs-sticky-action { z-index: 4; background: oklch(var(--b2)); }
+  .gs-aside { position: sticky; top: calc(var(--nav-height, 64px) + .75rem); }
+  .gs-tipo-option { display: flex; align-items: center; gap: .55rem; padding: .55rem .65rem; border: 1px solid oklch(var(--b3));
+    border-radius: 8px; cursor: pointer; font-size: .82rem; font-weight: 600; transition: border-color .15s ease, background-color .15s ease; }
+  .gs-tipo-option:hover { border-color: oklch(var(--p) / .5); }
+  .gs-tipo-option:has(input:checked) { border-color: oklch(var(--p)); background: oklch(var(--p) / .08); color: oklch(var(--p)); }
+  .gs-tipo-option:has(input:focus-visible) { outline: 2px solid oklch(var(--p)); outline-offset: 2px; }
+  .gs-chip-list { max-height: 12rem; overflow-y: auto; }
+  .gs-chip { display: flex; align-items: center; gap: .5rem; padding: .35rem .5rem; border-radius: 6px; background: oklch(var(--b2) / .7); font-size: .78rem; }
+  @media (max-width: 1279px) { .gs-aside { position: static; } }
+</style>
+
+<main
+  id="sqe-galpao-saidas-root"
+  class="gs-page space-y-4 px-1 md:px-2 py-2"
+  data-stock-url="{{ url_for('main.sq_galpao_saidas_estoque_ids') }}"
+  data-register-url="{{ url_for('main.sq_galpao_saidas_register') }}"
+  data-data-url="{{ url_for('main.sq_galpao_saidas_data') }}"
+  data-return-url-template="{{ url_for('main.sq_galpao_saidas_return_to_stock', saida_id=0) }}"
+  data-can-return="{{ 'true' if can_return else 'false' }}"
+  data-initial-mode="{{ initial_mode or '' }}"
+>
+  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+        <i class="bi bi-box-arrow-up-right text-2xl" aria-hidden="true"></i>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">SQE · Galpão</p>
+        <h1 class="page-title m-0 mt-1">Saídas</h1>
+        <p class="mt-1 text-sm text-base-content/60">Baixa de linhas do estoque pelo ID da linha. Linhas com o mesmo BQR saem de forma independente.</p>
+      </div>
+    </div>
+    <button id="gs-refresh" type="button" class="btn btn-outline btn-sm gap-2 self-start lg:self-auto">
+      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar
+    </button>
+  </header>
+
+  <nav class="flex flex-wrap gap-1 border-b border-base-300" role="tablist" aria-label="Telas de saída">
+    <button id="gs-tab-registrar" type="button" class="gs-tab" role="tab" aria-selected="true" aria-controls="saida-panel-registrar" data-mode="registrar">
+      <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>Registrar saída
+      <span id="gs-stock-count" class="badge badge-sm badge-ghost">—</span>
+    </button>
+    <button id="gs-tab-ver" type="button" class="gs-tab" role="tab" aria-selected="false" aria-controls="saida-panel-ver" data-mode="ver">
+      <i class="bi bi-clock-history" aria-hidden="true"></i>Histórico de saídas
+      <span id="gs-saidas-count" class="badge badge-sm badge-ghost">—</span>
+    </button>
+  </nav>
+
+  <!-- Registrar -->
+  <section id="saida-panel-registrar" role="tabpanel" aria-labelledby="gs-tab-registrar" class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <article class="gs-panel overflow-hidden">
+      <div class="flex flex-col gap-3 border-b border-base-300 p-3 md:flex-row md:items-center">
+        <label class="input input-bordered input-sm flex flex-1 items-center gap-2">
+          <i class="bi bi-search text-base-content/50" aria-hidden="true"></i>
+          <input id="saida-register-search" type="search" class="grow" placeholder="ID, BQR, Part Number, Part Name ou endereço" aria-label="Buscar linhas do estoque" autocomplete="off" />
+        </label>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="saida-register-page-size" class="select select-bordered select-sm" aria-label="Linhas por página">
+            <option value="20" selected>20 por página</option>
+            <option value="50">50 por página</option>
+            <option value="100">100 por página</option>
+          </select>
+          <div class="join" aria-label="Paginação do estoque">
+            <button id="saida-register-first" class="btn btn-sm join-item" type="button" aria-label="Primeira página" title="Primeira página"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></button>
+            <button id="saida-register-prev" class="btn btn-sm join-item" type="button" aria-label="Página anterior" title="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <span id="saida-register-page-label" class="btn btn-sm join-item no-animation pointer-events-none min-w-[5.5rem] font-medium">— / —</span>
+            <button id="saida-register-next" class="btn btn-sm join-item" type="button" aria-label="Próxima página" title="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+            <button id="saida-register-last" class="btn btn-sm join-item" type="button" aria-label="Última página" title="Última página"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="gs-table-wrap">
+        <table class="table table-sm gs-table">
+          <thead>
+            <tr>
+              <th class="w-10 text-center"><input id="saida-register-check-all" type="checkbox" class="checkbox checkbox-sm" aria-label="Selecionar todas as linhas da página" /></th>
+              <th>ID</th>
+              <th>BQR</th>
+              <th>Part Number</th>
+              <th>Part Name</th>
+              <th class="text-right">Qtde</th>
+              <th>Endereço</th>
+              <th>Coleta</th>
+            </tr>
+          </thead>
+          <tbody id="saida-register-body">
+            <tr><td colspan="8" class="py-10 text-center text-base-content/55"><span class="loading loading-spinner loading-sm"></span> Carregando estoque...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p id="saida-register-range" class="border-t border-base-300 px-3 py-2 text-xs text-base-content/55">—</p>
+    </article>
+
+    <aside class="gs-aside">
+      <form id="saida-register-form" class="gs-panel space-y-4 p-4" novalidate>
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Resumo da saída</h2>
+            <p id="saida-register-selected-label" class="text-sm text-base-content/60">Nenhuma linha selecionada</p>
+          </div>
+          <button id="saida-register-clear" type="button" class="btn btn-ghost btn-xs" disabled>Limpar</button>
+        </div>
+
+        <div id="saida-register-selection-preview" class="gs-chip-list space-y-1">
+          <p class="rounded-md border border-dashed border-base-300 p-3 text-center text-xs text-base-content/55">Marque as linhas na tabela. A seleção é mantida ao trocar de página ou buscar.</p>
+        </div>
+
+        <fieldset>
+          <legend class="mb-2 text-sm font-semibold">Tipo de saída</legend>
+          <div class="grid grid-cols-2 gap-2">
+            {% for option in tipo_saida_options %}
+            <label class="gs-tipo-option">
+              <input type="radio" name="tipo_saida" value="{{ option }}" class="sr-only" />
+              <i class="bi {{ tipo_icons.get(option, 'bi-box-arrow-right') }}" aria-hidden="true"></i>
+              <span>{{ option }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+
+        <label class="form-control">
+          <span class="label-text mb-1 text-sm font-semibold">Observação <span class="font-normal text-base-content/50">(opcional)</span></span>
+          <textarea id="saida-register-obs" class="textarea textarea-bordered textarea-sm min-h-[5.5rem]" maxlength="500"></textarea>
+        </label>
+
+        <button id="saida-register-submit" class="btn btn-primary w-full gap-2" type="submit" disabled>
+          <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>Registrar saída</span>
+        </button>
+        <p id="saida-register-hint" class="text-center text-xs text-base-content/55">Selecione ao menos uma linha e o tipo de saída.</p>
+      </form>
+    </aside>
+  </section>
+
+  <!-- Histórico -->
+  <section id="saida-panel-ver" role="tabpanel" aria-labelledby="gs-tab-ver" class="hidden">
+    <article class="gs-panel overflow-hidden">
+      <div class="flex flex-col gap-3 border-b border-base-300 p-3 lg:flex-row lg:items-center">
+        <label class="input input-bordered input-sm flex flex-1 items-center gap-2">
+          <i class="bi bi-search text-base-content/50" aria-hidden="true"></i>
+          <input id="saida-view-search" type="search" class="grow" placeholder="ID, BQR, Part Number, observação, data ou endereço" aria-label="Buscar saídas" autocomplete="off" />
+        </label>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="saida-view-tipo" class="select select-bordered select-sm" aria-label="Filtrar por tipo de saída">
+            <option value="">Todos os tipos</option>
+            {% for option in tipo_saida_options %}<option value="{{ option }}">{{ option }}</option>{% endfor %}
+          </select>
+          <select id="saida-view-page-size" class="select select-bordered select-sm" aria-label="Linhas por página">
+            <option value="20" selected>20 por página</option>
+            <option value="50">50 por página</option>
+            <option value="100">100 por página</option>
+          </select>
+          <div class="join" aria-label="Paginação do histórico">
+            <button id="saida-view-first" class="btn btn-sm join-item" type="button" aria-label="Primeira página" title="Primeira página"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></button>
+            <button id="saida-view-prev" class="btn btn-sm join-item" type="button" aria-label="Página anterior" title="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <span id="saida-view-page-label" class="btn btn-sm join-item no-animation pointer-events-none min-w-[5.5rem] font-medium">— / —</span>
+            <button id="saida-view-next" class="btn btn-sm join-item" type="button" aria-label="Próxima página" title="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+            <button id="saida-view-last" class="btn btn-sm join-item" type="button" aria-label="Última página" title="Última página"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="gs-table-wrap">
+        <table class="table table-sm gs-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>BQR</th>
+              <th>Part Number</th>
+              <th>Part Name</th>
+              <th class="text-right">Qtde</th>
+              <th>Tipo</th>
+              <th>Data saída</th>
+              <th>Endereço</th>
+              <th>Observação</th>
+              {% if can_return %}<th class="gs-sticky-action text-right">Ações</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody id="saida-view-body">
+            <tr><td colspan="{{ 10 if can_return else 9 }}" class="py-10 text-center text-base-content/55"><span class="loading loading-spinner loading-sm"></span> Carregando saídas...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p id="saida-view-total-label" class="border-t border-base-300 px-3 py-2 text-xs text-base-content/55">—</p>
+    </article>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/sqe/galpao/saidas.js') }}?v=20261022-id-linha-2"></script>
+{% endblock %}

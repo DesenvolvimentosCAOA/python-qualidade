@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+
+{% block title %}Auditoria{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261013a') }}">
+<div class="ust" id="audit-root"
+     data-api-url="{{ url_for('main.usuarios_api_auditoria') }}"
+     data-export-url="{{ url_for('main.usuarios_auditoria_export') }}">
+  <header class="ust-head">
+    <div class="ust-head-title">
+      <span class="ust-head-icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
+      <div>
+        <h1>Auditoria</h1>
+        <p>Quem fez login, baixou, visualizou arquivos, editou ou excluiu no QAPP. Somente administradores.</p>
+      </div>
+    </div>
+    <div class="ust-head-actions">
+      <button type="button" id="audit-refresh" class="btn btn-sm btn-outline gap-2">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Atualizar
+      </button>
+      <a id="audit-export" class="btn btn-sm btn-primary gap-2" href="#">
+        <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Exportar XLSX
+      </a>
+    </div>
+  </header>
+
+  <section class="ust-kpis" aria-label="Resumo do filtro">
+    <div class="ust-kpi">
+      <i class="bi bi-list-check" aria-hidden="true"></i>
+      <span class="ust-kpi-label">Eventos no filtro</span>
+      <span id="audit-kpi-total" class="ust-kpi-value">0</span>
+      <span class="ust-kpi-desc">Conforme período e filtros</span>
+    </div>
+    <div class="ust-kpi tone-warning">
+      <i class="bi bi-download" aria-hidden="true"></i>
+      <span class="ust-kpi-label">Downloads e visualizações</span>
+      <span id="audit-kpi-download" class="ust-kpi-value">0</span>
+      <span class="ust-kpi-desc">Exportações, evidências e fotos</span>
+    </div>
+    <div class="ust-kpi tone-warning">
+      <i class="bi bi-trash3" aria-hidden="true"></i>
+      <span class="ust-kpi-label">Exclusões</span>
+      <span id="audit-kpi-delete" class="ust-kpi-value">0</span>
+      <span class="ust-kpi-desc">Exclusões e cancelamentos</span>
+    </div>
+    <div class="ust-kpi tone-error">
+      <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
+      <span class="ust-kpi-label">Negados e falhas de login</span>
+      <span id="audit-kpi-denied" class="ust-kpi-value">0</span>
+      <span class="ust-kpi-desc">Tentativas sem permissão</span>
+    </div>
+  </section>
+
+  <section class="ust-panel" aria-label="Eventos de auditoria">
+    <form class="audit-filters" id="audit-filters" autocomplete="off">
+      <label class="form-control">
+        <span class="label-text text-xs">De</span>
+        <input type="date" name="de" class="input input-bordered input-sm">
+      </label>
+      <label class="form-control">
+        <span class="label-text text-xs">Até</span>
+        <input type="date" name="ate" class="input input-bordered input-sm">
+      </label>
+      <label class="form-control">
+        <span class="label-text text-xs">Usuário (nome ou matrícula)</span>
+        <input type="search" name="usuario" class="input input-bordered input-sm" placeholder="Ex.: 0123456">
+      </label>
+      <label class="form-control">
+        <span class="label-text text-xs">Ação</span>
+        <select name="categoria" class="select select-bordered select-sm">
+          <option value="">Todas</option>
+          {% for key, label in categorias.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="form-control">
+        <span class="label-text text-xs">Resultado</span>
+        <select name="resultado" class="select select-bordered select-sm">
+          <option value="">Todos</option>
+          <option value="sucesso">Sucesso</option>
+          <option value="negado">Negado</option>
+          <option value="falha">Falha</option>
+          <option value="erro">Erro</option>
+        </select>
+      </label>
+      <label class="form-control audit-filter-wide">
+        <span class="label-text text-xs">Contém (caminho, arquivo, IP)</span>
+        <input type="search" name="q" class="input input-bordered input-sm" placeholder="Ex.: BQR, nome do arquivo, 172.16.">
+      </label>
+      <div class="audit-filter-actions">
+        <button type="button" id="audit-clear" class="btn btn-sm btn-ghost">Limpar</button>
+      </div>
+    </form>
+
+    <div class="ust-table-wrap">
+      <table class="table table-sm ust-table" id="audit-table">
+        <thead>
+          <tr>
+            <th scope="col" class="w-40">Data/hora</th>
+            <th scope="col" class="w-56">Usuário</th>
+            <th scope="col" class="w-48">Ação</th>
+            <th scope="col" class="w-56">Página</th>
+            <th scope="col">Caminho / detalhe</th>
+            <th scope="col" class="w-32">IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="6" class="py-10 text-center text-base-content/55"><span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Carregando eventos...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="ust-foot">
+      <p id="audit-status" aria-live="polite">Buscando dados...</p>
+      <div class="join" aria-label="Paginação">
+        <button type="button" class="btn btn-sm join-item" id="audit-prev" aria-label="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <span class="btn btn-sm join-item pointer-events-none" id="audit-page">1 / 1</span>
+        <button type="button" class="btn btn-sm join-item" id="audit-next" aria-label="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  </section>
+</div>
+<style>
+  .audit-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem .75rem; padding: .75rem; align-items: end; }
+  .audit-filter-wide { grid-column: span 2; }
+  .audit-filter-actions { display: flex; justify-content: flex-end; }
+  @media (max-width: 640px) { .audit-filter-wide { grid-column: auto; } }
+  #audit-table td { vertical-align: top; }
+  .audit-path { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .75rem; word-break: break-all; }
+  .audit-sub { display: block; font-size: .72rem; color: color-mix(in oklab, currentColor 60%, transparent); }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/usuarios/auditoria.js', v='20261125a') }}"></script>
+{% endblock %}

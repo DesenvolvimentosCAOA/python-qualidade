@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+
+{% block title %}Cadastro - Retrabalho - Body Shop{% endblock %}
+
+{% block content %}
+<div
+  id="body-cadastro-retrabalho"
+  class="mx-auto flex w-full max-w-7xl flex-col gap-6"
+  data-list-url="{{ url_for('main.body_shop_cadastro_retrabalho_data') }}"
+  data-save-url="{{ url_for('main.body_shop_cadastro_retrabalho_save') }}"
+  data-delete-url-template="{{ url_for('main.body_shop_cadastro_retrabalho_delete', record_id=0) }}"
+  data-master-url="{{ url_for('main.body_shop_cadastro_retrabalho_job_master') }}"
+>
+  <script type="application/json" id="body-brand-options">{{ brand_options|tojson }}</script>
+  <script type="application/json" id="body-activity-options">{{ activity_options|tojson }}</script>
+
+  <section class="rounded-lg border border-base-300 bg-base-100 p-5 shadow-sm md:p-7">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-[0.18em] text-base-content/50">Body Shop</p>
+        <h1 class="m-0 mt-1 text-2xl font-bold tracking-normal md:text-3xl">Cadastro - Retrabalho</h1>
+        <p class="mt-2 max-w-2xl text-sm text-base-content/65">
+          Cadastre atividades de retrabalho para alimentar a tela de linha por marca e atividade.
+        </p>
+      </div>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('main.body_shop_retrabalho_linha') }}">
+        <span class="material-icons text-base">precision_manufacturing</span>
+        Abrir linha
+      </a>
+    </div>
+  </section>
+
+  <section class="rounded-lg border border-base-300 bg-base-100 p-5 shadow-sm">
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <button type="button" class="tab-btn group flex items-center gap-3 rounded-lg border border-primary bg-primary/10 px-4 py-3 text-left transition" data-cadastro-tab="ver" aria-selected="true">
+        <span class="material-icons text-primary">list_alt</span>
+        <span>
+          <span class="block font-semibold">Ver Cadastros</span>
+          <span class="block text-sm text-base-content/70">Consultar, filtrar, editar e excluir registros.</span>
+        </span>
+      </button>
+      <button type="button" class="tab-btn group flex items-center gap-3 rounded-lg border border-base-300 bg-base-200/60 px-4 py-3 text-left transition hover:border-primary hover:bg-primary/10" data-cadastro-tab="formulario">
+        <span class="material-icons text-primary">playlist_add</span>
+        <span>
+          <span class="block font-semibold">Cadastrar Retrabalho</span>
+          <span class="block text-sm text-base-content/70">Criar uma atividade para a tela de linha.</span>
+        </span>
+      </button>
+    </div>
+  </section>
+
+  <section class="hidden rounded-lg border border-base-300 bg-base-100 p-5 shadow-sm" data-cadastro-panel="formulario">
+    <form class="mx-auto max-w-3xl" data-form autocomplete="off">
+      <input type="hidden" name="id" data-field="id">
+      <div class="mb-5 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="m-0 text-lg font-semibold" data-form-title>Novo cadastro</h2>
+          <p class="m-0 text-sm text-base-content/60">Baseado no cadastro operacional do SQE.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-reset-form>
+          <span class="material-icons text-base">add_circle</span>
+          Novo
+        </button>
+      </div>
+
+      <div class="grid gap-4">
+        <label class="form-control">
+          <span class="label-text font-semibold">Marca</span>
+          <select class="select select-bordered" name="marca" data-field="marca" required>
+            <option value="">Selecione</option>
+            {% for brand in brand_options %}
+              <option value="{{ brand.key }}">{{ brand.label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <div class="rounded-lg border border-base-300 bg-base-200/50 p-3">
+          <div class="mb-3 flex items-center justify-between gap-3">
+            <span class="text-sm font-semibold">Peça</span>
+            <button type="button" class="btn btn-outline btn-xs" data-load-parts>
+              <span class="material-icons text-sm">manage_search</span>
+              Buscar peças
+            </button>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="form-control">
+              <span class="label-text">Part number</span>
+              <input class="input input-bordered" name="part_number" data-field="part_number" required>
+            </label>
+            <label class="form-control">
+              <span class="label-text">Modelo</span>
+              <input class="input input-bordered" name="modelo" data-field="modelo">
+            </label>
+          </div>
+          <label class="form-control mt-3">
+            <span class="label-text">Part name</span>
+            <input class="input input-bordered" name="part_name" data-field="part_name">
+          </label>
+        </div>
+
+        <label class="form-control">
+          <span class="label-text font-semibold">Problema</span>
+          <input class="input input-bordered" name="problema" data-field="problema" placeholder="Ex.: Falha de solda no reforço">
+        </label>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="form-control">
+            <span class="label-text font-semibold">Atividade</span>
+            <input class="input input-bordered" list="body-activity-list" name="atividade" data-field="atividade" required>
+            <datalist id="body-activity-list">
+              {% for item in activity_options %}
+                <option value="{{ item }}"></option>
+              {% endfor %}
+            </datalist>
+          </label>
+          <label class="form-control">
+            <span class="label-text font-semibold">Código</span>
+            <input class="input input-bordered uppercase" name="code" data-field="code" placeholder="RET-001">
+          </label>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="form-control">
+            <span class="label-text">Tempo padrão</span>
+            <input class="input input-bordered" name="tempo" data-field="tempo" placeholder="00:05:00">
+          </label>
+          <label class="form-control">
+            <span class="label-text">Prédio</span>
+            <input class="input input-bordered" name="predio" data-field="predio" value="Body Shop">
+          </label>
+        </div>
+
+        <label class="form-control">
+          <span class="label-text">Observação</span>
+          <textarea class="textarea textarea-bordered min-h-24" name="observacao" data-field="observacao"></textarea>
+        </label>
+
+        <div class="flex flex-wrap justify-end gap-2 pt-2">
+          <button type="button" class="btn" data-reset-form>Limpar</button>
+          <button type="submit" class="btn btn-primary">
+            <span class="material-icons text-base">save</span>
+            Salvar cadastro
+          </button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <section class="flex min-w-0 flex-col gap-4" data-cadastro-panel="ver">
+      <div class="rounded-lg border border-base-300 bg-base-100 p-4 shadow-sm">
+        <div class="grid gap-3 lg:grid-cols-[180px_1fr_auto]">
+          <select class="select select-bordered" data-filter-brand>
+            <option value="">Todas as marcas</option>
+            {% for brand in brand_options %}
+              <option value="{{ brand.key }}">{{ brand.label }}</option>
+            {% endfor %}
+          </select>
+          <label class="input input-bordered flex items-center gap-2">
+            <span class="material-icons text-base-content/45">search</span>
+            <input data-filter-search type="search" class="grow" placeholder="Buscar por peça, atividade, problema ou código">
+          </label>
+          <button type="button" class="btn btn-outline" data-refresh-list>
+            <span class="material-icons text-base">refresh</span>
+            Atualizar
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-hidden rounded-lg border border-base-300 bg-base-100 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 p-4">
+          <div>
+            <h2 class="m-0 text-lg font-semibold">Cadastros ativos</h2>
+            <p class="m-0 text-sm text-base-content/60">Registros da tabela bd_body_retrabalho.</p>
+          </div>
+          <span class="badge badge-primary badge-outline" data-record-count>0 registros</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="table table-zebra">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Marca</th>
+                <th>Part number</th>
+                <th>Atividade</th>
+                <th>Código</th>
+                <th class="text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody data-record-table>
+              <tr>
+                <td colspan="6" class="py-8 text-center text-base-content/60">Carregando cadastros...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+  </section>
+
+  <dialog class="modal" data-parts-modal>
+    <div class="modal-box max-w-4xl">
+      <div class="mb-4 flex items-start justify-between gap-3">
+        <div>
+          <h3 class="m-0 text-lg font-semibold">Selecionar peça</h3>
+          <p class="m-0 text-sm text-base-content/60">Busca na base mestre por marca e prédio Body Shop.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm btn-square" data-close-parts>
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+      <label class="input input-bordered mb-4 flex items-center gap-2">
+        <span class="material-icons text-base-content/45">search</span>
+        <input data-parts-search type="search" class="grow" placeholder="Buscar part number, nome, modelo ou estação">
+      </label>
+      <div class="max-h-[55vh] overflow-y-auto rounded-lg border border-base-300">
+        <div data-parts-list class="divide-y divide-base-300">
+          <div class="p-5 text-sm text-base-content/60">Informe uma marca e clique em buscar peças.</div>
+        </div>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+      <button>Fechar</button>
+    </form>
+  </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/body_shop/cadastro_retrabalho.js') }}"></script>
+{% endblock %}

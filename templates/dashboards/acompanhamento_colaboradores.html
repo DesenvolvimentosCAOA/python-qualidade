@@ -1,0 +1,418 @@
+{% extends 'base.html' %}
+{% block title %}Acompanhamento - Inspetores e Recuperadores | Dashboards{% endblock %}
+
+{% macro access_label(card) -%}
+{%- if card.days_without_access is none -%}Nunca acessou
+{%- elif card.days_without_access == 0 -%}Acessou hoje
+{%- elif card.days_without_access == 1 -%}Há 1 dia sem acessar
+{%- else -%}Há {{ card.days_without_access }} dias sem acessar{%- endif -%}
+{%- endmacro %}
+
+{% macro access_short(card) -%}
+{%- if card.days_without_access is none -%}Nunca
+{%- elif card.days_without_access == 0 -%}Hoje
+{%- else -%}{{ card.days_without_access }} d{%- endif -%}
+{%- endmacro %}
+
+{% macro initials(name) -%}
+{%- set parts = name.split() -%}{{ (parts[0][:1] ~ (parts[-1][:1] if parts|length > 1 else ''))|upper }}
+{%- endmacro %}
+
+{% macro mix_bar(card, width=100) -%}
+<span class="cd-mix" title="{% for kind in timed_kinds %}{{ kind_labels[kind] }} {{ fmt_hours(card.kind_hours[kind]) }}{{ ' · ' if not loop.last }}{% endfor %}"><span style="width:{{ width }}%">{% for part in card.mix %}<i style="--tone:var(--{{ part.kind }});width:{{ part.pct }}%"></i>{% endfor %}</span></span>
+{%- endmacro %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboards/acompanhamento_colaboradores.css', v='20261105') }}">
+{% set t = report.team %}
+{% set q = dict(inicio=start, fim=end, turno=filters.turno, predio=filters.building, colaborador=filters.search, ordem=report.sort, cargo=report.selected_cargos) %}
+<div id="collab-dashboard" class="w-full min-w-0 space-y-4 pb-8">
+  <header class="cd-head">
+    <div>
+      <p class="cd-eyebrow">Dashboards · SQE</p>
+      <h1>Acompanhamento - Inspetores e Recuperadores</h1>
+      <p class="text-sm text-base-content/65">{{ start_label }}{% if start_label != end_label %} a {{ end_label }}{% endif %} · {{ report.span }} dia(s) · horas apontadas, lançamentos, rotas, atendimentos e acessos</p>
+    </div>
+    <nav class="cd-period" aria-label="Períodos rápidos">
+      {% for label, p_start, p_end in presets %}
+      <a class="btn btn-xs {{ 'btn-primary' if p_start == start and p_end == end else 'btn-ghost' }}" href="{{ url_for('main.dashboards_acompanhamento_colaboradores', **dict(q, inicio=p_start, fim=p_end, funcao=report.selected_role)) }}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+
+  <form method="get" class="cd-filters" aria-label="Filtros">
+    <label><span>Início</span><input class="input input-bordered input-sm" type="date" name="inicio" value="{{ start }}" required></label>
+    <label><span>Fim</span><input class="input input-bordered input-sm" type="date" name="fim" value="{{ end }}" required></label>
+    <label><span>Função</span><select class="select select-bordered select-sm" name="funcao"><option value="">Inspetores e recuperadores</option>{% for key, label, _, _ in roles %}<option value="{{ key }}" {% if key == report.selected_role %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <div class="cd-field">
+      <span id="cd-cargo-label">Cargo</span>
+      <details class="dropdown cd-multi" id="cd-cargo">
+        <summary class="select select-bordered select-sm" aria-labelledby="cd-cargo-label"><span class="truncate" data-multi-summary>{% if report.selected_cargos %}{{ report.selected_cargos|length }} selecionado(s){% else %}Todos{% endif %}</span></summary>
+        <div class="dropdown-content cd-multi-menu" role="group" aria-labelledby="cd-cargo-label">
+          {% for cargo in report.cargo_options %}
+          <label class="cd-check"><input type="checkbox" class="checkbox checkbox-xs" name="cargo" value="{{ cargo }}" {% if cargo in report.selected_cargos %}checked{% endif %}><span>{{ cargo }}</span></label>
+          {% else %}
+          <p class="px-2 py-1 text-xs text-base-content/60">Nenhum cargo de inspetor ou recuperador em Usuários.</p>
+          {% endfor %}
+        </div>
+      </details>
+    </div>
+    <label><span>Turno</span><select class="select select-bordered select-sm" name="turno"><option value="">Todos</option>{% for option in report.turno_options %}<option value="{{ option }}" {% if option == report.selected_turno %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>
+    <label><span>Prédio</span><select class="select select-bordered select-sm" name="predio"><option value="">Todos</option>{% for place in buildings %}<option value="{{ place }}" {% if place|lower == filters.building|lower %}selected{% endif %}>{{ place }}</option>{% endfor %}</select></label>
+    <label><span>Colaborador</span><input class="input input-bordered input-sm" type="search" name="colaborador" value="{{ filters.search }}" placeholder="Nome ou matrícula" autocomplete="off" list="cd-people"></label>
+    <datalist id="cd-people">{% for card in report.cards|sort(attribute='bare_name') %}<option value="{{ card.bare_name }}"></option>{% endfor %}</datalist>
+    <label><span>Ordenar</span><select class="select select-bordered select-sm" name="ordem">{% for key, label in sorts.items() %}<option value="{{ key }}" {% if key == report.sort %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <div class="flex items-center gap-1"><button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-funnel" aria-hidden="true"></i> Aplicar</button><a class="btn btn-ghost btn-sm btn-square" href="{{ url_for('main.dashboards_acompanhamento_colaboradores') }}" title="Limpar filtros" aria-label="Limpar filtros"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></a></div>
+  </form>
+  {% if error %}<div class="alert alert-warning" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>{{ error }}</span></div>{% endif %}
+
+  <section class="cd-kpis" aria-label="Indicadores da equipe">
+    <div class="cd-kpi cd-kpi-wide" style="--tone:oklch(var(--p))">
+      <span>Horas apontadas <i class="bi bi-stopwatch" aria-hidden="true"></i></span>
+      <strong>{{ fmt_hours(t.hours) }}</strong>
+      <span class="cd-mix mt-2" aria-hidden="true"><span style="width:100%">{% for kind in timed_kinds %}{% if t.kind_hours[kind] %}<i style="--tone:var(--{{ kind }});width:{{ (t.kind_hours[kind] / t.hours * 100)|round(1) }}%"></i>{% endif %}{% endfor %}</span></span>
+      <ul class="cd-kpi-split">{% for kind in timed_kinds %}<li style="--tone:var(--{{ kind }})"><i></i>{{ kind_labels[kind] }} <b>{{ fmt_hours(t.kind_hours[kind]) }}</b></li>{% endfor %}</ul>
+      <small>Mediana {{ fmt_hours(t.median_hours_per_day) }} por dia com lançamento · {{ t.with_launch }}/{{ t.people }} pessoa(s) com lançamento</small>
+    </div>
+    <div class="cd-kpi" style="--tone:var(--inspecao)"><span>Inspeções <i class="bi bi-clipboard-check" aria-hidden="true"></i></span><strong>{{ fmt_num(t.counts.inspecao) }}</strong><small>{{ fmt_num(t.inspected) }} peças · {{ fmt_num(t.ng) }} NG{% if t.ng_pct is not none %} ({{ fmt_num(t.ng_pct, 1) }}%){% endif %}</small></div>
+    <div class="cd-kpi" style="--tone:var(--retrabalho)"><span>Retrabalhos <i class="bi bi-tools" aria-hidden="true"></i></span><strong>{{ fmt_num(t.counts.retrabalho) }}</strong><small>{{ fmt_num(t.reworked) }} peças retrabalhadas</small></div>
+    <div class="cd-kpi" style="--tone:var(--rota)"><span>Rotas <i class="bi bi-signpost-split" aria-hidden="true"></i></span><strong>{{ fmt_num(t.counts.rota) }}</strong><small>{{ fmt_num(t.rota_pieces) }} peças · {{ fmt_num(t.rota_ng) }} NG{% if t.rota_ng_pct is not none %} ({{ fmt_num(t.rota_ng_pct, 1) }}%){% endif %}<br>{{ t.rota_ng_routes }} rota(s) NG{% if t.rota_open %} · {{ t.rota_open }} em andamento{% endif %}</small></div>
+    <div class="cd-kpi" style="--tone:var(--atendimento)"><span>Atend. Linha <i class="bi bi-megaphone" aria-hidden="true"></i></span><strong>{{ fmt_num(t.counts.atendimento) }}</strong><small>{{ t.procedentes }} procedente(s){% if t.procedentes_pct is not none %} ({{ fmt_num(t.procedentes_pct, 0) }}%){% endif %}<br>{{ fmt_num(t.atend_avg_min, 0) }} min em média</small></div>
+    <div class="cd-kpi" style="--tone:var(--amostrais)"><span>Amostrais <i class="bi bi-bullseye" aria-hidden="true"></i></span><strong>{{ fmt_num(t.counts.amostrais) }}</strong><small>lançamentos no período</small></div>
+    <div class="cd-kpi" style="--tone:var(--bqr)"><span>BQRs <i class="bi bi-file-earmark-text" aria-hidden="true"></i></span><strong>{{ fmt_num(t.counts.bqr) }}</strong><small>emitidos, sem cancelados</small></div>
+    <div class="cd-kpi cd-kpi-span2" style="--tone:var(--tone-today)"><span>Acessos <i class="bi bi-door-open" aria-hidden="true"></i></span><strong>{{ t.access_today }} / {{ t.people }}</strong><small>acessaram hoje · {{ t.access_stale }} há 3+ dias ou nunca<br>{{ fmt_num(t.logins) }} login(s) · {{ fmt_num(t.avg_access_days, 1) }} dia(s) com acesso por pessoa</small></div>
+  </section>
+  <p class="cd-note">
+    <span><i class="bi bi-info-circle" aria-hidden="true"></i> Horas apontadas: inspeção e retrabalho = quantidade × tempo padrão por peça (regra de Custos Não Qualidade); rotas = tempo cronometrado do início ao encerramento; atendimento = tempo informado. Não é registro de ponto.</span>
+    <span><i class="bi bi-door-open" aria-hidden="true"></i> {% if report.tracked_since %}Acessos por dia registrados desde {{ fmt_date(report.tracked_since) }}.{% else %}O histórico de acessos por dia começa a ser registrado após a atualização do QAPP; até lá vale o último acesso.{% endif %}</span>
+    {% if report.atypical %}<span class="is-warn"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ report.atypical }} lançamento(s) acima de {{ atypical_hours }} h fora das horas</span>{% endif %}
+    {% if report.missing_std %}<span class="is-warn"><i class="bi bi-clock" aria-hidden="true"></i> {{ report.missing_std }} sem tempo padrão</span>{% endif %}
+    {% if report.not_counted %}<span class="is-warn"><i class="bi bi-hourglass-bottom" aria-hidden="true"></i> {{ report.not_counted }} rota(s) encerrada(s) automaticamente fora das horas</span>{% endif %}
+  </p>
+
+  <section class="cd-roles" aria-label="Comparativo por função">
+    {% for role in report.roles %}
+    {% set rt = role.team %}
+    <a class="cd-role {{ 'is-active' if report.selected_role == role.key }}" href="{{ url_for('main.dashboards_acompanhamento_colaboradores', **dict(q, funcao='' if report.selected_role == role.key else role.key)) }}" aria-current="{{ 'true' if report.selected_role == role.key else 'false' }}" title="{{ 'Mostrar todos' if report.selected_role == role.key else 'Filtrar por ' ~ role.label|lower }}">
+      <span class="cd-role-icon" aria-hidden="true"><i class="bi {{ 'bi-search' if role.key == 'inspetor' else 'bi-tools' }}"></i></span>
+      <h2>{{ role.label }} <span class="badge badge-sm cd-num">{{ rt.people }}</span></h2>
+      <dl>
+        <div><dt>Horas</dt><dd>{{ fmt_hours(rt.hours) }}</dd></div>
+        <div><dt>Mediana/dia</dt><dd>{{ fmt_hours(rt.median_hours_per_day) }}</dd></div>
+        <div><dt>Com lançamento</dt><dd>{{ rt.with_launch }}/{{ rt.people }}</dd></div>
+        {% if role.key == 'inspetor' %}<div><dt>Peças insp.</dt><dd>{{ fmt_num(rt.inspected) }}</dd></div>{% else %}<div><dt>Peças retrab.</dt><dd>{{ fmt_num(rt.reworked) }}</dd></div>{% endif %}
+        <div><dt>Rotas</dt><dd>{{ fmt_num(rt.counts.rota) }}</dd></div>
+        <div><dt>Atendimentos</dt><dd>{{ fmt_num(rt.counts.atendimento) }}</dd></div>
+        <div><dt>Sem acesso 3+ dias</dt><dd>{{ rt.access_stale }}</dd></div>
+      </dl>
+    </a>
+    {% endfor %}
+  </section>
+
+  <section class="cd-section" aria-labelledby="cd-chart-title">
+    <div class="cd-section-head">
+      <div><h2 id="cd-chart-title">Horas apontadas e acessos por dia</h2><p>Barras empilhadas por tipo de lançamento. Número abaixo: pessoas que acessaram o QAPP no dia.</p></div>
+      <div class="cd-legend">{% for kind in timed_kinds %}<span style="--tone:var(--{{ kind }})"><i></i>{{ kind_labels[kind] }}</span>{% endfor %}<span style="--tone:oklch(var(--p) / .4)"><i></i>Acessos</span></div>
+    </div>
+    <div class="cd-chart-scroll" role="img" aria-label="Horas apontadas e acessos por dia">
+      <div class="cd-chart">
+        {% for day in report.days %}
+        <div class="cd-col" title="{{ day.label }}: {{ fmt_hours(day.total_seconds / 3600) }}{% for kind in timed_kinds %}{% if day.seconds[kind] %} · {{ kind_labels[kind] }} {{ fmt_hours(day.seconds[kind] / 3600) }}{% endif %}{% endfor %} · {{ day.counts.inspecao }} inspeção(ões), {{ day.counts.retrabalho }} retrabalho(s), {{ day.counts.rota }} rota(s), {{ day.counts.atendimento }} atendimento(s), {{ day.counts.amostrais }} amostral(is), {{ day.counts.bqr }} BQR(s) · {{ day.people_access }} acesso(s)">
+          <div class="cd-bars">
+            {% for kind in timed_kinds %}{% if day.seconds[kind] %}<span class="cd-seg" style="--tone:var(--{{ kind }});height:{{ (day.seconds[kind] / report.max_team_seconds * 100)|round(2) }}%"></span>{% endif %}{% endfor %}
+          </div>
+          <span class="cd-access-dot" style="--a:{{ (day.people_access / t.people)|round(2) if t.people else 0 }}">{{ day.people_access }}</span>
+          <span class="cd-col-label">{% if loop.first or loop.last or loop.index0 % 5 == 0 or report.span <= 14 %}{{ day.label }}{% endif %}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="cd-section" aria-labelledby="cd-people-title">
+    <div class="cd-section-head">
+      <div><h2 id="cd-people-title">Colaboradores</h2><p>{{ report.cards|length }} pessoa(s) com cargo de inspetor ou recuperador em Usuários{% if filters.building %}; lançamentos somente em {{ filters.building }}{% endif %}. Clique em uma linha ou card para ver o detalhamento por dia.</p></div>
+      <div class="flex items-center gap-2">
+        <span class="hidden text-xs text-base-content/60 sm:inline">Ordenado por: {{ sorts[report.sort]|lower }}</span>
+        <div class="join" role="group" aria-label="Visualização">
+          <button type="button" class="btn btn-xs join-item" data-view="tabela" aria-pressed="true" title="Ver em tabela"><i class="bi bi-table" aria-hidden="true"></i> Tabela</button>
+          <button type="button" class="btn btn-xs join-item" data-view="cards" aria-pressed="false" title="Ver em cards"><i class="bi bi-grid-3x2-gap" aria-hidden="true"></i> Cards</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cd-table-wrap" data-view-panel="tabela">
+      <table class="table table-xs cd-table" id="cd-people-table">
+        <thead>
+          <tr>
+            <th scope="col" class="cd-sticky"><button type="button" data-sort="text" data-col="0">Colaborador</button></th>
+            <th scope="col" class="text-right"><button type="button" data-sort="num" data-col="1" title="Horas apontadas e média por dia com lançamento">Horas</button></th>
+            <th scope="col" class="text-right"><button type="button" data-sort="num" data-col="2" title="Dias com lançamento no período e último lançamento">Dias c/ lanç.</button></th>
+            <th scope="col" class="text-right"><button type="button" data-sort="num" data-col="3">Inspeções</button></th>
+            <th scope="col" class="text-right"><button type="button" data-sort="num" data-col="4">Retrab.</button></th>
+            <th scope="col" class="text-right"><button type="button" data-sort="num" data-col="5">Rotas</button></th>
+            <th scope="col" class="text-right"><button type="button" data-sort="num" data-col="6" title="Atendimento a Linha">Atend.</button></th>
+            <th scope="col" class="text-right"><button type="button" data-sort="num" data-col="7">Amostr.</button></th>
+            <th scope="col" class="text-right"><button type="button" data-sort="num" data-col="8">BQRs</button></th>
+            <th scope="col"><button type="button" data-sort="num" data-col="9" title="Dias sem acessar o QAPP">Acesso</button></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for card in report.cards %}
+          <tr class="cd-row {{ 'is-idle' if not card.launches }}" data-person="{{ card.key }}" tabindex="0" aria-label="Detalhar {{ card.bare_name }}">
+            <td class="cd-sticky" data-v="{{ card.bare_name }}">
+              <span class="cd-person"><span class="cd-avatar role-{{ card.role }}" aria-hidden="true">{{ initials(card.bare_name) }}</span><span class="cd-who"><strong title="{{ card.name }}">{{ card.bare_name }}</strong><small>{{ '%07d'|format(card.matricula) }} · {{ card.role_label }}{% if card.turno %} · {{ card.turno }}{% endif %}</small></span></span>
+            </td>
+            <td class="text-right cd-num" data-v="{{ card.hours }}"><b>{{ fmt_hours(card.hours) if card.launches else '—' }}</b>{% if card.hours %}<small>{{ fmt_hours(card.hours_per_day) }}/dia</small>{{ mix_bar(card, card.bar) }}{% endif %}</td>
+            <td class="text-right cd-num" data-v="{{ card.active_days }}">{{ card.active_days }}/{{ report.span }}{% if card.last_launch %}<small title="Último lançamento">últ. {{ card.last_launch }}</small>{% endif %}</td>
+            <td class="text-right cd-num" data-v="{{ card.counts.inspecao }}">{{ card.counts.inspecao or '—' }}{% if card.inspected %}<small>{{ fmt_num(card.inspected) }} pç · {{ fmt_num(card.ng_pct, 1) }}% NG</small>{% endif %}</td>
+            <td class="text-right cd-num" data-v="{{ card.counts.retrabalho }}">{{ card.counts.retrabalho or '—' }}{% if card.reworked %}<small>{{ fmt_num(card.reworked) }} pç</small>{% endif %}</td>
+            <td class="text-right cd-num" data-v="{{ card.counts.rota }}">{{ card.counts.rota or '—' }}{% if card.counts.rota %}<small>{{ fmt_hours(card.kind_hours.rota) }}{% if card.rota_ng_routes %} · {{ card.rota_ng_routes }} NG{% endif %}{% if card.rota_open %} · {{ card.rota_open }} aberta(s){% endif %}</small>{% endif %}</td>
+            <td class="text-right cd-num" data-v="{{ card.counts.atendimento }}">{{ card.counts.atendimento or '—' }}{% if card.counts.atendimento %}<small>{{ fmt_hours(card.kind_hours.atendimento) }} · {{ card.procedentes }} proc.</small>{% endif %}</td>
+            <td class="text-right cd-num" data-v="{{ card.counts.amostrais }}">{{ card.counts.amostrais or '—' }}</td>
+            <td class="text-right cd-num" data-v="{{ card.counts.bqr }}">{{ card.counts.bqr or '—' }}</td>
+            <td data-v="{{ card.days_without_access if card.days_without_access is not none else 9999 }}"><span class="cd-access tone-{{ card.access_tone }}" title="{{ access_label(card) }}{{ ' · último acesso: ' ~ card.last_access if card.last_access }}">{{ access_short(card) }}</span>{% if card.atypical or card.missing_std %}<small class="cd-flags">{% if card.atypical %}<span class="cd-flag" title="Lançamentos acima de {{ atypical_hours }} h, fora das horas">{{ card.atypical }} atíp.</span>{% endif %}{% if card.missing_std %}<span class="cd-flag" title="Lançamentos sem tempo padrão, fora das horas">{{ card.missing_std }} s/ tempo</span>{% endif %}</small>{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="10" class="py-10 text-center text-base-content/55">Nenhum inspetor ou recuperador encontrado com os filtros atuais. A função vem do Cargo em Usuários.</td></tr>
+          {% endfor %}
+        </tbody>
+        {% if report.cards %}
+        <tfoot>
+          <tr>
+            <th class="cd-sticky">Equipe ({{ t.people }})</th>
+            <th class="text-right cd-num">{{ fmt_hours(t.hours) }}<small>mediana {{ fmt_hours(t.median_hours_per_day) }}/dia</small></th>
+            <th class="text-right cd-num">{{ t.with_launch }}/{{ t.people }}<small>com lanç.</small></th>
+            <th class="text-right cd-num">{{ fmt_num(t.counts.inspecao) }}</th>
+            <th class="text-right cd-num">{{ fmt_num(t.counts.retrabalho) }}</th>
+            <th class="text-right cd-num">{{ fmt_num(t.counts.rota) }}</th>
+            <th class="text-right cd-num">{{ fmt_num(t.counts.atendimento) }}</th>
+            <th class="text-right cd-num">{{ fmt_num(t.counts.amostrais) }}</th>
+            <th class="text-right cd-num">{{ fmt_num(t.counts.bqr) }}</th>
+            <th>{{ t.access_today }} hoje</th>
+          </tr>
+        </tfoot>
+        {% endif %}
+      </table>
+    </div>
+
+    <div class="cd-cards" data-view-panel="cards" hidden>
+      {% for card in report.cards %}
+      <button type="button" class="cd-card {{ 'is-idle' if not card.launches }}" data-person="{{ card.key }}" aria-haspopup="dialog" aria-label="Detalhar {{ card.bare_name }}">
+        <div class="cd-card-top">
+          <span class="cd-avatar role-{{ card.role }}" aria-hidden="true">{{ initials(card.bare_name) }}</span>
+          <span class="cd-who"><strong title="{{ card.name }}">{{ card.bare_name }}</strong><small>{{ '%07d'|format(card.matricula) }} · {{ card.role_label }}{% if card.turno %} · Turno {{ card.turno }}{% endif %}</small></span>
+          <span class="cd-access tone-{{ card.access_tone }}" title="{{ 'Último acesso: ' ~ card.last_access if card.last_access else 'Sem registro de acesso' }}">{{ access_label(card) }}</span>
+        </div>
+        <div>
+          <div class="cd-hours"><strong>{{ fmt_hours(card.hours) if card.launches else '—' }}</strong><small>{{ fmt_hours(card.hours_per_day) }} por dia<br>{{ card.active_days }}/{{ report.span }} dias com lançamento</small></div>
+          <div class="mt-1">{{ mix_bar(card, card.bar) }}</div>
+        </div>
+        <div class="cd-minis">
+          <div class="cd-mini" style="--tone:var(--inspecao)" title="Inspeções"><span>Insp.</span><strong>{{ card.counts.inspecao }}</strong><small>{% if card.inspected %}{{ fmt_num(card.inspected) }} pç · {{ fmt_num(card.ng_pct, 1) }}% NG{% else %}—{% endif %}</small></div>
+          <div class="cd-mini" style="--tone:var(--retrabalho)" title="Retrabalhos"><span>Retrab.</span><strong>{{ card.counts.retrabalho }}</strong><small>{% if card.reworked %}{{ fmt_num(card.reworked) }} pç{% else %}—{% endif %}</small></div>
+          <div class="cd-mini" style="--tone:var(--rota)" title="Rotas"><span>Rotas</span><strong>{{ card.counts.rota }}</strong><small>{% if card.counts.rota %}{{ fmt_hours(card.kind_hours.rota) }}{% if card.rota_ng_routes %} · {{ card.rota_ng_routes }} NG{% endif %}{% else %}—{% endif %}</small></div>
+          <div class="cd-mini" style="--tone:var(--atendimento)" title="Atendimento a Linha"><span>Atend.</span><strong>{{ card.counts.atendimento }}</strong><small>{% if card.counts.atendimento %}{{ card.procedentes }} procedente(s){% else %}—{% endif %}</small></div>
+          <div class="cd-mini" style="--tone:var(--amostrais)" title="Amostrais"><span>Amostr.</span><strong>{{ card.counts.amostrais }}</strong><small>{% if card.samples_pieces %}{{ fmt_num(card.samples_pieces) }} pç{% else %}—{% endif %}</small></div>
+          <div class="cd-mini" style="--tone:var(--bqr)" title="BQRs"><span>BQRs</span><strong>{{ card.counts.bqr }}</strong><small>emitidos</small></div>
+        </div>
+        {% set max_day = card.daily|map(attribute='hours')|max if card.daily else 0 %}
+        <div class="cd-spark" aria-hidden="true">{% for day in card.daily %}<i class="{{ 'is-zero' if not day.hours }} {{ 'is-access' if day.access }}" style="height:{{ ((day.hours / max_day * 100) if max_day else 0)|round(1) }}%" title="{{ day.label }}: {{ fmt_hours(day.hours) }}{{ ' · acessou' if day.access }}"></i>{% endfor %}</div>
+        <div class="cd-card-foot">
+          <span>Acessos: <b>{{ card.access_days }}</b> dia(s) · <b>{{ card.logins }}</b> login(s)</span>
+          <span>Último lançamento: <b>{{ card.last_launch or '—' }}</b></span>
+          {% if card.atypical %}<span class="cd-flag"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>{{ card.atypical }} atípico(s)</span>{% endif %}
+          {% if card.missing_std %}<span class="cd-flag"><i class="bi bi-clock" aria-hidden="true"></i>{{ card.missing_std }} sem tempo</span>{% endif %}
+        </div>
+      </button>
+      {% else %}
+      <p class="col-span-full py-10 text-center text-base-content/55">Nenhum inspetor ou recuperador encontrado com os filtros atuais. A função vem do Cargo em Usuários.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<dialog id="cd-person-modal" class="modal" aria-labelledby="cd-modal-title">
+  <div class="modal-box max-w-6xl">
+    <div class="cd-modal-head">
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-widest text-base-content/60" id="cd-modal-role"></p>
+        <h3 id="cd-modal-title" class="text-lg font-bold"></h3>
+        <p id="cd-modal-sub" class="text-xs text-base-content/60"></p>
+      </div>
+      <form method="dialog"><button class="btn btn-ghost btn-sm btn-square" aria-label="Fechar" title="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button></form>
+    </div>
+    <div class="cd-modal-body">
+      <div id="cd-modal-kpis" class="cd-modal-kpis"></div>
+      <h4 class="cd-modal-h">Por dia</h4>
+      <div class="cd-modal-table"><table class="table table-xs"><thead><tr><th>Data</th><th>Acesso</th><th class="text-right">Logins</th><th class="text-right">Horas</th>{% for kind in kinds %}<th class="text-right">{{ kind_labels[kind] }}</th>{% endfor %}</tr></thead><tbody id="cd-modal-days"></tbody></table></div>
+      <div class="cd-modal-h flex flex-wrap items-center justify-between gap-2">
+        <h4 class="m-0">Lançamentos recentes</h4>
+        <label class="flex items-center gap-2 normal-case tracking-normal"><span class="text-xs font-normal">Tipo</span>
+          <select id="cd-modal-kind" class="select select-bordered select-xs"><option value="">Todos</option>{% for kind in kinds %}<option value="{{ kind }}">{{ kind_labels[kind] }}</option>{% endfor %}</select>
+        </label>
+      </div>
+      <div class="cd-modal-table"><table class="table table-xs"><thead><tr><th>Data</th><th>Tipo</th><th>Referência</th><th>Detalhe</th><th>Prédio</th><th class="text-right">Qtd</th><th class="text-right">Tempo</th><th class="text-right">Horas</th></tr></thead><tbody id="cd-modal-items"></tbody></table></div>
+      <p id="cd-modal-more" class="text-xs text-base-content/60"></p>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">close</button></form>
+</dialog>
+
+{% for card in report.cards %}
+<script type="application/json" data-person-detail="{{ card.key }}">{{ {
+  'name': card.name, 'role': card.role_label, 'turno': card.turno, 'cargo': card.cargo,
+  'last_access': card.last_access, 'days_without_access': card.days_without_access,
+  'hours': fmt_hours(card.hours), 'hours_per_day': fmt_hours(card.hours_per_day), 'active_days': card.active_days, 'span': report.span,
+  'kind_hours': dict(inspecao=fmt_hours(card.kind_hours.inspecao), retrabalho=fmt_hours(card.kind_hours.retrabalho), rota=fmt_hours(card.kind_hours.rota), atendimento=fmt_hours(card.kind_hours.atendimento)),
+  'insp_rate': fmt_num(card.insp_rate, 1), 'rew_rate': fmt_num(card.rew_rate, 1),
+  'window': fmt_hours(card.window_minutes / 60 if card.window_minutes is not none else none),
+  'counts': card.counts, 'inspected': card.inspected, 'ng': card.ng, 'ng_pct': fmt_num(card.ng_pct, 1), 'reworked': card.reworked,
+  'rota_pieces': card.rota_pieces, 'rota_ng': card.rota_ng, 'rota_ng_pct': fmt_num(card.rota_ng_pct, 1), 'rota_ng_routes': card.rota_ng_routes,
+  'rota_open': card.rota_open, 'rota_auto': card.rota_auto,
+  'procedentes': card.procedentes, 'procedentes_pct': fmt_num(card.procedentes_pct, 0), 'atend_avg_min': fmt_num(card.atend_avg_min, 0),
+  'samples_pieces': card.samples_pieces,
+  'access_days': card.access_days, 'logins': card.logins, 'launches': card.launches,
+  'daily': card.daily,
+  'items': card['items'],
+}|tojson }}</script>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (() => {
+    const root = document.getElementById('collab-dashboard');
+    const modal = document.getElementById('cd-person-modal');
+    if (!root || !modal) return;
+    const KINDS = {{ kinds|list|tojson }};
+    const LABELS = { inspecao: 'Inspeção', retrabalho: 'Retrabalho', rota: 'Rota', atendimento: 'Atend. Linha', amostrais: 'Amostral', bqr: 'BQR' };
+    const STD = ['inspecao', 'retrabalho'];
+    const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const hours = (h) => { if (!h) return '—'; const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+    const brDate = (iso) => { const p = String(iso || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; };
+    const num = (value) => Number(value || 0).toLocaleString('pt-BR');
+    const clock = (min) => (min == null ? '' : ` ${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`);
+    const kindSelect = document.getElementById('cd-modal-kind');
+    let lastTrigger = null;
+    let current = null;
+
+    // Visualização tabela/cards (preferência local; sem armazenamento a página abre na tabela).
+    const VIEW_KEY = 'qapp.collabDashboard.view';
+    function setView(view) {
+      root.querySelectorAll('[data-view-panel]').forEach((panel) => { panel.hidden = panel.dataset.viewPanel !== view; });
+      root.querySelectorAll('[data-view]').forEach((button) => {
+        const active = button.dataset.view === view;
+        button.setAttribute('aria-pressed', String(active));
+        button.classList.toggle('btn-primary', active);
+        button.classList.toggle('btn-ghost', !active);
+      });
+      try { localStorage.setItem(VIEW_KEY, view); } catch (_) { /* sem armazenamento */ }
+    }
+    let savedView = 'tabela';
+    try { savedView = localStorage.getItem(VIEW_KEY) === 'cards' ? 'cards' : 'tabela'; } catch (_) { /* sem armazenamento */ }
+    setView(savedView);
+    root.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => setView(button.dataset.view)));
+
+    // Ordenação local da tabela pelos valores em data-v.
+    const table = document.getElementById('cd-people-table');
+    let sortState = { col: -1, dir: 1 };
+    table?.querySelectorAll('thead [data-sort]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const col = Number(button.dataset.col);
+        const numeric = button.dataset.sort === 'num';
+        sortState = { col, dir: sortState.col === col ? -sortState.dir : (numeric ? -1 : 1) };
+        const body = table.tBodies[0];
+        const rows = [...body.querySelectorAll('tr.cd-row')];
+        rows.sort((a, b) => {
+          const va = a.cells[col].dataset.v ?? '';
+          const vb = b.cells[col].dataset.v ?? '';
+          const diff = numeric && !Number.isNaN(Number(va)) && !Number.isNaN(Number(vb)) && va !== '' && vb !== ''
+            ? Number(va) - Number(vb)
+            : String(va).localeCompare(String(vb), 'pt-BR', { sensitivity: 'base' });
+          return diff * sortState.dir;
+        });
+        rows.forEach((row) => body.appendChild(row));
+        table.querySelectorAll('thead th').forEach((th, index) => {
+          th.setAttribute('aria-sort', index === col ? (sortState.dir > 0 ? 'ascending' : 'descending') : 'none');
+        });
+      });
+    });
+
+    function detail(it) {
+      if (it.kind === 'rota') return [it.detail, it.status || (it.state === 'andamento' ? 'Em andamento' : '')].filter(Boolean).join(' · ') + (it.ng ? ` · ${num(it.ng)} NG` : '');
+      if (it.kind === 'atendimento') return it.status || '—';
+      if (it.kind === 'inspecao') return it.ng ? `${num(it.ng)} NG` : '—';
+      return '—';
+    }
+    function timing(it) {
+      if (STD.includes(it.kind)) return it.unit_seconds ? `${it.unit_seconds} s/pç` : 'sem tempo';
+      if (it.kind === 'rota') return it.state ? '—' : 'cronometrado';
+      if (it.kind === 'atendimento') return 'informado';
+      return '—';
+    }
+    function renderItems() {
+      const filter = kindSelect.value;
+      const items = current.items.filter((it) => !filter || it.kind === filter);
+      document.getElementById('cd-modal-items').innerHTML = items.length ? items.map((it) => `<tr><td class="cd-num whitespace-nowrap">${esc(brDate(it.day))}${esc(clock(it.clock))}</td><td><span class="cd-kind" style="--tone:var(--${esc(it.kind)})">${esc(LABELS[it.kind] || it.kind)}</span></td><td>${esc(it.reference)}</td><td>${esc(detail(it))}</td><td>${esc(it.building)}</td><td class="text-right cd-num">${['bqr', 'atendimento'].includes(it.kind) ? '—' : num(it.quantity)}</td><td class="text-right cd-num whitespace-nowrap">${esc(timing(it))}</td><td class="text-right cd-num">${it.flag ? `<span class="cd-flag" title="Não somado às horas">${esc(it.flag)}</span>` : hours(it.counted_hours)}</td></tr>`).join('') : `<tr class="is-empty"><td colspan="8" class="py-4 text-center">${filter ? 'Nenhum lançamento deste tipo entre os recentes.' : 'Nenhum lançamento no período.'}</td></tr>`;
+      document.getElementById('cd-modal-more').textContent = current.launches > current.items.length ? `Exibindo os ${current.items.length} lançamentos mais recentes de ${current.launches}.` : '';
+    }
+
+    function open(key, trigger) {
+      const node = document.querySelector(`script[data-person-detail="${CSS.escape(key)}"]`);
+      if (!node) return;
+      const p = JSON.parse(node.textContent);
+      current = p;
+      lastTrigger = trigger;
+      document.getElementById('cd-modal-role').textContent = [p.role, p.cargo && p.cargo.toLowerCase() !== String(p.role).toLowerCase() ? p.cargo : '', p.turno ? `Turno ${p.turno}` : ''].filter(Boolean).join(' · ');
+      document.getElementById('cd-modal-title').textContent = p.name;
+      document.getElementById('cd-modal-sub').textContent = p.last_access
+        ? `Último acesso: ${p.last_access}${p.days_without_access ? ` (${p.days_without_access} dia(s) atrás)` : ''}`
+        : 'Sem registro de acesso';
+      const kpi = (label, value, sub, kind) => `<div${kind ? ` style="--tone:var(--${kind})"` : ''}><span>${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(sub)}</small></div>`;
+      document.getElementById('cd-modal-kpis').innerHTML = [
+        kpi('Horas apontadas', p.launches ? p.hours : '—', `${p.hours_per_day} por dia · ${p.active_days}/${p.span} dias · janela média ${p.window}`),
+        kpi('Inspeção', `${p.counts.inspecao} lanç.`, p.inspected ? `${p.kind_hours.inspecao} · ${num(p.inspected)} pç · ${num(p.ng)} NG (${p.ng_pct}%) · ${p.insp_rate} pç/h` : 'sem inspeções', 'inspecao'),
+        kpi('Retrabalho', `${p.counts.retrabalho} lanç.`, p.reworked ? `${p.kind_hours.retrabalho} · ${num(p.reworked)} pç · ${p.rew_rate} pç/h` : 'sem retrabalhos', 'retrabalho'),
+        kpi('Rotas', `${p.counts.rota}`, p.counts.rota ? `${p.kind_hours.rota} · ${num(p.rota_pieces)} pç · ${p.rota_ng_routes} NG${p.rota_open ? ` · ${p.rota_open} em andamento` : ''}${p.rota_auto ? ` · ${p.rota_auto} encerrada(s) auto.` : ''}` : 'sem rotas', 'rota'),
+        kpi('Atend. Linha', `${p.counts.atendimento}`, p.counts.atendimento ? `${p.kind_hours.atendimento} · ${p.procedentes} procedente(s) (${p.procedentes_pct}%) · ${p.atend_avg_min} min/atend.` : 'sem atendimentos', 'atendimento'),
+        kpi('Amostrais', p.counts.amostrais, p.samples_pieces ? `${num(p.samples_pieces)} pç` : 'lançamentos', 'amostrais'),
+        kpi('BQRs', p.counts.bqr, 'emitidos', 'bqr'),
+        kpi('Acessos', `${p.access_days} dia(s)`, `${p.logins} login(s) no período`),
+      ].join('');
+      document.getElementById('cd-modal-days').innerHTML = p.daily.slice().reverse().map((d) => {
+        const empty = !d.access && !d.hours && !Object.values(d.counts).some(Boolean);
+        return `<tr class="${empty ? 'is-empty' : ''}"><td class="cd-num whitespace-nowrap">${esc(d.label)} <span class="text-base-content/50">${esc(d.weekday)}</span></td><td>${d.access ? '<span class="cd-access tone-today">Acessou</span>' : '—'}</td><td class="text-right cd-num">${d.logins || '—'}</td><td class="text-right cd-num">${hours(d.hours)}</td>${KINDS.map((k) => `<td class="text-right cd-num">${d.counts[k] || '—'}</td>`).join('')}</tr>`;
+      }).join('');
+      kindSelect.value = '';
+      renderItems();
+      modal.showModal();
+    }
+
+    kindSelect.addEventListener('change', () => { if (current) renderItems(); });
+    root.addEventListener('click', (event) => {
+      const target = event.target.closest('[data-person]');
+      if (target) open(target.dataset.person, target);
+    });
+    root.addEventListener('keydown', (event) => {
+      const row = event.target.closest('tr[data-person]');
+      if (row && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); open(row.dataset.person, row); }
+    });
+    modal.addEventListener('close', () => { if (lastTrigger) lastTrigger.focus(); });
+
+    // Cargo (multisseleção): resumo no campo e fechamento ao clicar fora.
+    const cargo = document.getElementById('cd-cargo');
+    if (cargo) {
+      const summary = cargo.querySelector('[data-multi-summary]');
+      const update = () => {
+        const checked = [...cargo.querySelectorAll('input:checked')].map((input) => input.value);
+        summary.textContent = !checked.length ? 'Todos' : checked.length === 1 ? checked[0] : `${checked.length} selecionados`;
+      };
+      cargo.addEventListener('change', update);
+      update();
+      document.addEventListener('click', (event) => { if (cargo.open && !cargo.contains(event.target)) cargo.open = false; });
+      cargo.addEventListener('keydown', (event) => { if (event.key === 'Escape') { cargo.open = false; cargo.querySelector('summary').focus(); } });
+    }
+  })();
+</script>
+{% endblock %}

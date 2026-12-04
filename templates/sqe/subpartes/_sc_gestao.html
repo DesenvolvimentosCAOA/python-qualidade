@@ -1,0 +1,134 @@
+{# SC - Gestão de Movimentação: incluído em sc_movimentacao.html. #}
+<section class="space-y-4" data-panel="gestao">
+  <div class="sp-panel grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7" aria-label="Indicadores do filtro atual">
+    <div class="sp-stat"><p class="sp-stat-label">Sub-partes</p><p class="sp-stat-value" data-g-kpi="itens">—</p></div>
+    <div class="sp-stat"><p class="sp-stat-label">Saldo</p><p class="sp-stat-value" data-g-kpi="saldo">—</p></div>
+    <div class="sp-stat" title="Quantidade ainda não entregue de pedidos pendentes, aguardando ou aprovados"><p class="sp-stat-label">Reservado</p><p class="sp-stat-value text-warning" data-g-kpi="reservado">—</p></div>
+    <div class="sp-stat"><p class="sp-stat-label">Disponível</p><p class="sp-stat-value text-success" data-g-kpi="disponivel">—</p></div>
+    <div class="sp-stat"><p class="sp-stat-label">Entradas no período</p><p class="sp-stat-value" data-g-kpi="entradas_periodo">—</p></div>
+    <div class="sp-stat"><p class="sp-stat-label">Saídas no período</p><p class="sp-stat-value" data-g-kpi="saidas_periodo">—</p></div>
+    <div class="sp-stat"><p class="sp-stat-label">Pedidos p/ retirar</p><p class="sp-stat-value text-primary" data-g-kpi="pedidos_aguardando_retirada">—</p></div>
+  </div>
+
+  <div class="sp-panel overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-3 py-3 sm:px-4">
+      <div>
+        <h2 class="font-black">Pedidos aprovados aguardando retirada</h2>
+        <p class="text-xs text-base-content/60">A saída registrada aqui fica vinculada ao pedido, libera a reserva e marca o pedido como entregue.</p>
+      </div>
+      <a href="{{ url_for('main.sq_subpartes_pedidos') }}?status=APROVADO" class="btn btn-ghost btn-sm gap-2"><i class="bi bi-clipboard-check" aria-hidden="true"></i>Ver em Pedidos</a>
+    </div>
+    <div class="sp-table-wrap max-h-[26rem]">
+      <table class="sp-table table table-sm">
+        <thead>
+          <tr>
+            <th>Pedido</th>
+            <th class="hidden md:table-cell">Solicitante</th>
+            <th>Sub-parte</th>
+            <th class="text-right">A entregar</th>
+            <th class="hidden text-right sm:table-cell">Saldo atual</th>
+            <th class="hidden lg:table-cell">Endereços</th>
+            <th class="text-right"><span class="sr-only">Ação</span></th>
+          </tr>
+        </thead>
+        <tbody id="g-fila-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sp-panel space-y-3 p-3 sm:p-4" aria-label="Filtros">
+    <div class="grid gap-2 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_160px_165px_165px_170px]">
+      <label class="input input-bordered input-sm flex items-center gap-2 md:col-span-2 xl:col-span-1">
+        <i class="bi bi-search text-base-content/45" aria-hidden="true"></i>
+        <input id="g-search" type="search" class="min-w-0 grow" placeholder="Buscar sub-parte, peça ou modelo" aria-label="Buscar">
+      </label>
+      <select id="g-marca" class="select select-bordered select-sm" aria-label="Marca"><option value="">Todas as marcas</option></select>
+      <label class="input input-bordered input-sm flex items-center gap-2" title="Início do período"><span class="text-xs text-base-content/55">De</span><input id="g-ini" type="date" class="min-w-0 grow" aria-label="Início do período"></label>
+      <label class="input input-bordered input-sm flex items-center gap-2" title="Fim do período"><span class="text-xs text-base-content/55">Até</span><input id="g-fim" type="date" class="min-w-0 grow" aria-label="Fim do período"></label>
+      <select id="g-sort" class="select select-bordered select-sm" aria-label="Ordenar">
+        <option value="alerta">Alertas primeiro</option>
+        <option value="saldo_desc">Maior saldo</option>
+        <option value="saidas_desc">Mais saídas no período</option>
+        <option value="parado_desc">Mais tempo parado</option>
+        <option value="sub">Sub Number</option>
+      </select>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-xs font-bold uppercase text-base-content/55">Alertas</span>
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrar por alerta" id="g-alert-chips">
+        <button type="button" class="btn btn-sm" data-alerta="">Todos</button>
+        <button type="button" class="btn btn-sm gap-2" data-alerta="qualquer">Com alerta</button>
+        <button type="button" class="btn btn-sm gap-2" data-alerta="critico" title="Reservado maior que o saldo: pedidos sem peça para atender"><i class="bi bi-exclamation-octagon text-error" aria-hidden="true"></i>Crítico <span class="badge badge-sm" data-g-count="criticos">0</span></button>
+        <button type="button" class="btn btn-sm gap-2" data-alerta="divergencia" title="Saldo diferente de entradas menos saídas registradas"><i class="bi bi-intersect text-warning" aria-hidden="true"></i>Divergência <span class="badge badge-sm" data-g-count="divergencias">0</span></button>
+        <button type="button" class="btn btn-sm gap-2" data-alerta="parado" title="Com saldo e sem movimentação no prazo escolhido"><i class="bi bi-hourglass-split text-info" aria-hidden="true"></i>Parado <span class="badge badge-sm" data-g-count="parados">0</span></button>
+      </div>
+      <label class="ml-auto flex items-center gap-2 text-xs text-base-content/60">Parado há mais de
+        <select id="g-dias" class="select select-bordered select-xs">
+          <option value="30">30 dias</option><option value="60" selected>60 dias</option><option value="90">90 dias</option><option value="180">180 dias</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="sp-panel overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-3 py-2 sm:px-4">
+      <p id="g-status" class="text-sm text-base-content/70" aria-live="polite">Carregando...</p>
+      <p class="hidden text-xs text-base-content/55 md:block">Diferença = saldo atual − (entradas − saídas registradas no histórico).</p>
+    </div>
+    <div class="sp-table-wrap">
+      <table class="sp-table table table-sm">
+        <thead>
+          <tr>
+            <th>Sub-parte</th>
+            <th class="text-right">Saldo</th>
+            <th class="hidden text-right sm:table-cell">Reservado</th>
+            <th class="text-right">Disponível</th>
+            <th class="hidden text-right md:table-cell">Entradas</th>
+            <th class="hidden text-right md:table-cell">Saídas</th>
+            <th class="hidden lg:table-cell">Última mov.</th>
+            <th class="hidden text-right lg:table-cell">Diferença</th>
+            <th>Alertas</th>
+          </tr>
+        </thead>
+        <tbody id="g-body"></tbody>
+      </table>
+    </div>
+    <div class="flex items-center justify-between gap-2 border-t border-base-300 px-3 py-2 sm:px-4">
+      <span id="g-page-label" class="text-xs text-base-content/60">—</span>
+      <div class="join">
+        <button id="g-prev" type="button" class="btn btn-sm join-item" aria-label="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <button id="g-next" type="button" class="btn btn-sm join-item" aria-label="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<dialog id="g-atender-modal" class="modal" aria-labelledby="g-atender-title">
+  <form id="g-atender-form" class="modal-box sp-modal-box w-[min(560px,calc(100vw-2rem))] max-w-none" novalidate>
+    <div class="border-b border-base-300 px-5 py-4">
+      <h3 id="g-atender-title" class="text-lg font-black">Atender pedido</h3>
+      <p id="g-atender-sub" class="mt-1 text-sm text-base-content/60">—</p>
+    </div>
+    <div class="sp-modal-body space-y-4 p-5">
+      <dl class="grid grid-cols-3 gap-2 text-sm">
+        <div class="rounded-lg border border-base-300 p-2"><dt class="text-xs font-bold uppercase text-base-content/55">Pedido</dt><dd id="g-atender-qtd" class="sp-qty text-lg">—</dd></div>
+        <div class="rounded-lg border border-base-300 p-2"><dt class="text-xs font-bold uppercase text-base-content/55">Já entregue</dt><dd id="g-atender-entregue" class="sp-qty text-lg">—</dd></div>
+        <div class="rounded-lg border border-base-300 p-2"><dt class="text-xs font-bold uppercase text-base-content/55">A entregar</dt><dd id="g-atender-falta" class="sp-qty text-lg text-primary">—</dd></div>
+      </dl>
+      <fieldset>
+        <legend class="mb-1 text-sm font-semibold">Retirar do endereço <span class="text-error">*</span></legend>
+        <p class="mb-2 text-xs text-base-content/60">Ordenado pela entrada mais antiga.</p>
+        <div id="g-atender-enderecos" class="grid gap-2"></div>
+      </fieldset>
+      <label class="form-control">
+        <span class="label-text mb-1 text-sm font-semibold">Quantidade a entregar agora <span class="text-error">*</span></span>
+        <input id="g-atender-input" type="number" min="1" step="1" inputmode="numeric" class="input input-bordered" required>
+      </label>
+    </div>
+    <div class="flex justify-end gap-2 border-t border-base-300 px-5 py-3">
+      <button type="button" class="btn btn-ghost" id="g-atender-cancel">Cancelar</button>
+      <button type="submit" class="btn btn-primary gap-2" id="g-atender-submit"><i class="bi bi-truck" aria-hidden="true"></i>Registrar entrega</button>
+    </div>
+  </form>
+  <form method="dialog" class="modal-backdrop"><button>Fechar</button></form>
+</dialog>

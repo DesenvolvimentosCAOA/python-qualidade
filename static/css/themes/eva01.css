@@ -1,0 +1,158 @@
+/* ==========================================================================
+   Tema EVA-01: Unidade-01 / NERV.
+   Roxo da armadura sobre preto-violeta, verde neon dos detalhes, laranja de
+   alerta (A.T. Field / emergência) e vermelho de aviso. Padrão hexagonal ao
+   fundo, títulos em serifa pesada e tarja de aviso. Somente CSS; tokens
+   DaisyUI em oklch. Fotos de evidência e de peças não recebem filtro de cor.
+   ========================================================================== */
+
+.theme-option[data-theme="eva01"] .swatch{
+  background:
+    linear-gradient(135deg,transparent 0 62%,#ff6a13 62% 68%,transparent 68%),
+    linear-gradient(135deg,#0e0a16 0 40%,#7c3fc9 40% 72%,#8dff2f 72% 100%)!important;
+}
+
+html[data-theme="eva01"]{
+  color-scheme:dark;
+  --nav-accent:#8dff2f;
+  --b1:15.67% 0.0257 298.74;--b2:18.54% 0.0348 299.25;--b3:23.52% 0.0501 300.34;--bc:92.69% 0.0195 302.19;
+  --p:51.76% 0.2027 299.44;--pc:100.00% 0.0000 89.88;--s:89.72% 0.2488 135.13;--sc:19.85% 0.0493 131.79;
+  --a:70.13% 0.1996 43.67;--ac:16.86% 0.0378 65.14;--n:26.34% 0.0598 301.15;--nc:92.69% 0.0195 302.19;
+  --in:78.93% 0.1204 205.92;--inc:20.01% 0.0314 206.00;--su:83.53% 0.2253 136.14;--suc:19.85% 0.0493 131.79;
+  --wa:81.24% 0.1704 76.39;--wac:18.17% 0.0374 82.46;--er:64.62% 0.2396 24.15;--erc:100.00% 0.0000 89.88;
+  --fallback-b1:#0e0a16;--fallback-b2:#150f20;--fallback-b3:#221832;--fallback-bc:#e9e4f2;
+  --fallback-p:#7c3fc9;--fallback-pc:#ffffff;--fallback-s:#8dff2f;--fallback-sc:#0d1a02;
+  --fallback-a:#ff6a13;--fallback-ac:#1a0b00;--fallback-n:#2a1d3d;--fallback-nc:#e9e4f2;
+  --fallback-in:#3fd0e0;--fallback-inc:#021a1d;--fallback-su:#7ee83a;--fallback-suc:#0d1a02;
+  --fallback-wa:#ffb000;--fallback-wac:#1a1000;--fallback-er:#ff2d3d;--fallback-erc:#ffffff;
+  --rounded-box:.2rem;--rounded-btn:.15rem;--rounded-badge:.1rem;
+
+  --ev-bg:#0b0812;--ev-panel:#150f20;--ev-panel-2:#1d1530;--ev-line:rgba(141,255,47,.22);--ev-line-strong:rgba(141,255,47,.55);
+  --ev-purple:#7c3fc9;--ev-purple-hi:#b98cf5;--ev-green:#8dff2f;--ev-orange:#ff6a13;--ev-red:#ff2d3d;--ev-text:#e9e4f2;--ev-muted:#9d92b3;
+  --ev-font-title:'Shippori Mincho B1','Noto Serif JP',Georgia,serif;
+  --ev-font-mono:'Share Tech Mono',ui-monospace,Consolas,monospace;
+  scrollbar-color:#7c3fc9 #0b0812;
+  accent-color:#8dff2f;
+}
+
+/* Fundo: preto-violeta com malha hexagonal discreta */
+html[data-theme="eva01"] body{
+  background-color:var(--ev-bg)!important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 2 54 17v30L28 62 2 47V17zM28 62v35M2 47 0 48M54 47l2 1' fill='none' stroke='%23b98cf5' stroke-opacity='.07'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 90% 0%,rgba(124,63,201,.22),transparent 42%),
+    radial-gradient(ellipse at 0% 100%,rgba(141,255,47,.06),transparent 40%)!important;
+  background-attachment:fixed!important;
+  color:var(--ev-text)!important;
+}
+html[data-theme="eva01"] ::selection{background:var(--ev-green);color:#0d1a02}
+html[data-theme="eva01"] :focus-visible{outline:2px solid var(--ev-green)!important;outline-offset:2px!important}
+
+/* Tipografia */
+html[data-theme="eva01"] :is(h1,h2,.page-title){font-family:var(--ev-font-title)!important;font-weight:800!important;letter-spacing:.02em;color:var(--ev-purple-hi)!important;text-shadow:0 0 16px rgba(124,63,201,.45)!important}
+html[data-theme="eva01"] :is(h1,.page-title){border-left:4px solid var(--ev-green);padding-left:.6rem}
+html[data-theme="eva01"] h3{color:var(--ev-green)!important;letter-spacing:.03em}
+html[data-theme="eva01"] :is(th,legend,dt,.label-text,.badge,.tab,.btn){letter-spacing:.05em}
+html[data-theme="eva01"] :is(.stat-value,.ust-kpi-value,.acc-kpis dd,.system-select-meta,.am-pagination,.rid-result-count){font-family:var(--ev-font-mono)!important;color:var(--ev-green)!important;text-shadow:0 0 8px rgba(141,255,47,.45)!important;font-weight:400!important}
+html[data-theme="eva01"] a:not(.btn):hover{color:var(--ev-orange)}
+
+/* Estrutura */
+html[data-theme="eva01"] :is(.qapp-navbar,#tw-sidenav){background:rgba(11,8,18,.97)!important;border-color:var(--ev-line)!important;box-shadow:0 6px 22px rgba(0,0,0,.4)!important}
+html[data-theme="eva01"] .qapp-navbar{border-bottom:2px solid var(--ev-purple)!important}
+html[data-theme="eva01"] #tw-sidenav{border-right:1px solid var(--ev-line)!important}
+html[data-theme="eva01"] .qapp-brand{color:var(--ev-green)!important;font-family:var(--ev-font-title)!important;font-weight:800!important;letter-spacing:.05em}
+html[data-theme="eva01"] .qapp-brand::after{content:" EVA-01";color:var(--ev-orange);font-family:var(--ev-font-mono);font-size:.6em;letter-spacing:.08em;margin-left:.2em}
+html[data-theme="eva01"] #tw-sidenav .sidebar-link.active{background:linear-gradient(90deg,rgba(124,63,201,.35),transparent)!important;color:var(--ev-green)!important;box-shadow:inset 3px 0 0 var(--ev-green)!important}
+html[data-theme="eva01"] #tw-sidenav .sidebar-section-icon{color:var(--ev-purple-hi)!important}
+
+/* Painéis: placa de blindagem com cantos chanfrados e tarja de aviso */
+html[data-theme="eva01"] :is(.card,.modal-box,.stats,.collapse,.mockup-window,.acc-card,.acc-hero,.rid-card,.rid-flowbar,.am-panel,.am-flowbar,.ust-panel,.ust-kpi,.auth,.system-flow){
+  border:1px solid var(--ev-line)!important;color:var(--ev-text)!important;backdrop-filter:none!important;
+  background-color:rgba(21,15,32,.94)!important;
+  background-image:linear-gradient(180deg,rgba(124,63,201,.14),transparent 38%)!important;
+  box-shadow:inset 0 2px 0 var(--ev-purple),0 10px 24px rgba(0,0,0,.3)!important}
+html[data-theme="eva01"] .modal-box{border-color:var(--ev-line-strong)!important;box-shadow:inset 0 2px 0 var(--ev-orange),0 24px 60px rgba(0,0,0,.65),0 0 40px rgba(124,63,201,.2)!important}
+html[data-theme="eva01"] .modal-box::before{content:"";display:block;height:6px;margin:-1.5rem -1.5rem 1rem;
+  background:repeating-linear-gradient(135deg,var(--ev-orange) 0 10px,#1a0b00 10px 20px);opacity:.85}
+html[data-theme="eva01"] .modal-backdrop,html[data-theme="eva01"] .modal{background-color:rgba(5,3,9,.72)!important}
+html[data-theme="eva01"] :is(.dropdown-content,.alert,.toast>*){border:1px solid var(--ev-line)!important;background:var(--ev-panel)!important;color:var(--ev-text)!important}
+
+/* Botões */
+html[data-theme="eva01"] .btn{border:1px solid #3b2d57!important;background:#1d1530!important;color:var(--ev-text)!important;box-shadow:none!important}
+html[data-theme="eva01"] .btn-ghost{border-color:transparent!important;background:transparent!important}
+html[data-theme="eva01"] .btn:is(:hover,:focus-visible){border-color:var(--ev-green)!important;background:#271c40!important;color:var(--ev-green)!important;box-shadow:0 0 12px rgba(141,255,47,.2)!important}
+html[data-theme="eva01"] :is(.btn-primary,.btn-active){border-color:var(--ev-purple-hi)!important;background:linear-gradient(180deg,#9457e0,#6a31b0)!important;color:#fff!important;box-shadow:0 0 14px rgba(124,63,201,.4)!important}
+html[data-theme="eva01"] :is(.btn-primary,.btn-active) *{color:#fff!important}
+html[data-theme="eva01"] .btn-primary:is(:hover,:focus-visible){background:linear-gradient(180deg,#a56cf0,#7c3fc9)!important;color:#fff!important;box-shadow:0 0 20px rgba(141,255,47,.35)!important}
+html[data-theme="eva01"] :is(.btn-error,.btn-warning){border-color:var(--ev-orange)!important;color:#ff9a5c!important;background:rgba(255,106,19,.1)!important}
+html[data-theme="eva01"] :is(.btn:disabled,.btn-disabled,.btn[disabled]){border-style:dashed!important;background:transparent!important;color:var(--ev-muted)!important;box-shadow:none!important}
+
+/* Campos */
+html[data-theme="eva01"] :is(.input,.textarea,.select,.file-input){border:1px solid #3b2d57!important;background:#0f0a19!important;color:var(--ev-text)!important;caret-color:var(--ev-green);box-shadow:inset 0 1px 3px rgba(0,0,0,.45)!important}
+html[data-theme="eva01"] :is(.input,.textarea,.select,.file-input):is(:focus,:focus-within){border-color:var(--ev-green)!important;outline:2px solid rgba(141,255,47,.2)!important;outline-offset:1px!important}
+html[data-theme="eva01"] :is(input,textarea)::placeholder{color:#6f6488!important}
+html[data-theme="eva01"] :is(.input-error,.select-error,.textarea-error){border-color:var(--ev-red)!important}
+html[data-theme="eva01"] :is(.checkbox,.radio){border-color:var(--ev-green)!important}
+html[data-theme="eva01"] :is(.checkbox,.radio):checked{background-color:var(--ev-green)!important}
+
+/* Seleção e opções */
+html[data-theme="eva01"] :is(.menu li>a,.dropdown-content a,.navbar-switcher-link,.qapp-command-results li,.system-select-button,.central-recent-list a,.rid-choice,.rid-tile,.rid-version,
+  .am-choice,.am-brand,.am-option,.tab,.theme-option):is(:hover,:focus-visible,[aria-selected="true"]),
+html[data-theme="eva01"] :is(.am-option.is-active,.rid-opt:has(input:checked),.ust-segment [aria-pressed="true"],.tab-active,.menu .active){
+  border-color:var(--ev-green)!important;background:linear-gradient(90deg,rgba(124,63,201,.3),rgba(124,63,201,.05))!important;color:var(--ev-green)!important;
+  box-shadow:inset 3px 0 0 var(--ev-green),0 0 14px rgba(124,63,201,.2)!important;transform:none!important}
+html[data-theme="eva01"] :is(.system-select-button--tile,.rid-part,.am-part,.rid-opt,.am-option,.am-choice,.rid-choice,.rid-version,.rid-tile,.am-brand,.central-recent-list a){
+  border:1px solid rgba(185,140,245,.22)!important;background:rgba(21,15,32,.85)!important}
+html[data-theme="eva01"] :is(.acc-tag,.rid-chip,.am-chip){border:1px solid var(--ev-line)!important;background:rgba(124,63,201,.12)!important;color:var(--ev-text)!important}
+
+/* Linha de produção */
+html[data-theme="eva01"] .system-flow-step::after{background:repeating-linear-gradient(90deg,var(--ev-green) 0 10px,transparent 10px 16px)!important;opacity:.7}
+html[data-theme="eva01"] .system-select-button--station .system-select-icon{border:2px solid var(--ev-purple-hi)!important;background:radial-gradient(circle,#1d1530,#0b0812)!important;box-shadow:0 0 16px rgba(124,63,201,.4),inset 0 0 10px rgba(0,0,0,.8)!important}
+
+/* Tabelas */
+html[data-theme="eva01"] .table{background:transparent!important;color:var(--ev-text)!important}
+html[data-theme="eva01"] .table :is(thead,tfoot) :is(th,td),html[data-theme="eva01"] .table thead tr{background:#241a3a!important;color:var(--ev-green)!important;border-bottom:1px solid var(--ev-line-strong)!important}
+html[data-theme="eva01"] .table :is(th,td),html[data-theme="eva01"] table tr{border-color:rgba(185,140,245,.14)!important}
+html[data-theme="eva01"] .table tbody tr{background-color:#150f20!important;color:var(--ev-text)!important}
+html[data-theme="eva01"] .table-zebra tbody tr:nth-child(even),html[data-theme="eva01"] .table tbody tr:nth-child(even){background-color:#191228!important}
+html[data-theme="eva01"] .table tbody tr:hover,html[data-theme="eva01"] .table tbody tr:hover td{background:#2a1f45!important;box-shadow:inset 3px 0 0 var(--ev-green)}
+
+/* Selos e alertas */
+html[data-theme="eva01"] .badge{border:1px solid currentColor!important;background:transparent!important}
+html[data-theme="eva01"] :is(.badge-primary,.badge-accent){color:var(--ev-purple-hi)!important}
+html[data-theme="eva01"] :is(.badge-success,.badge-secondary){color:var(--ev-green)!important}
+html[data-theme="eva01"] :is(.badge-info,.badge-outline){color:#7fe3ee!important}
+html[data-theme="eva01"] .badge-warning{color:#ffc84d!important}
+html[data-theme="eva01"] .badge-error{color:#ff7a85!important}
+html[data-theme="eva01"] :is(.badge-ghost,.badge-neutral){color:var(--ev-muted)!important}
+html[data-theme="eva01"] :is(.alert-error,.alert-warning){border-color:var(--ev-orange)!important;box-shadow:inset 3px 0 0 var(--ev-orange)!important}
+html[data-theme="eva01"] :is(.alert-success,.alert-info){border-color:var(--ev-green)!important;box-shadow:inset 3px 0 0 var(--ev-green)!important}
+html[data-theme="eva01"] :is(.text-base-content\/50,.text-base-content\/55,.text-base-content\/60,.text-base-content\/70,.text-muted){color:var(--ev-muted)!important}
+
+/* Barras */
+html[data-theme="eva01"] :is(.progress,.system-progress,.acc-bar){background:#0f0a19!important;box-shadow:inset 0 0 0 1px rgba(185,140,245,.25)}
+html[data-theme="eva01"] .progress::-webkit-progress-value,html[data-theme="eva01"] :is(.system-progress>span,.acc-bar-interact){background:linear-gradient(90deg,#7c3fc9,#8dff2f)!important;box-shadow:0 0 8px rgba(141,255,47,.4)}
+html[data-theme="eva01"] .acc-bar-view{background:rgba(185,140,245,.5)!important}
+html[data-theme="eva01"] .progress::-moz-progress-bar{background:#7c3fc9!important}
+
+/* Imagens decorativas (evidências ficam intactas) */
+html[data-theme="eva01"] :is(.system-select-icon img,.rid-tile-media img,.am-brand-media img,.auth-logo){filter:drop-shadow(0 0 6px rgba(124,63,201,.5))}
+
+/* Barra de rolagem */
+html[data-theme="eva01"] ::-webkit-scrollbar{width:10px;height:10px}
+html[data-theme="eva01"] ::-webkit-scrollbar-track{background:#0b0812}
+html[data-theme="eva01"] ::-webkit-scrollbar-thumb{background:#4a2c78;border:2px solid #0b0812;border-radius:3px}
+html[data-theme="eva01"] ::-webkit-scrollbar-thumb:hover{background:var(--ev-green)}
+
+/* Compatibilidade: linhas da tabela SGQ mantêm o significado das cores. */
+html[data-theme="eva01"] #impacto-master-table .impacto-row-concluido{background-color:#142414!important;box-shadow:inset 3px 0 0 #7ee83a}
+html[data-theme="eva01"] #impacto-master-table .impacto-row-improcedente{background-color:#2a1a14!important;box-shadow:inset 3px 0 0 #ff6a13}
+html[data-theme="eva01"] #impacto-master-table .impacto-row-processo{background-color:#2a2410!important;box-shadow:inset 3px 0 0 #ffb000}
+html[data-theme="eva01"] #impacto-master-table .impacto-row-sem-tratativa{background-color:#1e1a28!important;box-shadow:inset 3px 0 0 #8a82a0}
+html[data-theme="eva01"] #impacto-master-table .impacto-row-validacao{background-color:#122229!important;box-shadow:inset 3px 0 0 #3fd0e0}
+html[data-theme="eva01"] #impacto-master-table .impacto-row-nao-avaliado{background-color:#150f20!important}
+
+@media (prefers-contrast:more){
+  html[data-theme="eva01"]{--ev-line:rgba(141,255,47,.6);--ev-muted:#cfc6e0}
+  html[data-theme="eva01"] body{background-image:none!important}
+}

@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block title %}SQE - Sub-Partes - Estoque{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/subpartes.css', v='20261030c') }}">
+
+<div id="estoque-root"
+     class="sp-page space-y-4 px-3 py-5 sm:px-5"
+     data-url="{{ url_for('main.sq_subpartes_estoque_data') }}"
+     data-export-url="{{ url_for('main.sq_subpartes_estoque_exportar') }}"
+     data-catalogo-url="{{ url_for('main.sq_subpartes_subcomponentes') }}">
+
+  <header class="flex flex-col gap-3 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="min-w-0">
+      <p class="sp-kicker"><i class="bi bi-diagram-3" aria-hidden="true"></i>SQE · Sub-Partes</p>
+      <h1 class="sp-title mt-1">Estoque de Sub-Partes</h1>
+      <p class="mt-1 text-sm text-base-content/60">Saldo por sub-parte e por endereço. Entradas e saídas são feitas nas páginas SC de movimentação.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="{{ url_for('main.sq_subpartes_sc_entradas' if is_basic_user else 'main.sq_subpartes_sc_gestao') }}" class="btn btn-outline btn-sm gap-2">
+        <i class="bi bi-arrow-left-right" aria-hidden="true"></i>{{ 'SC - Entradas' if is_basic_user else 'Gestão de movimentação' }}
+      </a>
+      <button id="estoque-refresh" type="button" class="btn btn-ghost btn-sm gap-2" title="Atualizar dados">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar
+      </button>
+      <button id="estoque-export" type="button" class="btn btn-primary btn-sm gap-2">
+        <i class="bi bi-file-earmark-excel" aria-hidden="true"></i>Exportar XLSX
+      </button>
+    </div>
+  </header>
+
+  <section class="sp-panel grid grid-cols-3" aria-label="Resumo do filtro atual">
+    <div class="sp-stat"><p class="sp-stat-label">Sub-partes com saldo</p><p id="estoque-kpi-itens" class="sp-stat-value">—</p></div>
+    <div class="sp-stat"><p class="sp-stat-label">Peças em estoque</p><p id="estoque-kpi-pecas" class="sp-stat-value">—</p></div>
+    <div class="sp-stat"><p class="sp-stat-label">Endereços ocupados</p><p id="estoque-kpi-enderecos" class="sp-stat-value">—</p></div>
+  </section>
+
+  <section class="sp-panel p-3 sm:p-4" aria-label="Filtros">
+    <div class="grid gap-2 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_170px_190px_200px_auto]">
+      <label class="input input-bordered input-sm flex items-center gap-2 md:col-span-2 xl:col-span-1">
+        <i class="bi bi-search text-base-content/45" aria-hidden="true"></i>
+        <input id="estoque-search" type="search" class="min-w-0 grow" placeholder="Buscar sub-parte, peça ou endereço" aria-label="Buscar no estoque">
+      </label>
+      <select id="estoque-marca" class="select select-bordered select-sm" aria-label="Filtrar por marca">
+        <option value="">Todas as marcas</option>
+      </select>
+      <select id="estoque-modelo" class="select select-bordered select-sm" aria-label="Filtrar por modelo">
+        <option value="">Todos os modelos</option>
+      </select>
+      <select id="estoque-sort" class="select select-bordered select-sm" aria-label="Ordenar por">
+        <option value="marca">Marca e Sub Number</option>
+        <option value="qtd_desc">Maior saldo</option>
+        <option value="entrada_desc">Entrada mais recente</option>
+        <option value="entrada_asc">Entrada mais antiga</option>
+      </select>
+      <button id="estoque-clear" type="button" class="btn btn-ghost btn-sm" disabled>Limpar</button>
+    </div>
+  </section>
+
+  <section class="sp-panel overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-3 py-2 sm:px-4">
+      <p id="estoque-count" class="text-sm text-base-content/70" aria-live="polite">Carregando...</p>
+      <label class="flex items-center gap-2 text-xs text-base-content/60">
+        Itens por página
+        <select id="estoque-per-page" class="select select-bordered select-xs">
+          <option value="25" selected>25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </label>
+    </div>
+    <div class="sp-table-wrap">
+      <table class="sp-table table table-sm">
+        <thead>
+          <tr>
+            <th class="w-8"><span class="sr-only">Expandir</span></th>
+            <th class="w-14">Foto</th>
+            <th>Sub-parte</th>
+            <th>Peça</th>
+            <th>Modelo / Marca</th>
+            <th>Endereços</th>
+            <th>Última entrada</th>
+            <th class="text-right">Qtd</th>
+          </tr>
+        </thead>
+        <tbody id="estoque-tbody">
+          <tr><td colspan="8" class="py-10 text-center text-sm text-base-content/60"><span class="loading loading-spinner loading-sm mr-2 align-middle"></span>Carregando estoque...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-base-300 px-3 py-2 sm:px-4">
+      <span id="estoque-page-info" class="text-xs text-base-content/60">—</span>
+      <div class="join">
+        <button id="e-pg-first" type="button" class="btn btn-sm join-item" aria-label="Primeira página"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></button>
+        <button id="e-pg-prev" type="button" class="btn btn-sm join-item" aria-label="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <button id="e-pg-next" type="button" class="btn btn-sm join-item" aria-label="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        <button id="e-pg-last" type="button" class="btn btn-sm join-item" aria-label="Última página"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/sqe/subpartes/estoque.js') }}?v=20261030a"></script>
+{% endblock %}

@@ -1,0 +1,492 @@
+{% extends 'base.html' %}
+{% set predios_lancamento = ['BODY SHOP', 'PAINT SHOP', 'TRIM SHOP', 'SMALL PARTS', 'FAI', 'PDI', 'WH01', 'WH180', 'PRÉDIO 11', 'DOOWON', 'RG LOG'] %}
+
+{% block title %}Registros - Lançamento{% endblock %}
+
+{% block content %}
+<style>
+  .lc-page { width: min(1320px, 100%); margin: 0 auto; }
+  .lc-panel { border: 1px solid oklch(var(--b3) / .85); border-radius: 8px; background: oklch(var(--b1)); }
+  .lc-tile { display: flex; align-items: flex-start; gap: 1rem; width: 100%; padding: 1rem 1.25rem; border: 1px solid oklch(var(--b3)); border-radius: 8px; background: oklch(var(--b1)); color: oklch(var(--bc)); text-align: left; transition: border-color .15s ease, background-color .15s ease, transform .15s ease; }
+  .lc-tile:hover, .lc-tile:focus-visible { border-color: oklch(var(--p)); background: oklch(var(--p) / .05); transform: translateY(-1px); outline: none; }
+  @media (min-width: 768px) { .lc-tile { min-height: 8.5rem; padding: 1.25rem; } }
+  .lc-tile-icon { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; flex-shrink: 0; border-radius: 8px; }
+  .lc-page .lc-predio { height: auto; min-height: 4rem; justify-content: flex-start; gap: .75rem; font-weight: 700; }
+  .lc-steps .step { font-size: .75rem; }
+  @media (min-width: 1024px) { .lc-flowbar { position: sticky; top: calc(var(--nav-height, 0px) + .25rem); z-index: 20; } }
+</style>
+
+<div id="lancamento-root" class="lc-page space-y-4"
+  data-rotas-url="{{ url_for('main.sq_registros_lancamento_rotas_data') }}"
+  data-rotas-start-url="{{ url_for('main.sq_registros_lancamento_rotas_start') }}"
+  data-atendimento-url="{{ url_for('main.sq_registros_atendimento_linha_create') }}">
+
+  <header class="flex min-w-0 items-start gap-3 border-b border-base-300 pb-4">
+    <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+      <span class="material-icons text-2xl">edit_note</span>
+    </span>
+    <div class="min-w-0">
+      <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">SQE · Registros</p>
+      <h1 class="page-title m-0 mt-1">Lançamento</h1>
+      <p class="mt-1 text-sm text-base-content/60">Registre retrabalhos, inspeções, a execução de rotas e atendimentos à linha.</p>
+    </div>
+  </header>
+
+  <!-- Barra de fluxo: modo, etapas e seleção (atualizada por lancamento_shell.js) -->
+  <div id="lc-flowbar" class="lc-flowbar lc-panel hidden flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+    <div class="flex min-w-0 flex-wrap items-center gap-2">
+      <span id="lc-flow-mode" class="badge badge-lg gap-1 font-semibold"></span>
+      <span id="lc-flow-title" class="text-sm font-semibold text-base-content/70"></span>
+      <span id="lc-flow-chips" class="flex flex-wrap gap-1"></span>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <ul id="lc-flow-steps" class="lc-steps steps steps-horizontal hidden" aria-label="Etapas do lançamento">
+        <li class="step" data-flow-step="0">Prédio</li>
+        <li class="step" data-flow-step="1">Marca</li>
+        <li class="step" data-flow-step="2">ID</li>
+        <li class="step" data-flow-step="3">Lançar</li>
+      </ul>
+      <button id="lc-flow-home" type="button" class="btn btn-outline btn-sm gap-1" data-rotas-home>
+        <span class="material-icons text-base">home</span>Início
+      </button>
+    </div>
+  </div>
+
+  <div class="w-full space-y-4">
+    <div id="hero-section" class="space-y-4">
+      <button id="btn-rotas-andamento" type="button" class="lc-panel hidden flex w-full items-center gap-3 border-warning bg-warning/10 px-4 py-3 text-left transition hover:bg-warning/20">
+        <span class="lc-tile-icon h-10 w-10 bg-warning text-warning-content"><span class="material-icons">pending_actions</span></span>
+        <span class="min-w-0 flex-1">
+          <strong class="block">Rotas em Andamento <span id="rotas-andamento-count" class="badge badge-warning ml-1">0</span></strong>
+          <span class="text-sm text-base-content/65">Você tem rotas abertas. Toque para encerrar informando Status e quantidades.</span>
+        </span>
+        <span class="material-icons text-base-content/50">chevron_right</span>
+      </button>
+
+      <div class="lc-panel p-4 sm:p-5">
+        <h2 class="text-lg font-black">O que você vai registrar?</h2>
+        <p class="text-sm text-base-content/60">Escolha o tipo. Em seguida, selecione prédio, marca e o ID ativo, ou uma rota cadastrada.</p>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <button id="btn-retrabalho" type="button" class="lc-tile">
+            <span class="lc-tile-icon bg-primary/10 text-primary"><span class="material-icons text-3xl">build</span></span>
+            <span class="min-w-0">
+              <strong class="block text-lg">Retrabalho</strong>
+              <span class="mt-1 block text-sm text-base-content/60">Quantidade retrabalhada em um ID REP ativo.</span>
+            </span>
+          </button>
+          <button id="btn-inspecao" type="button" class="lc-tile">
+            <span class="lc-tile-icon bg-neutral/10 text-neutral"><span class="material-icons text-3xl">assignment_turned_in</span></span>
+            <span class="min-w-0">
+              <strong class="block text-lg">Inspeção</strong>
+              <span class="mt-1 block text-sm text-base-content/60">Quantidades OK e NG em um ID INSP ativo.</span>
+            </span>
+          </button>
+          <button id="btn-rotas" type="button" class="lc-tile">
+            <span class="lc-tile-icon bg-info/10 text-info"><span class="material-icons text-3xl">alt_route</span></span>
+            <span class="min-w-0">
+              <strong class="block text-lg">Rotas</strong>
+              <span class="mt-1 block text-sm text-base-content/60">Iniciar uma rota cadastrada; o tempo é registrado até o encerramento.</span>
+            </span>
+          </button>
+          <button id="btn-atendimento" type="button" class="lc-tile">
+            <span class="lc-tile-icon bg-warning/15 text-warning"><span class="material-icons text-3xl">support_agent</span></span>
+            <span class="min-w-0">
+              <strong class="block text-lg">Atendimento a Linha</strong>
+              <span class="mt-1 block text-sm text-base-content/60">Chamado da linha: peça inspecionada, resultado e tempo gasto.</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rotas -->
+    <div id="rotas-section" class="space-y-4 hidden">
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="button" class="btn btn-outline btn-sm gap-1" data-rotas-home>
+          <span class="material-icons text-base">arrow_back</span>Voltar
+        </button>
+        <h3 class="text-lg font-semibold">Selecione a rota</h3>
+      </div>
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <label class="input input-bordered flex flex-1 items-center gap-2">
+          <span class="material-icons text-base text-base-content/40">search</span>
+          <input id="rotas-search" type="search" class="min-w-0 grow" placeholder="ID, modelo, Part Number, descrição..." aria-label="Buscar rota">
+        </label>
+        <select id="rotas-predio" class="select select-bordered sm:w-52" aria-label="Filtrar por prédio">
+          <option value="">Prédio (todos)</option>
+        </select>
+      </div>
+      <div id="rotas-state" class="hidden rounded-lg border border-dashed border-base-300 p-8 text-center text-sm text-base-content/60"></div>
+      <div id="rotas-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </div>
+
+    <div id="rota-detail-section" class="mx-auto max-w-2xl space-y-4 hidden">
+      <div class="lc-panel">
+        <div class="flex flex-wrap items-start justify-between gap-2 border-b border-base-300 px-5 py-4">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-[0.15em] text-primary">Dados da rota</p>
+            <h3 id="rota-detail-id" class="mt-1 font-mono text-xl font-bold text-primary"></h3>
+          </div>
+          <span id="rota-detail-predio" class="badge badge-outline"></span>
+        </div>
+        <div class="space-y-4 p-5">
+          <dl class="grid gap-3 sm:grid-cols-2">
+            <div class="rounded-lg border border-base-300 p-3"><dt class="text-xs font-semibold uppercase text-base-content/50">Modelo</dt><dd id="rota-detail-modelo" class="mt-1 font-semibold"></dd></div>
+            <div class="rounded-lg border border-base-300 p-3"><dt class="text-xs font-semibold uppercase text-base-content/50">Part Number</dt><dd id="rota-detail-pn" class="mt-1 font-mono font-semibold"></dd></div>
+            <div class="rounded-lg border border-base-300 p-3 sm:col-span-2"><dt class="text-xs font-semibold uppercase text-base-content/50">Part Name</dt><dd id="rota-detail-name" class="mt-1 font-semibold"></dd></div>
+            <div class="rounded-lg border border-base-300 p-3 sm:col-span-2"><dt class="text-xs font-semibold uppercase text-base-content/50">Descrição</dt><dd id="rota-detail-descricao" class="mt-1 whitespace-pre-line"></dd></div>
+          </dl>
+          <div id="rota-detail-running" class="alert alert-warning hidden">
+            <span class="material-icons">pending_actions</span>
+            <span>Esta rota já está em andamento para você. Encerre-a em "Rotas em Andamento".</span>
+          </div>
+          <div class="grid gap-2 sm:grid-cols-2">
+            <button id="rota-start" type="button" class="btn btn-primary btn-lg gap-2">
+              <span class="material-icons">play_arrow</span>Iniciar Rota
+            </button>
+            <button id="rota-detail-back" type="button" class="btn btn-outline btn-lg gap-2">
+              <span class="material-icons">arrow_back</span>Voltar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="rotas-andamento-section" class="space-y-4 hidden">
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="button" class="btn btn-outline btn-sm gap-1" data-rotas-home>
+          <span class="material-icons text-base">arrow_back</span>Voltar
+        </button>
+        <div>
+          <h3 class="text-lg font-semibold">Selecione a rota para encerrar</h3>
+          <p class="text-xs text-base-content/60">Rotas abertas há 4 horas ou mais são encerradas automaticamente.</p>
+        </div>
+      </div>
+      <div id="andamento-state" class="hidden rounded-lg border border-dashed border-base-300 p-8 text-center text-sm text-base-content/60"></div>
+      <div id="andamento-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </div>
+
+    <!-- Atendimento a Linha (lancamento_atendimento.js) -->
+    <div id="atendimento-section" class="mx-auto max-w-3xl space-y-4 hidden">
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="button" class="btn btn-outline btn-sm gap-1" data-atendimento-home>
+          <span class="material-icons text-base">arrow_back</span>Voltar
+        </button>
+        <div>
+          <h3 class="text-lg font-semibold">Atendimento a Linha</h3>
+          <p class="text-sm text-base-content/60">Registre o chamado atendido. Colaborador e data são preenchidos pelo sistema.</p>
+        </div>
+      </div>
+
+      <form id="atendimento-form" class="lc-panel" novalidate>
+        <div class="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+          <label class="form-control">
+            <span class="label-text mb-1 text-sm font-semibold">Colaborador</span>
+            <span class="input input-bordered flex items-center gap-2 bg-base-200/70" title="Preenchido automaticamente">
+              <span class="material-icons text-base text-base-content/45" aria-hidden="true">lock</span>
+              <input id="atendimento-colaborador" aria-label="Colaborador (automático)" class="min-w-0 grow cursor-default bg-transparent" readonly aria-readonly="true" tabindex="-1" value="Carregando...">
+            </span>
+          </label>
+          <label class="form-control">
+            <span class="label-text mb-1 text-sm font-semibold">Data</span>
+            <span class="input input-bordered flex items-center gap-2 bg-base-200/70" title="Registrada no momento do salvamento">
+              <span class="material-icons text-base text-base-content/45" aria-hidden="true">lock</span>
+              <input id="atendimento-data" aria-label="Data (automática)" class="min-w-0 grow cursor-default bg-transparent" readonly aria-readonly="true" tabindex="-1" value="—">
+            </span>
+          </label>
+
+          <label class="form-control">
+            <span class="label-text mb-1 text-sm font-semibold">Prédio <span class="text-error">*</span></span>
+            <select id="atendimento-predio" name="predio" class="select select-bordered w-full" required>
+              <option value="">Selecione</option>
+            </select>
+          </label>
+          <label class="form-control">
+            <span class="label-text mb-1 text-sm font-semibold">Nome do solicitante <span class="text-error">*</span></span>
+            <input id="atendimento-solicitante" name="nome_solicitante" class="input input-bordered w-full" maxlength="120" autocomplete="off" required placeholder="Quem chamou o inspetor">
+          </label>
+
+          <label class="form-control sm:col-span-2">
+            <span class="label-text mb-1 text-sm font-semibold">Peça inspecionada <span class="text-error">*</span></span>
+            <input id="atendimento-peca" name="peca_inspecionada" class="input input-bordered w-full" maxlength="200" autocomplete="off" required placeholder="Part Number e/ou nome da peça">
+          </label>
+
+          <label class="form-control">
+            <span class="label-text mb-1 text-sm font-semibold">Resultado da inspeção <span class="text-error">*</span></span>
+            <select id="atendimento-resultado" name="resultado_inspecao" class="select select-bordered w-full" required>
+              <option value="">Selecione</option>
+            </select>
+          </label>
+          <div class="form-control">
+            <label for="atendimento-tempo" class="label-text mb-1 text-sm font-semibold">Tempo gasto (minutos) <span class="text-error">*</span></label>
+            <div class="join w-full">
+              <input id="atendimento-tempo" name="tempo_gasto_min" type="number" inputmode="decimal" min="0.1" max="1440" step="0.1" class="input input-bordered join-item w-full" required placeholder="Ex.: 15">
+              <span class="btn join-item no-animation pointer-events-none">min</span>
+            </div>
+            <div class="mt-2 flex flex-wrap gap-1" aria-label="Atalhos de tempo">
+              {% for minutos in [5, 10, 15, 30, 60] %}
+              <button type="button" class="btn btn-xs btn-outline" data-atendimento-tempo="{{ minutos }}">{{ minutos }} min</button>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-col-reverse gap-2 border-t border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <p id="atendimento-last" class="text-xs text-base-content/60"></p>
+          <div class="flex gap-2">
+            <button type="button" class="btn btn-ghost" data-atendimento-home>Cancelar</button>
+            <button id="atendimento-submit" type="submit" class="btn btn-primary gap-2">
+              <span class="material-icons text-base">save</span>Salvar atendimento
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Retrabalho / Inspeção: prédio → marca → ID → lançamento -->
+    <div id="predio-section" class="space-y-4 hidden">
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="predio-back" type="button" class="btn btn-outline btn-sm gap-1">
+          <span class="material-icons text-base">arrow_back</span>Voltar
+        </button>
+        <div>
+          <h3 class="text-lg font-semibold">Selecione o prédio</h3>
+          <p class="text-sm text-base-content/60">Onde o registro será lançado.</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {% for predio in predios_lancamento %}
+        <button type="button" class="btn btn-outline lc-predio" data-predio="{{ predio }}">
+          <span class="material-icons text-xl opacity-60">factory</span>{{ predio }}
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div id="brand-section" class="space-y-4 hidden">
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="brand-back" type="button" class="btn btn-outline btn-sm gap-1">
+          <span class="material-icons text-base">arrow_back</span>Voltar
+        </button>
+        <div>
+          <h3 class="text-lg font-semibold">Selecione a marca</h3>
+          <p class="text-sm text-base-content/60">Marcas com IDs ativos no prédio escolhido.</p>
+        </div>
+        <div id="brands-loading" class="ml-auto hidden flex items-center gap-2 text-sm text-base-content/70">
+          <span class="loading loading-spinner loading-xs"></span>
+          <span>Carregando...</span>
+        </div>
+      </div>
+      <div id="brand-empty" class="alert alert-warning hidden">
+        <span class="material-icons">warning</span>
+        <div>
+          <h4 class="font-semibold">Nenhuma marca encontrada</h4>
+          <p class="text-sm">Cadastre IDs em Registros › Cadastro - Atividades para este tipo.</p>
+        </div>
+      </div>
+      <div id="brand-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </div>
+
+    <div id="cards-section" class="space-y-4 hidden">
+      <div id="cards-header" class="flex flex-wrap items-center gap-3">
+        <button id="cards-back" type="button" class="btn btn-outline btn-sm gap-1">
+          <span class="material-icons text-base">arrow_back</span>Voltar
+        </button>
+        <div class="min-w-0">
+          <h3 class="text-lg font-semibold">Escolha um ID</h3>
+          <p id="cards-hint" class="text-sm text-base-content/60">IDs ativos filtrados por prédio e marca.</p>
+        </div>
+        <div class="hidden" aria-hidden="true"><!-- lidos por lancamento.js e pela barra de fluxo -->
+          <div id="cards-predio" class="badge badge-outline hidden"></div>
+          <div id="cards-brand" class="badge badge-outline hidden"></div>
+        </div>
+        <div id="cards-loading" class="hidden flex items-center gap-2 text-sm text-base-content/70">
+          <span class="loading loading-spinner loading-xs"></span>
+          <span>Carregando...</span>
+        </div>
+      </div>
+
+      <div class="form-control w-full">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <label class="input input-bordered flex flex-1 items-center gap-2" for="cards-search">
+            <span class="material-icons text-base text-base-content/40">search</span>
+            <input id="cards-search" type="search" placeholder="ID, peça, problema..." class="min-w-0 grow" aria-label="Pesquisar IDs" />
+          </label>
+          <select id="cards-modelo" class="select select-bordered w-full sm:w-56" aria-label="Filtrar por modelo">
+            <option value="">Modelo (todos)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="cards-empty" class="alert alert-warning hidden">
+        <span class="material-icons">warning</span>
+        <div>
+          <h4 class="font-semibold">Nenhum ID encontrado</h4>
+          <p class="text-sm">Cadastre IDs em Registros › Cadastro - Atividades para este tipo.</p>
+        </div>
+      </div>
+
+      <div id="cards-grid" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"></div>
+
+      <div id="form-section" class="lc-panel mx-auto hidden max-w-3xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 px-5 py-4">
+          <div class="flex items-center gap-3">
+            <button id="form-back" type="button" class="btn btn-outline btn-sm gap-1">
+              <span class="material-icons text-base">arrow_back</span>Voltar
+            </button>
+            <div>
+              <h3 class="text-lg font-semibold">Lançar registro</h3>
+              <p class="text-sm text-base-content/60">Confira o ID e preencha as quantidades.</p>
+            </div>
+          </div>
+          <span class="badge badge-primary badge-lg" id="form-mode">-</span>
+        </div>
+
+        <div class="space-y-4 p-5">
+          <dl class="grid gap-2 rounded-lg border border-base-300 bg-base-200/50 p-3 text-sm sm:grid-cols-2" id="form-summary">
+            <div><dt class="text-xs font-semibold uppercase text-base-content/50">ID</dt><dd class="font-mono font-bold text-primary" data-summary="display_id">ID</dd></div>
+            <div><dt class="text-xs font-semibold uppercase text-base-content/50">Part Number</dt><dd class="font-mono font-semibold" data-summary="part_number">PN</dd></div>
+            <div class="sm:col-span-2"><dt class="text-xs font-semibold uppercase text-base-content/50">Peça</dt><dd class="font-semibold" data-summary="part_name">Peça</dd></div>
+            <div class="sm:col-span-2"><dt class="text-xs font-semibold uppercase text-base-content/50">Problema</dt><dd data-summary="problema">Problema</dd></div>
+            <div class="sm:col-span-2"><dt class="text-xs font-semibold uppercase text-base-content/50">Atividade</dt><dd data-summary="atividade">Atividade</dd></div>
+          </dl>
+
+          <form id="lancamento-form" class="grid gap-3 sm:grid-cols-2">
+            <div id="field-quantidade" class="form-control">
+              <label class="label" for="input-quantidade">
+                <span class="label-text font-semibold">Quantidade <span class="text-error">*</span></span>
+              </label>
+              <input id="input-quantidade" type="number" min="1" inputmode="numeric" class="input input-bordered input-lg" placeholder="Ex: 10" />
+            </div>
+            <div id="field-quantidade-ok" class="form-control hidden">
+              <label class="label" for="input-quantidade-ok">
+                <span class="label-text font-semibold">Quantidade OK <span class="text-error">*</span></span>
+              </label>
+              <input id="input-quantidade-ok" type="number" min="0" inputmode="numeric" class="input input-bordered input-lg" placeholder="Ex: 10" />
+            </div>
+            <div id="field-quantidade-ng" class="form-control hidden">
+              <label class="label" for="input-quantidade-ng">
+                <span class="label-text font-semibold">Quantidade NG <span class="text-error">*</span></span>
+              </label>
+              <input id="input-quantidade-ng" type="number" min="0" inputmode="numeric" class="input input-bordered input-lg" placeholder="Ex: 2" />
+            </div>
+            <div class="form-control relative">
+              <label class="label" for="input-lote">
+                <span class="label-text flex items-center gap-2 font-semibold">Lote <span id="input-lote-required" class="text-error">*</span>
+                  <span id="input-lote-national-hint" class="hidden text-xs font-normal text-base-content/70">Nacional: livre</span>
+                  <span id="input-lote-info-wrap" class="inline-block">
+                    <button type="button" class="btn btn-ghost btn-xs p-0 h-6 w-6 min-h-0 js-lote-info" aria-label="Ajuda sobre lote" title="Padrão de lote" aria-controls="input-lote-help">
+                      <span class="material-icons text-sm leading-none">info</span>
+                    </button>
+                  </span>
+                </span>
+              </label>
+              <input id="input-lote" type="text" class="input input-bordered font-mono" placeholder="Lote" />
+              <!-- Fora do label e com a largura do campo: não ultrapassa o formulário em nenhuma tela. -->
+              <div id="input-lote-help" role="note" class="card absolute left-0 right-0 top-full z-30 mt-1 hidden js-lote-card border border-base-200 bg-base-100 p-3 shadow-md">
+                <p class="mb-1 text-sm font-semibold">Padrão de Lote</p>
+                <p class="text-xs text-base-content/80">Chery: CT1A + 8 números (ano, mês e sequência), ex.: <span class="font-mono">CT1A25100123</span>. A 1ª letra pode ser C ou B e a 4ª, A, E, 8 ou 9. Também aceita C + 8 números, ex.: <span class="font-mono">C25100123</span>.</p>
+                <p class="mt-2 text-xs text-base-content/80">Changan: LOT + 3 números, ex.: <span class="font-mono">LOT035</span>.</p>
+              </div>
+            </div>
+            <div class="form-control">
+              <label class="label" for="input-predio">
+                <span class="label-text font-semibold">Prédio <span class="text-error">*</span></span>
+              </label>
+              <input id="input-predio" type="text" class="input input-bordered bg-base-200" readonly aria-readonly="true" placeholder="Selecionado na etapa de prédio" />
+            </div>
+            <div class="form-control sm:col-span-2">
+              <label class="label" for="input-case">
+                <span class="label-text font-semibold">Case</span>
+                <span class="label-text-alt">Opcional</span>
+              </label>
+              <input id="input-case" type="text" class="input input-bordered font-mono" placeholder="Case" />
+            </div>
+
+            <div class="flex flex-wrap justify-end gap-2 border-t border-base-300 pt-4 sm:col-span-2">
+              <button id="form-cancel" type="button" class="btn btn-ghost">Cancelar</button>
+              <button id="form-submit" type="submit" class="btn btn-primary gap-2"><span class="material-icons text-base">save</span>Salvar lançamento</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="rota-encerrar-modal" class="modal">
+    <div class="modal-box flex max-h-[90vh] w-[min(560px,calc(100vw-2rem))] max-w-none flex-col p-0">
+      <div class="flex items-start justify-between gap-3 border-b border-base-300 px-5 py-4">
+        <div>
+          <p class="text-sm text-base-content/70">Encerrar rota</p>
+          <h3 id="encerrar-title" class="font-mono text-lg font-bold text-primary"></h3>
+          <p id="encerrar-context" class="text-sm text-base-content/60"></p>
+        </div>
+        <button id="encerrar-close" type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="Fechar"><span class="material-icons text-base">close</span></button>
+      </div>
+      <form id="encerrar-form" class="flex min-h-0 flex-1 flex-col">
+        <div class="space-y-4 overflow-y-auto px-5 py-4">
+          <div class="rounded-lg bg-base-200 px-3 py-2 text-sm">
+            Início: <strong id="encerrar-inicio"></strong> · Tempo decorrido: <strong id="encerrar-tempo"></strong>
+          </div>
+          <fieldset>
+            <legend class="mb-2 text-sm font-semibold">Status <span class="text-error">*</span></legend>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="btn btn-outline btn-success btn-lg" data-status-option>
+                <input type="radio" name="encerrar-status" value="OK" class="sr-only" required>
+                <span class="material-icons">check_circle</span>OK
+              </label>
+              <label class="btn btn-outline btn-error btn-lg" data-status-option>
+                <input type="radio" name="encerrar-status" value="NG" class="sr-only">
+                <span class="material-icons">cancel</span>NG
+              </label>
+            </div>
+          </fieldset>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="form-control">
+              <span class="label-text mb-1 font-semibold">Qtd OK <span class="text-error">*</span></span>
+              <input id="encerrar-qtd-ok" type="number" min="0" max="1000000" step="1" inputmode="numeric" class="input input-bordered" required>
+            </label>
+            <label class="form-control">
+              <span class="label-text mb-1 font-semibold">Qtd NG <span class="text-error">*</span></span>
+              <input id="encerrar-qtd-ng" type="number" min="0" max="1000000" step="1" inputmode="numeric" class="input input-bordered" required>
+            </label>
+          </div>
+          <label class="form-control">
+            <span class="label-text mb-1 font-semibold">Observação</span>
+            <textarea id="encerrar-observacao" class="textarea textarea-bordered min-h-20" maxlength="2000" placeholder="Opcional"></textarea>
+          </label>
+        </div>
+        <div class="flex justify-end gap-2 border-t border-base-300 px-5 py-3">
+          <button id="encerrar-cancel" type="button" class="btn btn-ghost">Cancelar</button>
+          <button id="encerrar-submit" type="submit" class="btn btn-primary gap-2"><span class="material-icons text-base">flag</span>Encerrar rota</button>
+        </div>
+      </form>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>Fechar</button></form>
+  </dialog>
+
+  <dialog id="asset-viewer-modal" class="modal">
+    <div class="modal-box max-w-6xl w-[96vw] h-[88vh] flex flex-col gap-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="asset-viewer-title" class="font-bold text-lg">Arquivo</h3>
+          <p id="asset-viewer-subtitle" class="text-sm text-base-content/60"></p>
+        </div>
+        <form method="dialog">
+          <button class="btn btn-sm btn-circle btn-ghost" aria-label="Fechar">✕</button>
+        </form>
+      </div>
+      <div id="asset-viewer-body" class="min-h-0 flex-1 overflow-auto rounded-lg border border-base-300 bg-base-100"></div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+      <button>Fechar</button>
+    </form>
+  </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/sqe/registros/lancamento.js') }}?v=20261029-lote-ajuda"></script>
+  <script defer src="{{ url_for('static', filename='js/sqe/registros/lancamento_rotas.js') }}?v=20261028-1"></script>
+  <script defer src="{{ url_for('static', filename='js/sqe/registros/lancamento_shell.js') }}?v=20261019-2"></script>
+  <script defer src="{{ url_for('static', filename='js/sqe/registros/lancamento_atendimento.js') }}?v=20261030-cooldown"></script>
+{% endblock %}

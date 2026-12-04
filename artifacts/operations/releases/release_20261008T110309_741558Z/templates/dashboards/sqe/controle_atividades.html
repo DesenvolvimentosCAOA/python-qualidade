@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+
+{% block title %}Controle de Atividades | SQE{% endblock %}
+
+{% block content %}
+<style>
+  #controle-root {
+    --activity-blue: #128bb7;
+    --activity-cyan: #2464bb;
+    --activity-green: #169d6b;
+    --activity-amber: #c78319;
+    --activity-violet: #7957c9;
+    --activity-red: #c25258;
+    min-width: 0;
+  }
+
+  .activity-toolbar {
+    border-bottom: 1px solid oklch(var(--b3));
+    padding-block: 8px 14px;
+  }
+
+  .activity-filter-panel {
+    border: 1px solid oklch(var(--b3));
+    border-radius: 6px;
+    background: oklch(var(--b1));
+    box-shadow: 0 2px 9px color-mix(in srgb, oklch(var(--bc)) 5%, transparent);
+  }
+
+  .activity-filter-panel .input,
+  .activity-filter-panel .select { width: 100%; min-width: 0; }
+
+  .activity-kpi,
+  .activity-panel {
+    border: 1px solid color-mix(in srgb, var(--activity-accent, oklch(var(--b3))) 28%, oklch(var(--b3)));
+    background: oklch(var(--b1));
+    border-radius: 6px;
+  }
+
+  .activity-kpi {
+    min-height: 110px;
+    overflow: hidden;
+    padding: 13px 14px;
+    position: relative;
+    background: color-mix(in srgb, var(--activity-accent) 8%, oklch(var(--b1)));
+  }
+
+  .activity-kpi::before { content: none; }
+
+  .activity-kpi-icon {
+    align-items: center;
+    background: transparent;
+    border-radius: 0;
+    color: var(--activity-accent, var(--activity-blue));
+    display: inline-flex;
+    height: 22px;
+    justify-content: center;
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    width: 22px;
+  }
+
+  .activity-kpi > .flex > div {
+    min-width: 0;
+    padding-right: 20px;
+  }
+
+  .activity-kpi [id^="card-"]:not(.hidden) { font-variant-numeric: tabular-nums; letter-spacing: 0; }
+  .activity-kpi > p:last-child { color: var(--activity-accent); }
+  .activity-panel { min-width: 0; border-color: oklch(var(--b3)); box-shadow: 0 2px 9px color-mix(in srgb, oklch(var(--bc)) 4%, transparent); }
+  .activity-panel h3 { font-size: .92rem; letter-spacing: 0; }
+  .activity-chart, .activity-chart--wide { height: 280px; min-height: 280px; position: relative; }
+  .activity-section { min-width: 0; }
+  .activity-data-pill { border: 1px solid oklch(var(--b3)); border-radius: 4px; padding: 3px 8px; font-size: .7rem; color: oklch(var(--bc) / 0.58); white-space: nowrap; }
+  .activity-mode { border: 1px solid oklch(var(--b3)); border-radius: 6px; background: oklch(var(--b2)); padding: 3px; }
+  .activity-mode .btn { border: 0; border-radius: 4px; }
+  .activity-table-wrap { max-height: 410px; overflow: auto; }
+  .activity-table-wrap .table { min-width: 850px; }
+  .activity-table-wrap td { vertical-align: middle; }
+
+  @media (max-width: 767px) {
+    .activity-kpi { min-height: 108px; padding: 12px; }
+    .activity-kpi-icon { width: 20px; height: 20px; right: 9px; top: 9px; font-size: 17px; }
+    .activity-kpi > .flex > div { padding-right: 16px; }
+    .activity-kpi [id^="card-"] { overflow-wrap: anywhere; }
+    .activity-chart, .activity-chart--wide { height: 250px; min-height: 250px; }
+  }
+</style>
+
+<div id="controle-root" class="w-full min-w-0 space-y-3 pb-8">
+  <header class="activity-toolbar">
+    <div class="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
+      <div class="min-w-0 xl:w-72 xl:shrink-0">
+        <p class="text-xs font-semibold uppercase text-base-content/55">Dashboards &middot; SQE</p>
+        <div class="mt-1 flex flex-wrap items-center gap-3">
+          <h1 class="text-2xl font-black">Controle de Atividades</h1>
+        </div>
+        <p class="mt-1 text-sm text-base-content/65">Vis&atilde;o consolidada das atividades de retrabalho e inspe&ccedil;&atilde;o.</p>
+      </div>
+
+      <div class="flex flex-wrap items-end gap-2 xl:flex-nowrap xl:justify-end">
+        <div class="activity-mode flex max-w-full" role="group" aria-label="Tipo de atividade">
+          <button type="button" class="btn btn-sm btn-primary gap-2" data-tipo="retrabalho"><span class="material-icons text-base">construction</span>Retrabalho</button>
+          <button type="button" class="btn btn-sm btn-ghost gap-2" data-tipo="inspecao"><span class="material-icons text-base">fact_check</span>Inspe&ccedil;&atilde;o</button>
+        </div>
+        <span id="activity-period-label" class="badge badge-outline h-8 px-3">Todo o per&iacute;odo</span>
+        <button id="filter-toggle" type="button" class="btn btn-sm btn-outline gap-2" aria-expanded="true" aria-controls="filter-panel">
+          <span class="material-icons text-lg">filter_list</span>
+          Filtros
+          <span id="filter-count" class="badge badge-primary badge-sm hidden">0</span>
+        </button>
+        <button id="activity-refresh" type="button" class="btn btn-sm btn-primary gap-2"><span class="material-icons text-lg">refresh</span>Atualizar</button>
+      </div>
+    </div>
+  </header>
+
+  <section id="filter-panel" class="activity-filter-panel px-4 py-3">
+    <div class="grid grid-cols-1 items-end gap-2 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8">
+      <label class="form-control"><span class="mb-1 text-xs text-base-content/65">Data inicial</span><input type="date" id="filter-start" class="input input-bordered input-sm" /></label>
+      <label class="form-control"><span class="mb-1 text-xs text-base-content/65">Data final</span><input type="date" id="filter-end" class="input input-bordered input-sm" /></label>
+      <label class="form-control"><span class="mb-1 text-xs text-base-content/65">M&ecirc;s</span><select id="filter-month" class="select select-bordered select-sm"><option value="">Todos</option><option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Mar&ccedil;o</option><option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select></label>
+      <label class="form-control"><span class="mb-1 text-xs text-base-content/65">Ano</span><select id="filter-year" class="select select-bordered select-sm"><option value="">Todos</option></select></label>
+      <label class="form-control"><span class="mb-1 text-xs text-base-content/65">Pr&eacute;dio</span><select id="filter-predio" class="select select-bordered select-sm"><option value="">Todos</option></select></label>
+      <label class="form-control"><span class="mb-1 text-xs text-base-content/65">Modelo</span><select id="filter-modelo" class="select select-bordered select-sm"><option value="">Todos</option></select></label>
+      <label class="form-control"><span class="mb-1 text-xs text-base-content/65">Marca</span><select id="filter-marca" class="select select-bordered select-sm"><option value="">Todas</option></select></label>
+      <label class="form-control"><span class="mb-1 text-xs text-base-content/65">Turno</span><select id="filter-turno" class="select select-bordered select-sm"><option value="">Todos</option><option value="1o Turno">1o Turno</option><option value="2o Turno">2o Turno</option><option value="3o Turno">3o Turno</option></select></label>
+      <label class="form-control js-inspecao-filter hidden"><span class="mb-1 text-xs text-base-content/65">Quantidade</span><select id="filter-qtd-field" class="select select-bordered select-sm"><option value="">Selecionar</option><option value="qtd_ok">QTD OK</option><option value="qtd_ng">QTD NG</option><option value="qtd_ttl">QTD TTL</option></select></label>
+      <label class="form-control sm:col-span-2 lg:col-span-3 2xl:col-span-7"><span class="mb-1 text-xs text-base-content/65">Busca</span><input type="search" id="filter-search" class="input input-bordered input-sm" placeholder="Part Number, nome ou modelo" /></label>
+      <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-1 2xl:col-span-1">
+        <button id="filter-apply" type="button" class="btn btn-sm btn-primary flex-1 gap-1"><span class="material-icons text-base">check</span>Aplicar</button>
+        <button id="filter-clear" type="button" class="btn btn-sm btn-ghost btn-square" title="Limpar filtros" aria-label="Limpar filtros"><span class="material-icons text-base">filter_alt_off</span></button>
+      </div>
+    </div>
+  </section>
+
+  <div id="view-dashboard" class="space-y-3">
+    <div id="dash-loading" class="alert border border-base-300 bg-base-100 shadow-sm hidden"><span class="loading loading-spinner loading-sm text-primary"></span><span>Atualizando indicadores...</span></div>
+    <div id="dash-error" class="alert alert-error hidden"><span class="material-icons">error</span><span id="dash-error-text">Erro ao carregar dados.</span></div>
+
+    <section id="summary-cards" class="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6" aria-label="Indicadores executivos">
+      <article class="activity-kpi" style="--activity-accent: var(--activity-blue)"><div class="flex items-start justify-between gap-2"><div><p class="text-xs font-bold uppercase text-base-content/65">IDs registrados</p><p id="card-total" class="mt-2 text-2xl font-black">&mdash;</p></div><span class="activity-kpi-icon material-icons">assignment</span></div><p class="mt-1 text-xs">No recorte</p></article>
+      <article class="activity-kpi" style="--activity-accent: var(--activity-violet)"><div class="flex items-start justify-between gap-2"><div><p class="text-xs font-bold uppercase text-base-content/65">Pe&ccedil;as</p><p id="card-pecas" class="mt-2 text-2xl font-black">&mdash;</p></div><span class="activity-kpi-icon material-icons">inventory_2</span></div><p class="mt-1 text-xs"><span id="card-pieces-id">0</span> por ID</p></article>
+      <article class="activity-kpi" style="--activity-accent: var(--activity-cyan)"><div class="flex items-start justify-between gap-2"><div><p class="text-xs font-bold uppercase text-base-content/65">Horas</p><p id="card-horas" class="mt-2 text-xl font-black">&mdash;</p></div><span class="activity-kpi-icon material-icons">schedule</span></div><p class="mt-1 text-xs">Carga acumulada</p></article>
+      <article class="activity-kpi" style="--activity-accent: var(--activity-green)"><div class="flex items-start justify-between gap-2"><div><p class="text-xs font-bold uppercase text-base-content/65">Pe&ccedil;as/hora</p><p id="card-productivity" class="mt-2 text-2xl font-black">&mdash;</p></div><span class="activity-kpi-icon material-icons">speed</span></div><p class="mt-1 text-xs">Produtividade</p></article>
+      <article class="activity-kpi" style="--activity-accent: var(--activity-amber)"><div class="flex items-start justify-between gap-2"><div><p class="text-xs font-bold uppercase text-base-content/65">Hoje</p><p id="card-pecas-dia" class="mt-2 text-2xl font-black">&mdash;</p></div><span class="activity-kpi-icon material-icons">today</span></div><p class="mt-1 text-xs"><span id="card-dia">0</span> registros</p><span id="card-pecas-dia-label" class="hidden">Hoje</span><span id="card-dia-label" class="hidden">Hoje</span></article>
+      <article class="activity-kpi" style="--activity-accent: var(--activity-red)"><div class="flex items-start justify-between gap-2"><div><p class="text-xs font-bold uppercase text-base-content/65">M&eacute;dia di&aacute;ria</p><p id="card-avg" class="mt-2 text-2xl font-black">&mdash;</p></div><span class="activity-kpi-icon material-icons">show_chart</span></div><p class="mt-1 text-xs">Atividades por dia</p></article>
+    </section>
+
+    <div class="space-y-3">
+        <section class="activity-section">
+          <div class="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-4">
+            <article class="activity-panel p-4 lg:col-span-2"><div class="flex items-start justify-between gap-3"><div><h3 class="font-bold">Evolu&ccedil;&atilde;o di&aacute;ria</h3><p class="text-xs text-base-content/60">Registros e tend&ecirc;ncia</p></div><span class="activity-data-pill">30 dias</span></div><div class="activity-chart mt-2"><canvas id="chart-dia"></canvas></div></article>
+            <article class="activity-panel p-4"><div class="flex items-start justify-between gap-3"><div><h3 class="font-bold">Evolu&ccedil;&atilde;o semanal</h3><p class="text-xs text-base-content/60">Consolida&ccedil;&atilde;o por semana</p></div></div><div class="activity-chart mt-2"><canvas id="chart-semana"></canvas></div></article>
+            <article class="activity-panel p-4"><div><h3 class="font-bold">Pe&ccedil;as por turno</h3><p class="text-xs text-base-content/60">Participa&ccedil;&atilde;o por jornada</p></div><div class="activity-chart mt-2"><canvas id="chart-turno"></canvas></div></article>
+          </div>
+        </section>
+
+        <section class="activity-section">
+          <div class="grid grid-cols-1 gap-3 xl:grid-cols-2">
+            <article class="activity-panel p-4"><div class="flex items-start justify-between gap-3"><div><h3 class="font-bold">Pe&ccedil;as com maior volume</h3><p class="text-xs text-base-content/60">Quantidade registrada por PN</p></div><span class="activity-data-pill">Top 10</span></div><div class="activity-chart--wide mt-2"><canvas id="chart-part"></canvas></div></article>
+            <article class="activity-panel p-4"><div class="flex items-start justify-between gap-3"><div><h3 class="font-bold">Horas por pe&ccedil;a</h3><p class="text-xs text-base-content/60">Carga acumulada por PN</p></div><span class="activity-data-pill">Top 10</span></div><div class="activity-chart--wide mt-2"><canvas id="chart-horas-peca"></canvas></div></article>
+          </div>
+        </section>
+
+        <section id="pareto-section" class="activity-section hidden">
+          <article class="activity-panel p-4"><div class="flex items-start justify-between gap-3"><div><h3 class="font-bold">Pareto de taxa de falha</h3><p class="text-xs text-base-content/60">NG sobre o total e curva acumulada</p></div><span class="activity-data-pill">Inspe&ccedil;&atilde;o</span></div><div id="pareto-empty" class="mt-5 hidden border border-dashed border-base-300 px-4 py-8 text-center text-sm text-base-content/60">N&atilde;o h&aacute; dados suficientes para o per&iacute;odo.</div><div id="pareto-chart-wrap" class="activity-chart--wide mt-2"><canvas id="chart-pareto"></canvas></div></article>
+        </section>
+    </div>
+
+    <section class="activity-panel overflow-hidden" aria-label="Registros recentes">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-4 py-3">
+        <div><h2 class="text-sm font-bold">Acompanhamento das atividades</h2><p class="text-xs text-base-content/55">&Uacute;ltimos registros no recorte selecionado.</p></div>
+        <div class="flex items-center gap-2">
+          <span id="activity-table-count" class="badge badge-outline">0 registros</span>
+          <button id="filter-export" type="button" class="btn btn-sm btn-outline gap-1"><span class="material-icons text-base">download</span>XLSX</button>
+        </div>
+      </div>
+      <div class="activity-table-wrap">
+        <table class="table table-sm table-pin-rows">
+          <thead><tr><th>Data</th><th>ID</th><th>Pe&ccedil;a / PN</th><th>Modelo</th><th>Pr&eacute;dio</th><th>Turno</th><th>Quantidade</th><th>Tempo</th></tr></thead>
+          <tbody id="activity-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script defer src="{{ url_for('static', filename='js/dashboards/sqe/controle_atividades.js') }}?v=20260928-compact2"></script>
+{% endblock %}

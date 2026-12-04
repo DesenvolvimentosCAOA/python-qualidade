@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block title %}Cancelamento{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reclamacoes/fila.css', v='20261014a') }}">
+<div
+  id="sqe-cancelamento-root"
+  class="rq"
+  data-layout="fila"
+  data-list-url="{{ url_for('main.sq_reclamacoes_cancelamento_data') }}"
+  data-cancel-url="{{ url_for('main.sq_reclamacoes_cancelamento_cancel') }}"
+  data-can-manage-all="{{ 1 if can_manage_all else 0 }}"
+  data-allow-cancel-after-report="{{ 1 if allow_cancel_after_report else 0 }}"
+>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon tone-error" aria-hidden="true"><i class="bi bi-x-octagon"></i></span>
+      <div>
+        <p class="rq-eyebrow">SQE · Reclamações</p>
+        <h1>Cancelamento</h1>
+      </div>
+    </div>
+    <p class="rq-scope">
+      {% if allow_cancel_after_report %}
+        <i class="bi bi-shield-check" aria-hidden="true"></i> Administrador: qualquer ID, inclusive após o relatório
+      {% elif can_manage_all %}
+        <i class="bi bi-people" aria-hidden="true"></i> Você pode cancelar qualquer ID atual
+      {% else %}
+        <i class="bi bi-person" aria-hidden="true"></i> Somente IDs atuais emitidos por você
+      {% endif %}
+    </p>
+  </header>
+
+  <ul class="rq-rules" aria-label="Regras das ações">
+    <li><i class="bi bi-x-octagon text-error" aria-hidden="true"></i><span><b>Cancelar</b> marca o ID como cancelado e zera os dados operacionais.{% if not allow_cancel_after_report %} Somente antes da geração do relatório.{% endif %}</span></li>
+    <li><i class="bi bi-arrow-return-left text-warning" aria-hidden="true"></i><span><b>Retornar à Produção</b> e <b>Retrabalho</b> podem ser aplicados a qualquer momento e alteram somente Descrição e Diferença OK e NG.</span></li>
+  </ul>
+
+  <section class="rq-panel" aria-label="Lista de IDs">
+    <div class="rq-toolbar">
+      <label class="input input-bordered input-sm rq-search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="cancelamento-search" type="search" class="grow" placeholder="BQR, PN, peça, versão ou colaborador" aria-label="Buscar" autocomplete="off" />
+      </label>
+      <select id="cancelamento-filter-tipo" class="select select-bordered select-sm" aria-label="Tipo de ID">
+        <option value="">Todos os tipos</option>
+      </select>
+      <select id="cancelamento-filter-marca" class="select select-bordered select-sm" aria-label="Marca">
+        <option value="">Todas as marcas</option>
+      </select>
+      <input id="cancelamento-filter-data" type="date" class="input input-bordered input-sm" aria-label="Data de emissão" />
+      <button id="cancelamento-clear" type="button" class="btn btn-ghost btn-sm hidden"><i class="bi bi-x-circle" aria-hidden="true"></i> Limpar</button>
+    </div>
+
+    <div class="rq-table-wrap">
+      <table class="table table-sm rq-table">
+        <thead>
+          <tr>
+            <th class="rq-col-action"><span class="sr-only">Ação</span></th>
+            <th>BQR</th>
+            <th>Situação</th>
+            <th>Emissão</th>
+            <th>Peça</th>
+            <th class="rq-col-num">Qtde</th>
+          </tr>
+        </thead>
+        <tbody id="cancelamento-tbody" aria-live="polite" aria-busy="true">
+          <tr><td colspan="6" class="rq-empty"><span class="loading loading-spinner loading-sm"></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="rq-foot">
+      <div id="cancelamento-summary">Carregando…</div>
+      <div class="rq-pager">
+        <label class="flex items-center gap-2">Por página
+          <select id="cancelamento-per-page" class="select select-bordered select-xs">
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+        <button id="cancelamento-page-prev" type="button" class="btn btn-sm btn-ghost btn-square" aria-label="Página anterior" title="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <span id="cancelamento-page-info" class="rq-page-info">Página 1 de 1</span>
+        <button id="cancelamento-page-next" type="button" class="btn btn-sm btn-ghost btn-square" aria-label="Próxima página" title="Próxima página"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+    </footer>
+  </section>
+</div>
+
+<dialog id="cancelamento-options-modal" class="modal rq-modal" aria-labelledby="cancelamento-options-title">
+  <div class="modal-box max-w-xl">
+    <div class="rq-modal-head">
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Escolha a ação</p>
+        <h3 id="cancelamento-options-title" class="rq-mono">—</h3>
+        <p id="cancelamento-options-text" class="rq-sub"></p>
+      </div>
+      <button id="cancelamento-options-close" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Fechar" title="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </div>
+    <div class="rq-modal-body">
+      <div id="cancelamento-options-cards" class="rq-actions"></div>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button aria-label="Fechar">close</button>
+  </form>
+</dialog>
+
+<dialog id="cancelamento-confirm-modal" class="modal rq-modal" aria-labelledby="cancelamento-confirm-title">
+  <div class="modal-box max-w-lg">
+    <div class="rq-modal-body">
+      <div class="rq-confirm">
+        <span id="cancelamento-confirm-icon" class="rq-head-icon tone-error" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>
+        <div class="min-w-0">
+          <h3 id="cancelamento-confirm-title" class="text-lg font-bold">Confirmar ação</h3>
+          <p id="cancelamento-confirm-text" class="text-sm text-base-content/75 mt-1"></p>
+          <dl id="cancelamento-confirm-facts" class="rq-confirm-facts"></dl>
+        </div>
+      </div>
+    </div>
+    <div class="rq-modal-foot">
+      <span class="rq-hint">Confira o ID antes de confirmar.</span>
+      <div class="flex gap-2">
+        <button id="cancelamento-confirm-no" type="button" class="btn btn-sm">Voltar</button>
+        <button id="cancelamento-confirm-yes" type="button" class="btn btn-sm btn-error">Confirmar</button>
+      </div>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button aria-label="Fechar">close</button>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/sqe/reclamacao/cancelamento.js') }}?v=20261014a"></script>
+{% endblock %}

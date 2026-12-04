@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}Salvage{% endblock %}
+
+{% block content %}
+<div class="section">
+  <div class="flex items-center gap-2 mb-3">
+    <i class="bi bi-tools text-[1.4rem] text-primary"></i>
+    <h1 class="page-title m-0">Salvage</h1>
+  </div>
+  <p class="text-muted mb-4">Registros e acompanhamento de peças.</p>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="card border border-base-300 bg-base-100 shadow-sm">
+      <div class="card-body">
+        <h2 class="card-title">ID's</h2>
+        <p>Registre, acompanhe ou cancele IDs de peças.</p>
+        <div class="card-actions justify-end">
+          <a class="btn btn-primary" href="{{ url_for('main.salvage_registros_ids') }}">Abrir registros</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

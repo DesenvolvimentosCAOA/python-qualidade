@@ -6,10 +6,6 @@
 <style>
   .al-page { width: min(1480px, 100%); margin: 0 auto; min-width: 0; }
   .al-panel { border: 1px solid oklch(var(--b3) / .85); border-radius: 8px; background: oklch(var(--b1)); min-width: 0; }
-  .al-kpi { padding: .7rem .75rem; min-width: 0; }
-  .al-kpi dt { font-size: .64rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: oklch(var(--bc) / .55); overflow-wrap: anywhere; }
-  .al-kpi dd { margin-top: .2rem; font-size: 1.1rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
-  @media (min-width: 640px) { .al-kpi { padding: .85rem 1rem; } .al-kpi dd { font-size: 1.5rem; } }
   .al-bar { height: .45rem; border-radius: 999px; background: oklch(var(--b2)); overflow: hidden; }
   .al-bar > span { display: block; height: 100%; border-radius: inherit; }
   .al-result { width: 100%; text-align: left; padding: .55rem .65rem; border: 1px solid transparent; border-radius: 6px; transition: border-color .15s ease, background-color .15s ease; }
@@ -26,24 +22,23 @@
 <main id="al-root" class="al-page space-y-4"
   data-data-url="{{ url_for('main.sq_registros_atendimento_linha_historico_data') }}"
   data-default-days="{{ default_days }}">
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-warning/30 bg-warning/15 text-warning">
-        <span class="material-icons text-2xl">support_agent</span>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">support_agent</span></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">SQE · Registros</p>
-        <h1 class="page-title m-0 mt-1">Histórico - Atendimento a Linha</h1>
-        <p class="mt-1 text-sm text-base-content/60">Chamados da linha atendidos pela inspeção: resultado, prédio e tempo gasto.</p>
+        <p class="rq-eyebrow">SQE · Registros</p>
+        <h1>Histórico - Atendimento a Linha</h1>
       </div>
     </div>
-    <div class="flex flex-wrap gap-2">
+    <div class="rq-head-actions">
+      <div class="flex flex-wrap gap-2">
       <a href="{{ url_for('main.sq_registros_lancamento') }}" class="btn btn-primary btn-sm gap-1">
         <span class="material-icons text-base">add</span>Novo atendimento
       </a>
       <button id="al-refresh" type="button" class="btn btn-outline btn-sm gap-1">
         <span class="material-icons text-base">refresh</span>Atualizar
       </button>
+    </div>
     </div>
   </header>
 
@@ -81,11 +76,12 @@
   </form>
 
   <section class="grid gap-4 lg:grid-cols-2" aria-label="Resumo do período">
-    <dl class="al-panel grid grid-cols-3 divide-x divide-base-300 lg:col-span-2">
-      <div class="al-kpi"><dt>Atendimentos</dt><dd id="al-kpi-total">—</dd></div>
-      <div class="al-kpi"><dt>Tempo total</dt><dd id="al-kpi-tempo">—</dd></div>
-      <div class="al-kpi"><dt>Tempo médio</dt><dd id="al-kpi-media">—</dd></div>
-    </dl>
+    {% from 'partials/_kpi.html' import kpi %}
+    <div class="qk-grid is-compact lg:col-span-2">
+      {{ kpi('Atendimentos', value_id='al-kpi-total', tone='primary', icon='bi-megaphone') }}
+      {{ kpi('Tempo total', value_id='al-kpi-tempo', tone='info', icon='bi-stopwatch') }}
+      {{ kpi('Tempo médio', value_id='al-kpi-media', tone='secondary', icon='bi-speedometer2') }}
+    </div>
     <div class="al-panel p-3">
       <h2 class="mb-1 px-1 text-xs font-bold uppercase tracking-[0.06em] text-base-content/55">Resultado da inspeção</h2>
       <div id="al-resultados" class="grid gap-1 sm:grid-cols-2"></div>
@@ -128,5 +124,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/sqe/registros/atendimento_linha_historico.js') }}?v=20261022-1"></script>
+  <script src="{{ url_for('static', filename='js/sqe/registros/atendimento_linha_historico.js') }}?v=20261207q"></script>
 {% endblock %}

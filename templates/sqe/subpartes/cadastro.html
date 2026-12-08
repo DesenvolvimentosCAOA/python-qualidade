@@ -3,7 +3,7 @@
 {% block title %}SQE - Sub-Partes - Cadastro{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/subpartes.css', v='20261030c') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/subpartes.css', v='20261205a') }}">
 
 <div
   id="subpartes-cadastro-root"
@@ -19,15 +19,19 @@
 >
   <script id="subpartes-brand-options" type="application/json">{{ brand_options | tojson }}</script>
 
-  <header class="flex flex-col gap-3 border-b border-base-300 pb-4 sm:flex-row sm:items-end sm:justify-between">
-    <div class="min-w-0">
-      <p class="sp-kicker"><i class="bi bi-diagram-3" aria-hidden="true"></i>SQE · Sub-Partes</p>
-      <h1 class="sp-title mt-1">Cadastro de Sub-Partes</h1>
-      <p class="mt-1 text-sm text-base-content/60">Escolha a peça do catálogo JOB e registre a sub-parte. O Sub Number é gerado pelo sistema.</p>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-clipboard-check"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">SQE · Sub-Partes</p>
+        <h1>Cadastro de Sub-Partes</h1>
+      </div>
     </div>
-    <a href="{{ url_for('main.sq_subpartes_subcomponentes') }}" class="btn btn-outline btn-sm gap-2 self-start sm:self-auto">
+    <div class="rq-head-actions">
+      <a href="{{ url_for('main.sq_subpartes_subcomponentes') }}" class="btn btn-outline btn-sm gap-2 self-start sm:self-auto">
       <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>Ver catálogo
     </a>
+    </div>
   </header>
 
   <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">

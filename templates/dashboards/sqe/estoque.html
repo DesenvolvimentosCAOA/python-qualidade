@@ -1,19 +1,22 @@
 {% extends 'base.html' %}
 {% block title %}Estoque do Galpão | SQE{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboards/sqe/estoque.css') }}?v=20261009c">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboards/sqe/estoque.css') }}?v=20261205a">
 <div id="sqe-estoque-dashboard-root" data-data-url="{{ url_for('main.sq_dashboards_estoque_data') }}" data-export-url="{{ url_for('main.sq_dashboards_estoque_export') }}">
-  <header class="stock-header">
-    <div class="stock-header-title">
-      <span class="stock-header-icon" aria-hidden="true"><i class="bi bi-boxes"></i></span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-boxes"></i></span>
       <div class="min-w-0">
+        <p class="rq-eyebrow">Dashboards · SQE</p>
         <h1>Estoque do galpão</h1>
-        <p class="stock-header-meta"><span id="estoque-hero-generated">Aguardando leitura</span><span aria-hidden="true"> · </span><span id="estoque-dashboard-status" class="stock-status" role="status">Carregando estoque...</span></p>
+        <div class="rq-sub"><p class="stock-header-meta"><span id="estoque-hero-generated">Aguardando leitura</span><span aria-hidden="true"> · </span><span id="estoque-dashboard-status" class="stock-status" role="status">Carregando estoque...</span></p></div>
       </div>
     </div>
-    <div class="stock-header-actions">
+    <div class="rq-head-actions">
+      <div class="stock-header-actions">
       <button id="estoque-dashboard-refresh" type="button" class="btn btn-sm btn-square btn-ghost" aria-label="Atualizar dados" title="Atualizar dados"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
       <button id="estoque-dashboard-export" type="button" class="btn btn-sm btn-primary"><i class="bi bi-download" aria-hidden="true"></i>Exportar XLSX</button>
+    </div>
     </div>
   </header>
 
@@ -36,26 +39,26 @@
     <div id="estoque-active-filters" class="stock-filter-chips"></div>
   </section>
 
-  <section class="stock-metrics" aria-label="Indicadores do estoque filtrado">
-    <article class="stock-metric stock-metric-primary">
-      <div class="stock-metric-label"><span>Peças em estoque</span><i class="bi bi-boxes" aria-hidden="true"></i></div>
-      <p id="estoque-card-total-parts" class="stock-metric-value">--</p>
-      <p id="estoque-card-total-parts-detail" class="stock-muted">Aguardando leitura</p>
+  <section class="qk-grid" aria-label="Indicadores do estoque filtrado">
+    <article class="qk" data-tone="primary">
+      <span class="qk-label"><i class="bi bi-boxes" aria-hidden="true"></i>Peças em estoque</span>
+      <strong class="qk-value" id="estoque-card-total-parts">--</strong>
+      <small class="qk-hint" id="estoque-card-total-parts-detail">Aguardando leitura</small>
     </article>
-    <article class="stock-metric stock-metric-info">
-      <div class="stock-metric-label"><span>IDs em estoque</span><i class="bi bi-collection" aria-hidden="true"></i></div>
-      <p id="estoque-card-total-ids" class="stock-metric-value">--</p>
-      <p id="estoque-card-total-ids-detail" class="stock-muted">Aguardando leitura</p>
+    <article class="qk" data-tone="info">
+      <span class="qk-label"><i class="bi bi-collection" aria-hidden="true"></i>IDs em estoque</span>
+      <strong class="qk-value" id="estoque-card-total-ids">--</strong>
+      <small class="qk-hint" id="estoque-card-total-ids-detail">Aguardando leitura</small>
     </article>
-    <article class="stock-metric stock-metric-warning">
-      <div class="stock-metric-label"><span>Aging médio</span><i class="bi bi-clock-history" aria-hidden="true"></i></div>
-      <p id="estoque-card-avg-aging" class="stock-metric-value">--</p>
-      <p id="estoque-card-avg-aging-detail" class="stock-muted">Aguardando leitura</p>
+    <article class="qk" data-tone="warning">
+      <span class="qk-label"><i class="bi bi-clock-history" aria-hidden="true"></i>Aging médio</span>
+      <strong class="qk-value" id="estoque-card-avg-aging">--</strong>
+      <small class="qk-hint" id="estoque-card-avg-aging-detail">Aguardando leitura</small>
     </article>
-    <article class="stock-metric stock-metric-risk">
-      <div class="stock-metric-label"><span>IDs acima de 60 dias</span><i class="bi bi-exclamation-circle" aria-hidden="true"></i></div>
-      <p id="estoque-card-critical" class="stock-metric-value">--</p>
-      <p id="estoque-card-critical-detail" class="stock-muted">Aguardando leitura</p>
+    <article class="qk" data-tone="error">
+      <span class="qk-label"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>IDs acima de 60 dias</span>
+      <strong class="qk-value" id="estoque-card-critical">--</strong>
+      <small class="qk-hint" id="estoque-card-critical-detail">Aguardando leitura</small>
     </article>
   </section>
 
@@ -104,11 +107,11 @@
 
     <!-- 1 · Distribuição -->
     <section class="stock-analytic-slide" data-carousel-slide hidden>
-      <div class="stock-mini-kpis" aria-label="Resumo da distribuição">
-        <div><span>Part Numbers distintos</span><strong id="estoque-dist-unique">--</strong></div>
-        <div><span>Concentração nos 3 maiores PN</span><strong id="estoque-dist-top3">--</strong></div>
-        <div><span>Áreas ocupadas</span><strong id="estoque-dist-areas">--</strong></div>
-        <div><span>IDs sem endereço</span><strong id="estoque-dist-no-address">--</strong></div>
+      <div class="qk-grid is-compact" aria-label="Resumo da distribuição">
+        <article class="qk" data-tone="info"><span class="qk-label">Part Numbers distintos</span><strong class="qk-value" id="estoque-dist-unique">--</strong></article>
+        <article class="qk" data-tone="info"><span class="qk-label">Concentração nos 3 maiores PN</span><strong class="qk-value" id="estoque-dist-top3">--</strong></article>
+        <article class="qk" data-tone="info"><span class="qk-label">Áreas ocupadas</span><strong class="qk-value" id="estoque-dist-areas">--</strong></article>
+        <article class="qk" data-tone="info"><span class="qk-label">IDs sem endereço</span><strong class="qk-value" id="estoque-dist-no-address">--</strong></article>
       </div>
       <div class="stock-pareto-layout">
         <article class="stock-panel stock-pareto"><div class="stock-panel-heading"><h2>Concentração do estoque por Part Number</h2><p class="stock-muted">12 maiores volumes e percentual acumulado · clique em uma barra para filtrar o PN</p></div><div class="stock-chart"><canvas id="estoque-pareto-chart" role="img" aria-label="Concentração do estoque por Part Number"></canvas></div></article>
@@ -168,11 +171,11 @@
           <div><h2>Gestão de descarte</h2><p class="stock-muted">Base completa · últimos 12 meses · quantidades de peças</p></div>
           <label class="form-control"><span>Mês dos indicadores</span><select id="estoque-disposal-month" class="select select-bordered select-sm" aria-label="Mês dos indicadores de descarte"></select></label>
         </header>
-        <div class="stock-disposal-metrics" aria-label="Indicadores mensais de descarte">
-          <article class="stock-disposal-stat" data-tone="blue"><span><i class="bi bi-inbox" aria-hidden="true"></i>Elegíveis para descarte</span><strong id="estoque-disposal-eligible">--</strong><small>Estimativa do mês</small></article>
-          <article class="stock-disposal-stat" data-tone="green"><span><i class="bi bi-trash3" aria-hidden="true"></i>Peças descartadas</span><strong id="estoque-disposal-done">--</strong><small id="estoque-disposal-done-detail">Saídas por descarte</small></article>
-          <article class="stock-disposal-stat" data-tone="red"><span><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>Elegíveis não descartadas</span><strong id="estoque-disposal-remaining">--</strong><small>No mês selecionado</small></article>
-          <article class="stock-disposal-stat" data-tone="blue"><span><i class="bi bi-speedometer2" aria-hidden="true"></i>Execução do descarte</span><strong id="estoque-disposal-rate">--</strong><small>Elegíveis descartadas / elegíveis</small><progress id="estoque-disposal-progress" class="progress progress-primary" max="100" value="0" aria-label="Execução do descarte"></progress></article>
+        <div class="qk-grid" aria-label="Indicadores mensais de descarte">
+          <article class="qk" data-tone="primary"><span class="qk-label"><i class="bi bi-inbox" aria-hidden="true"></i>Elegíveis para descarte</span><strong class="qk-value" id="estoque-disposal-eligible">--</strong><small class="qk-hint">Estimativa do mês</small></article>
+          <article class="qk" data-tone="success"><span class="qk-label"><i class="bi bi-trash3" aria-hidden="true"></i>Peças descartadas</span><strong class="qk-value" id="estoque-disposal-done">--</strong><small class="qk-hint" id="estoque-disposal-done-detail">Saídas por descarte</small></article>
+          <article class="qk" data-tone="error"><span class="qk-label"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>Elegíveis não descartadas</span><strong class="qk-value" id="estoque-disposal-remaining">--</strong><small class="qk-hint">No mês selecionado</small></article>
+          <article class="qk" data-tone="primary"><span class="qk-label"><i class="bi bi-speedometer2" aria-hidden="true"></i>Execução do descarte</span><strong class="qk-value" id="estoque-disposal-rate">--</strong><small class="qk-hint">Elegíveis descartadas / elegíveis</small><progress id="estoque-disposal-progress" class="progress progress-primary qk-progress" max="100" value="0" aria-label="Execução do descarte"></progress></article>
         </div>
       </article>
       <article class="stock-panel stock-disposal-section" aria-labelledby="estoque-disposal-trend-title">
@@ -195,6 +198,6 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script defer src="{{ url_for('static', filename='js/dashboards/sqe/estoque.js') }}?v=20261009b"></script>
+<script src="{{ url_for('static', filename='vendor/chartjs/4.4.1/chart.umd.min.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/dashboards/sqe/estoque.js') }}?v=20261207q"></script>
 {% endblock %}

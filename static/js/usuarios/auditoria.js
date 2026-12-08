@@ -18,7 +18,7 @@
   const RESULT_BADGE = { sucesso: 'badge-success', negado: 'badge-error', falha: 'badge-warning', erro: 'badge-error' };
   const RESULT_LABEL = { sucesso: 'Sucesso', negado: 'Negado', falha: 'Falha', erro: 'Erro' };
 
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = window.QAPP.esc;
   const fmt = (n) => Number(n || 0).toLocaleString('pt-BR');
   const toast = (kind, msg) => (window.showToast ? window.showToast(kind, msg) : null);
 

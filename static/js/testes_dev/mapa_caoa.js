@@ -27,9 +27,7 @@
 
   // ----- Utilidades -----
 
-  const escapeHtml = (value) => String(value ?? '')
-    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;').replaceAll("'", '&#039;');
+  const escapeHtml = window.QAPP.esc;
   const toast = (kind, message) => {
     if (typeof window.showToast === 'function') window.showToast(kind, message, kind === 'error' ? 6000 : 3000);
   };

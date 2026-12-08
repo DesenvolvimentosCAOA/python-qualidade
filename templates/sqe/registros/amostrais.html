@@ -5,12 +5,12 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/amostrais.css', v='20261013a') }}">
 <div id="amostrais-page" class="am" data-process-catalog-url="{{ url_for('main.api_job_process_availability') }}">
-  <header class="am-head">
-    <div class="am-head-title">
-      <span class="am-head-icon" aria-hidden="true"><i class="bi bi-clipboard2-pulse"></i></span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-clipboard2-pulse"></i></span>
       <div>
+        <p class="rq-eyebrow">SQE · Registros</p>
         <h1>Amostrais</h1>
-        <p>Lançamento de inspeção ou retrabalho amostral por peça do JOB.</p>
       </div>
     </div>
     {# Link só aparece quando a página de registros está no menu permitido ao usuário. #}

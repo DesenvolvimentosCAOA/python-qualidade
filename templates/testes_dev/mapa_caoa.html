@@ -42,18 +42,16 @@
   data-category-colors="{{ category_colors | tojson | forceescape }}"
   data-can-edit="{{ 'true' if permissions.can_edit else 'false' }}"
 >
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-        <span class="material-icons text-2xl">factory</span>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">factory</span></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Testes (DEV) · Mapas</p>
-        <h1 class="page-title m-0 mt-1">Mapa CAOA Montadora</h1>
-        <p class="mt-1 text-sm text-base-content/60">Desenho próprio da planta (Anápolis-GO). Clique em um prédio para ver e editar suas informações.</p>
+        <p class="rq-eyebrow">Testes (DEV) · Mapas</p>
+        <h1>Mapa CAOA Montadora</h1>
       </div>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="rq-head-actions">
+      <div class="flex flex-wrap items-center gap-2">
       <button id="plant-export" type="button" class="btn btn-sm btn-outline gap-1" title="Baixar o desenho atual como SVG">
         <span class="material-icons text-base">download</span>Exportar SVG
       </button>
@@ -65,6 +63,7 @@
       {% else %}
       <span class="badge badge-ghost gap-1"><span class="material-icons text-sm">visibility</span>Somente visualização</span>
       {% endif %}
+    </div>
     </div>
   </header>
 
@@ -188,5 +187,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/testes_dev/mapa_caoa.js') }}?v=20261020-svg"></script>
+<script defer src="{{ url_for('static', filename='js/testes_dev/mapa_caoa.js') }}?v=20261207q"></script>
 {% endblock %}

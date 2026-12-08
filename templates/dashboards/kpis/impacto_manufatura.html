@@ -8,13 +8,16 @@
   class="w-full space-y-4 pb-8"
   data-data-url="{{ url_for('main.dashboards_impacto_manufatura_data') }}"
 >
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 xl:flex-row xl:items-end xl:justify-between">
-    <div>
-      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-base-content/55">Dashboards · KPI's</p>
-      <h1 class="m-0 mt-1 text-2xl font-black">Impacto Manufatura</h1>
-      <p class="mt-1 text-sm text-base-content/65">Relatório executivo consolidado da BD_Impacto_Master.</p>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-bar-chart-line"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Dashboards · KPI's</p>
+        <h1>Impacto Manufatura</h1>
+      </div>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="rq-head-actions">
+      <div class="flex flex-wrap items-center gap-2">
       <span id="impacto-kpi-period-label" class="badge badge-outline h-8 px-3">Todo o período</span>
       <button
         id="impacto-kpi-filter-toggle"
@@ -31,6 +34,7 @@
         <span class="material-icons text-base">refresh</span>
         Atualizar
       </button>
+    </div>
     </div>
   </header>
 
@@ -95,54 +99,36 @@
     </label>
   </section>
 
-  <section class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label="Indicadores executivos">
-    <article class="rounded-lg border border-sky-300/60 bg-sky-50 p-4 text-sky-950">
-      <div class="flex items-start justify-between gap-2">
-        <p class="text-xs font-bold uppercase tracking-[0.12em] text-sky-700">Ocorrências</p>
-        <span class="material-icons text-lg text-sky-600">fact_check</span>
-      </div>
-      <p id="impacto-kpi-total" class="mt-2 text-3xl font-black">0</p>
-      <p class="mt-1 text-xs text-sky-700">Registros encontrados</p>
+  <section class="qk-grid" aria-label="Indicadores executivos">
+    <article class="qk" data-tone="info">
+      <span class="qk-label"><span class="material-icons" aria-hidden="true">fact_check</span>Ocorrências</span>
+      <strong class="qk-value" id="impacto-kpi-total">0</strong>
+      <small class="qk-hint">Registros encontrados</small>
     </article>
-    <article class="rounded-lg border border-violet-300/60 bg-violet-50 p-4 text-violet-950">
-      <div class="flex items-start justify-between gap-2">
-        <p class="text-xs font-bold uppercase tracking-[0.12em] text-violet-700">Avaliados</p>
-        <span class="material-icons text-lg text-violet-600">task_alt</span>
-      </div>
-      <p id="impacto-kpi-evaluated" class="mt-2 text-3xl font-black">0%</p>
-      <p id="impacto-kpi-evaluated-meta" class="mt-1 text-xs text-violet-700">0 itens</p>
+    <article class="qk" data-tone="secondary">
+      <span class="qk-label"><span class="material-icons" aria-hidden="true">task_alt</span>Avaliados</span>
+      <strong class="qk-value" id="impacto-kpi-evaluated">0%</strong>
+      <small class="qk-hint" id="impacto-kpi-evaluated-meta" >0 itens</small>
     </article>
-    <article class="rounded-lg border border-blue-300/60 bg-blue-50 p-4 text-blue-950">
-      <div class="flex items-start justify-between gap-2">
-        <p class="text-xs font-bold uppercase tracking-[0.12em] text-blue-700">Tratados</p>
-        <span class="material-icons text-lg text-blue-600">engineering</span>
-      </div>
-      <p id="impacto-kpi-treated" class="mt-2 text-3xl font-black">0%</p>
-      <p id="impacto-kpi-treated-meta" class="mt-1 text-xs text-blue-700">0 itens</p>
+    <article class="qk" data-tone="primary">
+      <span class="qk-label"><span class="material-icons" aria-hidden="true">engineering</span>Tratados</span>
+      <strong class="qk-value" id="impacto-kpi-treated">0%</strong>
+      <small class="qk-hint" id="impacto-kpi-treated-meta" >0 itens</small>
     </article>
-    <article class="rounded-lg border border-emerald-300/60 bg-emerald-50 p-4 text-emerald-950">
-      <div class="flex items-start justify-between gap-2">
-        <p class="text-xs font-bold uppercase tracking-[0.12em] text-emerald-700">Concluídos</p>
-        <span class="material-icons text-lg text-emerald-600">verified</span>
-      </div>
-      <p id="impacto-kpi-completed" class="mt-2 text-3xl font-black">0</p>
-      <p id="impacto-kpi-completed-meta" class="mt-1 text-xs text-emerald-700">0% dos avaliados</p>
+    <article class="qk" data-tone="success">
+      <span class="qk-label"><span class="material-icons" aria-hidden="true">verified</span>Concluídos</span>
+      <strong class="qk-value" id="impacto-kpi-completed">0</strong>
+      <small class="qk-hint" id="impacto-kpi-completed-meta" >0% dos avaliados</small>
     </article>
-    <article class="rounded-lg border border-orange-200 bg-orange-50 p-4 text-orange-950">
-      <div class="flex items-start justify-between gap-2">
-        <p class="text-xs font-bold uppercase tracking-[0.12em] text-orange-700">Monitoramento</p>
-        <span class="material-icons text-lg text-orange-400">pending_actions</span>
-      </div>
-      <p id="impacto-kpi-without-treatment" class="mt-2 text-3xl font-black">0</p>
-      <p class="mt-1 text-xs text-orange-700">Falhas em acompanhamento</p>
+    <article class="qk" data-tone="warning">
+      <span class="qk-label"><span class="material-icons" aria-hidden="true">pending_actions</span>Monitoramento</span>
+      <strong class="qk-value" id="impacto-kpi-without-treatment">0</strong>
+      <small class="qk-hint">Falhas em acompanhamento</small>
     </article>
-    <article class="rounded-lg border border-amber-300/70 bg-amber-50 p-4 text-amber-950">
-      <div class="flex items-start justify-between gap-2">
-        <p class="text-xs font-bold uppercase tracking-[0.12em] text-amber-700">BQR vinculados</p>
-        <span class="material-icons text-lg text-amber-600">link</span>
-      </div>
-      <p id="impacto-kpi-linked-bqr" class="mt-2 text-3xl font-black">0</p>
-      <p class="mt-1 text-xs text-amber-700">Tratativas de melhoria</p>
+    <article class="qk" data-tone="warning">
+      <span class="qk-label"><span class="material-icons" aria-hidden="true">link</span>BQR vinculados</span>
+      <strong class="qk-value" id="impacto-kpi-linked-bqr">0</strong>
+      <small class="qk-hint">Tratativas de melhoria</small>
     </article>
   </section>
 
@@ -330,6 +316,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script defer src="{{ url_for('static', filename='js/dashboards/kpis/impacto_manufatura.js', v='20261124-monitoramento-3') }}"></script>
+<script src="{{ url_for('static', filename='vendor/chartjs/4.4.1/chart.umd.min.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/dashboards/kpis/impacto_manufatura.js', v='20261207q') }}"></script>
 {% endblock %}

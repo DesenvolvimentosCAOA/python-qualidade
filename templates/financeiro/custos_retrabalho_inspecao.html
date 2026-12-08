@@ -3,41 +3,25 @@
 {% block title %}Custos - Retrabalho e Inspeção{% endblock %}
 
 {% block content %}
-<style>
-  .non-quality-page { width: min(1760px, 100%); margin: 0 auto; }
-  .non-quality-header { border-bottom: 1px solid hsl(var(--bc) / .12); }
-  .non-quality-panel { border: 1px solid hsl(var(--bc) / .12); border-radius: 8px; background: hsl(var(--b1)); }
-  .non-quality-tabs { scrollbar-width: thin; }
-  .non-quality-tab.tab { min-height: 2.8rem; height: 2.8rem; white-space: nowrap; font-size: .78rem; font-weight: 700; }
-  .non-quality-tab.tab-active { color: hsl(var(--p)); border-color: hsl(var(--p)); }
-  .brand-tab.btn { min-height: 2.35rem; height: 2.35rem; border-radius: 8px; }
-  .brand-tab.is-active { border-color: hsl(var(--p)); background: hsl(var(--p)); color: hsl(var(--pc)); }
-  .non-quality-stat { min-width: 0; padding: .9rem 1rem; }
-  .non-quality-stat + .non-quality-stat { border-left: 1px solid hsl(var(--bc) / .1); }
-  .non-quality-table th { position: sticky; top: 0; z-index: 2; white-space: nowrap; background: hsl(var(--b2)); }
-  .non-quality-table td { vertical-align: top; }
-  .non-quality-table tbody tr:hover { background: hsl(var(--b2) / .65); }
-  .non-quality-money { color: #047857; font-variant-numeric: tabular-nums; }
-  .non-quality-mono { font-family: 'Share Tech Mono', monospace; font-variant-numeric: tabular-nums; }
-  @media (max-width: 767px) {
-    .non-quality-stat + .non-quality-stat { border-left: 0; border-top: 1px solid hsl(var(--bc) / .1); }
-  }
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/financeiro/custos.css', v='20261205a') }}">
 
 <div
   id="non-quality-costs-root"
-  class="non-quality-page space-y-4"
+  class="fin-page space-y-4"
   data-data-url="{{ url_for('main.financeiro_custos_retrabalho_inspecao_data') }}"
   data-rate-url="{{ url_for('main.financeiro_custos_retrabalho_inspecao_standard_cost') }}"
   data-dollar-rate-url="{{ url_for('main.financeiro_custos_retrabalho_inspecao_dollar_rate') }}"
 >
-  <header class="non-quality-header flex flex-col gap-4 pb-5 lg:flex-row lg:items-end lg:justify-between">
-    <div>
-      <p class="m-0 text-xs font-bold uppercase tracking-[0.16em] text-primary">Financeiro · Custos - Não Qualidade</p>
-      <h1 class="page-title m-0 mt-2">Custos - Retrabalho e Inspeção</h1>
-      <p class="mt-2 text-sm text-base-content/60">Consolidação financeira em dólar por marca, BQRI, veículo e período.</p>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">build_circle</span></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Financeiro · Custos - Não Qualidade</p>
+        <h1>Custos - Retrabalho e Inspeção</h1>
+      </div>
     </div>
-    <div class="flex flex-wrap items-end gap-2">
+    <div class="rq-head-actions">
+      <div class="flex flex-wrap items-end gap-2">
       <label class="form-control w-44">
         <span class="label-text mb-1 text-xs font-semibold uppercase text-base-content/55">Período</span>
         <select id="cost-period" class="select select-bordered select-sm">
@@ -49,26 +33,27 @@
         Atualizar
       </button>
     </div>
+    </div>
   </header>
 
-  <nav class="non-quality-panel overflow-x-auto px-2" aria-label="Visões de custos">
-    <div class="tabs tabs-bordered non-quality-tabs min-w-max" role="tablist">
-      <button type="button" class="tab non-quality-tab tab-active" role="tab" aria-selected="true" data-cost-tab="debit">
+  <nav class="fin-panel overflow-x-auto px-2" aria-label="Visões de custos">
+    <div class="fin-tabs tabs tabs-bordered min-w-max" role="tablist">
+      <button type="button" class="tab tab-active" role="tab" aria-selected="true" data-cost-tab="debit">
         Debit Note
       </button>
-      <button type="button" class="tab non-quality-tab" role="tab" aria-selected="false" data-cost-tab="rework">
+      <button type="button" class="tab" role="tab" aria-selected="false" data-cost-tab="rework">
         Rework Costs
       </button>
-      <button type="button" class="tab non-quality-tab" role="tab" aria-selected="false" data-cost-tab="inspection">
+      <button type="button" class="tab" role="tab" aria-selected="false" data-cost-tab="inspection">
         Inspection Costs
       </button>
-      <button type="button" class="tab non-quality-tab" role="tab" aria-selected="false" data-cost-tab="database">
+      <button type="button" class="tab" role="tab" aria-selected="false" data-cost-tab="database">
         Database Inspection and Rework
       </button>
     </div>
   </nav>
 
-  <section class="non-quality-panel p-3">
+  <section class="fin-panel p-3">
     <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div>
         <p class="text-[0.68rem] font-bold uppercase tracking-[0.14em] text-base-content/45">Marca</p>
@@ -83,7 +68,7 @@
 
   <div id="cost-feedback" class="hidden alert"></div>
 
-  <section id="cost-loading" class="non-quality-panel grid min-h-64 place-items-center">
+  <section id="cost-loading" class="fin-panel grid min-h-64 place-items-center">
     <div class="text-center">
       <span class="loading loading-spinner loading-lg text-primary"></span>
       <p class="mt-3 text-sm text-base-content/55">Consolidando custos...</p>
@@ -91,27 +76,14 @@
   </section>
 
   <div id="cost-content" class="hidden space-y-4">
-    <section class="non-quality-panel grid grid-cols-1 overflow-hidden md:grid-cols-4">
-      <div class="non-quality-stat">
-        <p class="text-[0.66rem] font-bold uppercase tracking-[0.12em] text-base-content/45">BQRI vinculados</p>
-        <p id="cost-stat-bqri" class="mt-1 text-2xl font-black">0</p>
-      </div>
-      <div class="non-quality-stat">
-        <p class="text-[0.66rem] font-bold uppercase tracking-[0.12em] text-base-content/45">Custo Retrabalho (USD)</p>
-        <p id="cost-stat-rework" class="non-quality-money mt-1 text-2xl font-black">US$ 0,00</p>
-      </div>
-      <div class="non-quality-stat">
-        <p class="text-[0.66rem] font-bold uppercase tracking-[0.12em] text-base-content/45">Custo Inspeção (USD)</p>
-        <p id="cost-stat-inspection" class="non-quality-money mt-1 text-2xl font-black">US$ 0,00</p>
-      </div>
-      <div class="non-quality-stat">
-        <p class="text-[0.66rem] font-bold uppercase tracking-[0.12em] text-base-content/45">Total da Marca (USD)</p>
-        <p id="cost-stat-total" class="non-quality-money mt-1 text-2xl font-black">US$ 0,00</p>
-        <p id="cost-stat-total-brl" class="mt-1 hidden text-xs font-semibold text-base-content/55"></p>
-      </div>
+    <section class="qk-grid" aria-label="Resumo de custos">
+      <article class="qk"><span class="qk-label">BQRI vinculados</span><strong class="qk-value" id="cost-stat-bqri">0</strong><small class="qk-hint">Peças com BQRI no período</small></article>
+      <article class="qk"><span class="qk-label">Custo Retrabalho (USD)</span><strong class="qk-value fin-money" id="cost-stat-rework">US$ 0,00</strong><small class="qk-hint">Tempo de retrabalho × custo/hora</small></article>
+      <article class="qk"><span class="qk-label">Custo Inspeção (USD)</span><strong class="qk-value fin-money" id="cost-stat-inspection">US$ 0,00</strong><small class="qk-hint">Tempo de inspeção × custo/hora</small></article>
+      <article class="qk"><span class="qk-label">Total da Marca (USD)</span><strong class="qk-value fin-money" id="cost-stat-total">US$ 0,00</strong><small class="qk-hint hidden" id="cost-stat-total-brl"></small></article>
     </section>
 
-    <section id="cost-rate-panel" class="non-quality-panel hidden p-4">
+    <section id="cost-rate-panel" class="fin-panel hidden p-4">
       <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p id="cost-rate-title" class="font-bold">Standard Cost</p>
@@ -130,7 +102,7 @@
       </div>
     </section>
 
-    <section id="cost-dollar-panel" class="non-quality-panel hidden p-4">
+    <section id="cost-dollar-panel" class="fin-panel hidden p-4">
       <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
           <p class="font-bold">Conversão da Debit Note</p>
@@ -159,16 +131,16 @@
       </div>
     </section>
 
-    <section class="non-quality-panel overflow-hidden">
-      <div class="flex flex-col gap-3 border-b border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <section class="fin-panel overflow-hidden">
+      <div class="fin-panel-head">
         <div>
-          <h2 id="cost-table-title" class="m-0 text-base font-bold">Debit Note</h2>
-          <p id="cost-table-context" class="mt-1 text-xs text-base-content/50"></p>
+          <h2 id="cost-table-title" class="fin-panel-title">Debit Note</h2>
+          <p id="cost-table-context" class="fin-panel-sub"></p>
         </div>
         <span id="cost-table-count" class="badge badge-outline">0 registros</span>
       </div>
       <div id="cost-table-wrap" class="max-h-[65vh] overflow-auto">
-        <table class="table table-sm non-quality-table w-full">
+        <table class="table table-sm fin-table w-full">
           <thead id="cost-table-head"></thead>
           <tbody id="cost-table-body"></tbody>
         </table>
@@ -182,5 +154,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/financeiro/custos_retrabalho_inspecao.js', v='20260729b') }}"></script>
+<script src="{{ url_for('static', filename='js/financeiro/custos_retrabalho_inspecao.js', v='20261207q') }}"></script>
 {% endblock %}

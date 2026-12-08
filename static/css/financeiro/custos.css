@@ -1,0 +1,47 @@
+/* Financeiro > Custos - Não Qualidade: visual único para as 4 telas
+   (Retrabalho e Inspeção, Custom Clearance, Scrap, Parada de Linha).
+   Só usa tokens (static/css/tokens.css). As tabelas laranja de Debit Note (planilha padrão) NÃO ficam aqui:
+   continuam em cada tela e não mudam de cor entre os temas. */
+
+.fin-page { width: min(1760px, 100%); margin: 0 auto; }
+
+/* cabeçalho da página */
+.fin-header { border-bottom: 1px solid var(--qapp-line); }
+.fin-header-icon {
+  display: grid; place-items: center; flex: none; width: 3rem; height: 3rem;
+  border-radius: var(--qapp-radius-md); border: 1px solid var(--qapp-accent-strong);
+  background: var(--qapp-accent-soft); color: var(--qapp-accent);
+}
+.fin-eyebrow { margin: 0; font-size: var(--qapp-fs-caption); font-weight: var(--qapp-fw-bold); letter-spacing: .14em; text-transform: uppercase; color: var(--qapp-text-muted); }
+.fin-subtitle { margin: .25rem 0 0; font-size: var(--qapp-fs-body); color: var(--qapp-text-muted); }
+
+/* painel padrão (caixas, filtros, abas, tabelas) */
+.fin-panel {
+  border: 1px solid var(--qapp-line); border-radius: var(--qapp-radius-md);
+  background: var(--qapp-surface); box-shadow: var(--qapp-shadow-sm); color: var(--qapp-text);
+}
+.fin-panel-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem;
+  padding: .75rem 1rem; border-bottom: 1px solid var(--qapp-line); background: var(--qapp-surface-2);
+  border-radius: var(--qapp-radius-md) var(--qapp-radius-md) 0 0;
+}
+.fin-panel-title { margin: 0; font-size: var(--qapp-fs-lead); font-weight: var(--qapp-fw-bold); color: var(--qapp-text); }
+.fin-panel-sub { margin: .1rem 0 0; font-size: var(--qapp-fs-caption); color: var(--qapp-text-muted); }
+
+/* abas */
+.fin-tabs .tab { min-height: 2.8rem; height: 2.8rem; white-space: nowrap; font-size: var(--qapp-fs-small); font-weight: var(--qapp-fw-bold); }
+.fin-tabs .tab.tab-active { color: var(--qapp-accent); border-color: var(--qapp-accent); }
+
+/* indicadores */
+
+/* tabelas de dados (a de Debit Note laranja é separada) */
+.fin-table th { position: sticky; top: 0; z-index: 2; white-space: nowrap; background: var(--qapp-surface-2); color: var(--qapp-text); font-size: var(--qapp-fs-caption); letter-spacing: .03em; }
+.fin-table td { white-space: nowrap; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.fin-table tbody tr:hover { background: var(--qapp-hover); }
+.fin-money { color: var(--qapp-success-ink); font-variant-numeric: tabular-nums; }
+.fin-mono { font-family: var(--qapp-font-mono); font-variant-numeric: tabular-nums; }
+
+/* seletor de marca em formato de botões */
+.brand-tab.btn { min-height: 2.35rem; height: 2.35rem; border-radius: var(--qapp-radius-sm); }
+.brand-tab.is-active { border-color: var(--qapp-accent); background: var(--qapp-accent); color: var(--qapp-text-on-accent); }
+

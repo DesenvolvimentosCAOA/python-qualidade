@@ -16,11 +16,16 @@ from app.routes import bp, login_required
 from app.routes.sqe.registros.cadastro_rotas import PREDIOS, _display_datetime, _iso_date_arg, _text
 from app.routes.sqe.registros.rotas_atividades import AUTO_CLOSE_HOURS, close_expired_activities
 from app.timezone_utils import brasilia_now
+from app.services.sqe.registros import historico_rotas as _servico
+from app.services.sqe.registros.historico_rotas import (
+    MENU_NAME,
+    PAGE_NAME,
+    SYSTEM_KEY,
+)
+from app.services.sqe.registros import historico_rotas as _servico_historico_rotas
+from app.web import responder
 
 
-SYSTEM_KEY = 'sqe'
-MENU_NAME = 'Registros'
-PAGE_NAME = 'Histórico - Registro de Rotas'
 DEFAULT_DAYS = 30
 
 
@@ -34,12 +39,9 @@ def _access_guard(*, interact: bool = False):
 
 
 def _permissions() -> dict[str, bool]:
-    profile, permissions = get_profile_and_permissions()
-    is_admin = bool(profile.get('is_admin'))
-    return {
-        'is_admin': is_admin,
-        'can_delete': is_admin and user_can_access(profile, permissions, SYSTEM_KEY, MENU_NAME, PAGE_NAME, True),
-    }
+    return _servico._permissions(
+        get_profile_and_permissions=get_profile_and_permissions,
+        user_can_access=user_can_access)
 
 
 @bp.get('/sqe/registros/historico-rotas')
@@ -64,44 +66,19 @@ def sq_registros_historico_rotas_data():
     guard = _access_guard()
     if guard:
         return guard
-    try:
-        start = _iso_date_arg(request.args.get('de'))
-        end = _iso_date_arg(request.args.get('ate'))
-    except ValueError as exc:
-        return jsonify({'ok': False, 'error': str(exc)}), 400
-    today = brasilia_now().date()
-    end = end or today.isoformat()
-    start = start or (date.fromisoformat(end) - timedelta(days=DEFAULT_DAYS)).isoformat()
-    if start > end:
-        return jsonify({'ok': False, 'error': 'A data inicial não pode ser posterior à data final.'}), 400
-
-    init_sqe_rotas()
-    conn = get_conn('sqe')
-    try:
-        conn.execute('BEGIN IMMEDIATE')
-        close_expired_activities(conn)
-        conn.commit()
-        rows = conn.execute(
-            f'''SELECT id, id_rota, turno, part_number, part_name, modelo, descricao, local, predio,
-                       data, data_inicio, data_fim, status, qtd_ok, qtd_ng, observacao, colaborador, tempo_gasto
-                  FROM {SQE_ROTAS_ATIVIDADES_TABLE}
-                 WHERE data BETWEEN ? AND ?
-                 ORDER BY data_inicio DESC, id DESC''',
-            (start, end),
-        ).fetchall()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
-    items: list[dict[str, Any]] = []
-    for row in rows:
-        item = dict(row)
-        item['data_inicio_display'] = _display_datetime(item.get('data_inicio'))
-        item['data_fim_display'] = _display_datetime(item.get('data_fim'))
-        item['situacao'] = item['status'] if _text(item.get('data_fim')) else 'Em andamento'
-        items.append(item)
-    return jsonify({'ok': True, 'items': items, 'de': start, 'ate': end, 'permissions': _permissions()})
+    corpo, status = _servico_historico_rotas.historico_rotas_data(
+        args=request.args,
+        DEFAULT_DAYS=DEFAULT_DAYS,
+        SQE_ROTAS_ATIVIDADES_TABLE=SQE_ROTAS_ATIVIDADES_TABLE,
+        _display_datetime=_display_datetime,
+        _iso_date_arg=_iso_date_arg,
+        _permissions=_permissions,
+        _text=_text,
+        brasilia_now=brasilia_now,
+        close_expired_activities=close_expired_activities,
+        get_conn=get_conn,
+        init_sqe_rotas=init_sqe_rotas)
+    return responder(corpo, status)
 
 
 @bp.delete('/sqe/registros/historico-rotas/<int:activity_id>')
@@ -110,18 +87,10 @@ def sq_registros_historico_rotas_delete(activity_id: int):
     guard = _access_guard(interact=True)
     if guard:
         return guard
-    if not _permissions()['is_admin']:
-        return jsonify({'ok': False, 'error': 'Apenas administradores podem excluir registros de rotas.'}), 403
-    init_sqe_rotas()
-    conn = get_conn('sqe')
-    try:
-        row = conn.execute(
-            f'SELECT id_rota FROM {SQE_ROTAS_ATIVIDADES_TABLE} WHERE id = ?', (activity_id,)
-        ).fetchone()
-        if not row:
-            return jsonify({'ok': False, 'error': 'Registro não encontrado.'}), 404
-        conn.execute(f'DELETE FROM {SQE_ROTAS_ATIVIDADES_TABLE} WHERE id = ?', (activity_id,))
-        conn.commit()
-    finally:
-        conn.close()
-    return jsonify({'ok': True, 'message': f"Registro {activity_id} da rota {row['id_rota']} excluído."})
+    corpo, status = _servico_historico_rotas.historico_rotas_delete(
+        activity_id,
+        SQE_ROTAS_ATIVIDADES_TABLE=SQE_ROTAS_ATIVIDADES_TABLE,
+        _permissions=_permissions,
+        get_conn=get_conn,
+        init_sqe_rotas=init_sqe_rotas)
+    return responder(corpo, status)

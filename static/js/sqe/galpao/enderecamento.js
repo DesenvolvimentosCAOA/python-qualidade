@@ -86,12 +86,12 @@
   function setFeedback(message, type) {
     if (!feedback) return;
     if (!message) {
-      feedback.className = 'enderec-feedback hidden alert mt-4';
+      feedback.className = 'hidden alert cl-feedback';
       feedback.textContent = '';
       return;
     }
     const cls = type === 'error' ? 'alert-error' : type === 'success' ? 'alert-success' : 'alert-info';
-    feedback.className = `enderec-feedback alert ${cls} mt-4`;
+    feedback.className = `alert ${cls} cl-feedback`;
     feedback.textContent = message;
   }
 
@@ -150,7 +150,12 @@
     mode = ['unico', 'multiplo', 'reunico', 'remultiplo'].includes(nextMode) ? nextMode : 'launcher';
 
     modeButtons.forEach((button) => {
-      button.classList.toggle('is-active', button.dataset.mode === mode);
+      const selected = button.dataset.mode === mode;
+      button.classList.toggle('is-active', selected);
+      if (button.getAttribute('role') === 'tab') {
+        button.classList.toggle('tab-active', selected);
+        button.setAttribute('aria-selected', String(selected));
+      }
     });
 
     launcherScreen?.classList.toggle('hidden', mode !== 'launcher');
@@ -160,8 +165,8 @@
     multiploActions?.classList.toggle('hidden', !isMultiplo);
     if (searchInput) {
       searchInput.placeholder = isReaddressMode(mode)
-        ? 'Buscar por BQR, PN, nome, endereço ou observação...'
-        : 'Buscar por BQR, PN, nome, tipo ou observação...';
+        ? 'BQR, PN, nome, endereço ou observação'
+        : 'BQR, PN, nome, tipo ou observação';
     }
     if (!isMultiplo) {
       selectedIds.clear();
@@ -204,10 +209,10 @@
     if (!tbody) return;
 
     const isMultiplo = isBulkMode(mode);
-    const colspan = isMultiplo ? 10 : 9;
+    const colspan = isMultiplo ? 8 : 7;
 
     if (!items.length) {
-      tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center py-10 text-base-content/55">${noItemsMessage()}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="${colspan}" class="rq-empty">${noItemsMessage()}</td></tr>`;
       updateBulkButton();
       return;
     }
@@ -216,21 +221,19 @@
       const rid = Number(item.id || 0);
       const checked = selectedIds.has(rid) ? 'checked' : '';
       const selectionCell = isMultiplo
-        ? `<td class="text-center"><input class="checkbox checkbox-sm enderec-check" type="checkbox" data-id="${rid}" ${checked} /></td>`
+        ? `<td class="rq-col-action"><input class="checkbox checkbox-sm enderec-check" type="checkbox" data-id="${rid}" aria-label="Selecionar ${safeText(item.bqr)}" ${checked} /></td>`
         : '';
 
       return `
-        <tr class="hover ${!isMultiplo ? 'enderec-row-selectable' : ''}" data-id="${rid}">
+        <tr class="cl-clickable${isMultiplo && checked ? ' is-selected' : ''}" data-id="${rid}">
           ${selectionCell}
-          <td class="font-mono text-xs">${safeText(emptyText(item.bqr))}</td>
-          <td class="font-mono text-xs">${safeText(emptyText(item.part_number))}</td>
-          <td class="max-w-[280px] truncate" title="${safeText(item.part_name || '')}">${safeText(emptyText(item.part_name))}</td>
-          <td>${safeText(emptyText(item.qtde))}</td>
+          <td class="rq-mono">${safeText(emptyText(item.bqr))}</td>
+          <td><span class="rq-mono">${safeText(emptyText(item.part_number))}</span><span class="rq-sub">${safeText(emptyText(item.part_name))}</span></td>
+          <td class="rq-col-num">${safeText(emptyText(item.qtde))}</td>
           <td>${safeText(emptyText(item.tipo))}</td>
-          <td>${safeText(emptyText(item.coletado))}</td>
-          <td>${safeText(emptyText(item.data_coleta))}</td>
+          <td class="whitespace-nowrap">${safeText(emptyText(item.data_coleta))}<span class="rq-sub">${safeText(emptyText(item.coletado))}</span></td>
           <td>${safeText(emptyText(item.endereco))}</td>
-          <td class="max-w-[240px] truncate" title="${safeText(item.obs_transferencia || '')}">${safeText(emptyText(item.obs_transferencia))}</td>
+          <td>${safeText(emptyText(item.obs_transferencia))}</td>
         </tr>
       `;
     }).join('');
@@ -423,6 +426,7 @@
 
     if (input.checked) selectedIds.add(rid);
     else selectedIds.delete(rid);
+    input.closest('tr')?.classList.toggle('is-selected', input.checked);
     updateBulkButton();
   });
 

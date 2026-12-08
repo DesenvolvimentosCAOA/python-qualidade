@@ -13,21 +13,23 @@
     {{ versions | tojson }}
   </script>
 
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-5 xl:flex-row xl:items-end xl:justify-between">
-    <div>
-      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-base-content/55">FQE · Importados</p>
-      <h1 class="page-title m-0 mt-1">Solicitação de Peças</h1>
-      <p class="mt-2 max-w-3xl text-sm text-base-content/60">
-        Selecione a versão, escolha a peça no JOB correspondente e registre a solicitação CBU.
-      </p>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-globe-americas"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">FQE · Importados</p>
+        <h1>Solicitação de Peças</h1>
+      </div>
     </div>
-    <div class="rounded-lg border border-base-300 bg-base-100 px-4 py-3">
+    <div class="rq-head-actions">
+      <div class="rounded-lg border border-base-300 bg-base-100 px-4 py-3">
       <p class="text-xs font-semibold uppercase tracking-[0.12em] text-base-content/55">Fluxo</p>
       <div class="mt-2 flex flex-wrap gap-2">
         <span class="badge badge-primary gap-1"><span class="material-icons text-sm">directions_car</span>Versão</span>
         <span class="badge badge-outline gap-1"><span class="material-icons text-sm">precision_manufacturing</span>Peça</span>
         <span class="badge badge-outline gap-1"><span class="material-icons text-sm">assignment</span>Solicitação</span>
       </div>
+    </div>
     </div>
   </header>
 
@@ -169,5 +171,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/fqe/importados/solicitacao_pecas.js') }}?v=20260706a"></script>
+<script defer src="{{ url_for('static', filename='js/fqe/importados/solicitacao_pecas.js') }}?v=20261207q"></script>
 {% endblock %}

@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}Plano de Ação{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261205a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/audit_veicular.css', v='20261207k') }}">
+<div id="aud-acoes" class="ust"
+  data-traduzir-url="{{ url_for('main.auditoria_api_traduzir') }}" data-traduzir-status="{{ url_for('main.auditoria_api_traducao_status') }}"
+  data-api="{{ url_for('main.auditoria_api_acoes') }}"
+  data-acao-url="{{ url_for('main.auditoria_api_acao', acao_id=0) }}"
+  data-atualizar-url="{{ url_for('main.auditoria_api_acao_atualizar', acao_id=0) }}"
+  data-comentar-url="{{ url_for('main.auditoria_api_acao_comentar', acao_id=0) }}"
+  data-anexar-url="{{ url_for('main.auditoria_api_acao_anexar', acao_id=0) }}"
+  data-remover-url="{{ url_for('main.auditoria_api_acao_remover_anexo', acao_id=0) }}"
+  data-arquivo-url="{{ url_for('main.auditoria_arquivo', caminho='') }}"
+  data-pode-designar="{{ '1' if pode_designar else '0' }}">
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-list-check"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Auditoria</p>
+        <h1>Plano de Ação</h1>
+      </div>
+    </div>
+    <div class="rq-head-actions">
+      {% include 'audit_veicular/_idioma.html' %}
+            <button type="button" class="btn btn-sm btn-outline gap-2" data-refresh><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Atualizar</button>
+    </div>
+  </header>
+
+  <section class="qk-grid" aria-label="Resumo" data-kpis></section>
+
+  <section class="ust-panel" aria-label="Ações">
+    <div class="aud-busca">
+      <label class="form-control"><span class="label-text text-xs">Situação</span>
+        <select class="select select-bordered select-sm" data-f="status">
+          <option value="">Todas</option><option value="ABERTA">EM ABERTO</option><option value="EM ANDAMENTO">EM ANDAMENTO</option><option value="CONCLUÍDA">CONCLUÍDO</option><option value="ATRASADA">ATRASADO</option></select></label>
+      <label class="form-control"><span class="label-text text-xs">Setor</span>
+        <select class="select select-bordered select-sm" data-f="setor"><option value="">Todos</option></select></label>
+      <label class="label cursor-pointer gap-2 pb-0" title="Ações do meu setor, da minha estação ou com o meu nome"><input type="checkbox" class="checkbox checkbox-sm" data-f="para_mim"><span class="label-text">Para mim</span></label>
+      <label class="form-control aud-busca-campo"><span class="label-text text-xs">Buscar</span>
+        <input type="text" class="input input-bordered input-sm" data-f="q" placeholder="BARCODE, peça, defeito ou responsável"></label>
+    </div>
+    <div class="ust-table-wrap">
+      <table class="table table-sm ust-table" id="aud-acoes">
+        <thead><tr><th>#</th><th>Veículo</th><th>Peça / defeito</th><th>Pts</th><th>Setor · Estação</th><th>Responsável</th><th>Qualidade</th><th>Prazo</th><th>Situação</th><th>Progresso</th></tr></thead>
+        <tbody data-linhas></tbody>
+      </table>
+    </div>
+  </section>
+
+  <dialog class="modal" data-dialog>
+    <div class="modal-box w-11/12 max-w-3xl">
+      <h3 class="m-0 text-lg font-bold" data-d-titulo></h3>
+      <p class="mb-3 mt-1 text-xs opacity-70" data-d-meta></p>
+      <div class="mb-3" data-d-foto></div>
+      <form class="grid gap-3 sm:grid-cols-2" data-d-form autocomplete="off">
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">Responsável</span>
+          <select class="select select-bordered" name="responsavel_matricula"></select>
+          <span class="label-text-alt mt-1 opacity-70">Usuários do setor ou da estação do departamento do defeito, os do turno em que o defeito foi lançado primeiro.</span></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">Responsável da Qualidade <span class="opacity-60">(opcional)</span></span>
+          <select class="select select-bordered" name="qualidade_matricula" data-designar></select></label>
+        <label class="form-control sm:col-span-2"><span class="label-text mb-1 text-sm font-semibold">Contenção</span>
+          <textarea class="textarea textarea-bordered" name="contencao" maxlength="2000"></textarea></label>
+        <label class="form-control sm:col-span-2"><span class="label-text mb-1 text-sm font-semibold">Ação definitiva</span>
+          <textarea class="textarea textarea-bordered" name="descricao" maxlength="2000"></textarea></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">S (1–10)</span><input class="input input-bordered" type="number" min="1" max="10" name="s" data-designar></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">O (1–10)</span><input class="input input-bordered" type="number" min="1" max="10" name="o" data-designar></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">D (1–10)</span><input class="input input-bordered" type="number" min="1" max="10" name="d" data-designar></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">RPN (S × O × D)</span>
+          <input class="input input-bordered font-bold" data-d-rpn readonly tabindex="-1" placeholder="—"></label>
+        <div class="form-control"><span class="label-text mb-1 text-sm font-semibold">Status (automático)</span>
+          <div data-d-status></div></div>
+        <div class="modal-action sm:col-span-2">
+          <button type="button" class="btn" data-d-fechar>Fechar</button>
+          <button type="submit" class="btn btn-primary" data-d-salvar>Salvar</button>
+        </div>
+      </form>
+      <div data-d-livres></div>
+      <div class="mt-4 border-t border-base-300 pt-3">
+        <div class="mb-1 text-xs font-bold uppercase opacity-60">Anexos (imagem, PDF, Excel ou Word, até 10 MB)</div>
+        <ul class="m-0 mb-2 space-y-1 p-0" data-d-anexos></ul>
+        <input type="file" class="file-input file-input-bordered file-input-sm w-full" data-d-arquivo accept=".webp,.pdf,.xlsx,.xls,.docx,.doc,.csv,image/webp">
+      </div>
+      <div class="mt-4 border-t border-base-300 pt-3">
+        <div class="mb-1 text-xs font-bold uppercase opacity-60">Histórico</div>
+        <ul class="m-0 max-h-60 space-y-1 overflow-auto p-0 text-sm" data-d-historico></ul>
+        <form class="mt-2 flex gap-2" data-d-comentar>
+          <input class="input input-bordered input-sm flex-1" name="comentario" maxlength="2000" placeholder="Escrever um comentário" required>
+          <button class="btn btn-secondary btn-sm" type="submit">Comentar</button>
+        </form>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">fechar</button></form>
+  </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/audit_veicular/idiomas.js', v='20261207i') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/i18n.js', v='20261207b') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/comum.js', v='20261207q') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/acoes.js', v='20261207g') }}"></script>
+{% endblock %}

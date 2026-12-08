@@ -26,20 +26,16 @@
   data-job-parts-url="{{ url_for('main.bd_impacto_job_parts') }}"
   data-improvement-bqrs-url="{{ url_for('main.bd_impacto_improvement_bqrs') }}"
 >
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 xl:flex-row xl:items-end xl:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-        <span class="material-icons text-2xl">fact_check</span>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">fact_check</span></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Banco de Dados · Impacto Manufatura</p>
-        <h1 class="page-title m-0 mt-1">Dados SGQ</h1>
-        <p class="mt-1 max-w-3xl text-sm text-base-content/60">
-          Importe as bases das barreiras SGQ e classifique os registros consolidados na BD_Impacto_Master.
-        </p>
+        <p class="rq-eyebrow">Banco de Dados · Impacto Manufatura</p>
+        <h1>Dados SGQ</h1>
       </div>
     </div>
-    <nav class="grid grid-cols-2 gap-2 sm:w-[30rem]" role="tablist" aria-label="Telas de Dados SGQ">
+    <div class="rq-head-actions">
+      <nav class="grid grid-cols-2 gap-2 sm:w-[30rem]" role="tablist" aria-label="Telas de Dados SGQ">
       <button id="impacto-tab-upload" type="button" class="btn btn-outline sgq-view-btn btn-active" role="tab">
         <span class="material-icons text-xl">table_view</span>
         <span class="min-w-0">
@@ -55,6 +51,7 @@
         </span>
       </button>
     </nav>
+    </div>
   </header>
 
   <div id="impacto-feedback" class="hidden alert"></div>
@@ -493,5 +490,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/banco_dados/impacto_dados_sgq.js', v='20261119-melhoria-manual') }}"></script>
+<script defer src="{{ url_for('static', filename='js/banco_dados/impacto_dados_sgq.js', v='20261207q') }}"></script>
 {% endblock %}

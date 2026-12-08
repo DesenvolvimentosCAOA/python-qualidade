@@ -60,36 +60,6 @@
     flex: 0 0 auto;
   }
 
-  .it-stat-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: .75rem;
-  }
-
-  .it-stat {
-    min-width: 0;
-    border: 1px solid hsl(var(--b3) / .65);
-    border-radius: 8px;
-    background: hsl(var(--b1) / .88);
-    padding: .9rem 1rem;
-  }
-
-  .it-stat-label {
-    font-size: .7rem;
-    font-weight: 800;
-    letter-spacing: .14em;
-    text-transform: uppercase;
-    color: hsl(var(--bc) / .52);
-  }
-
-  .it-stat-value {
-    margin-top: .35rem;
-    font-size: 1.75rem;
-    line-height: 1;
-    font-weight: 900;
-    color: hsl(var(--bc));
-  }
-
   .it-tab-bar {
     display: flex;
     gap: .4rem;
@@ -274,7 +244,6 @@
   }
 
   @media (max-width: 768px) {
-    .it-stat-grid,
     .it-library-toolbar {
       grid-template-columns: 1fr;
     }
@@ -301,34 +270,21 @@
   data-title-url-template="{{ url_for('main.sq_adm_instrucoes_trabalho_asset_title', asset_id=0) }}"
 >
   <section class="it-panel it-hero p-5 md:p-6">
-    <div class="relative z-10 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(320px,440px)] gap-5 xl:items-end">
-      <div class="flex items-start gap-4">
-        <span class="it-icon-box">
-          <span class="material-icons">assignment</span>
-        </span>
+    <header class="rq-head">
+      <div class="rq-head-title">
+        <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">assignment</span></span>
         <div class="min-w-0">
-          <p class="it-kicker">SQE Administrativo</p>
-          <h1 class="text-2xl md:text-4xl font-black mt-2 mb-0 text-base-content">Instruções de Trabalho</h1>
-          <p class="text-sm md:text-base text-base-content/70 mt-3 max-w-3xl">
-            Biblioteca corporativa para ITs e vídeos vinculados aos IDs ativos de reparo e inspeção.
-          </p>
+          <p class="rq-eyebrow">SQE Administrativo</p>
+          <h1>Instruções de Trabalho</h1>
         </div>
       </div>
-
-      <div class="grid gap-3">
-        <div class="it-stat-grid">
-          <article class="it-stat">
-            <p class="it-stat-label">Arquivos</p>
-            <p id="it-stat-total" class="it-stat-value">0</p>
-          </article>
-          <article class="it-stat">
-            <p class="it-stat-label">ITs</p>
-            <p id="it-stat-it" class="it-stat-value">0</p>
-          </article>
-          <article class="it-stat">
-            <p class="it-stat-label">Vídeos</p>
-            <p id="it-stat-video" class="it-stat-value">0</p>
-          </article>
+      <div class="rq-head-actions">
+        <div class="grid gap-3">
+        {% from 'partials/_kpi.html' import kpi %}
+        <div class="qk-grid is-compact" style="grid-template-columns: repeat(3, minmax(5.5rem, 1fr)); min-width: min(100%, 22rem)">
+          {{ kpi('Arquivos', value_id='it-stat-total', value='0', tone='primary', icon='bi-files') }}
+          {{ kpi('ITs', value_id='it-stat-it', value='0', tone='info', icon='bi-file-earmark-text') }}
+          {{ kpi('Vídeos', value_id='it-stat-video', value='0', tone='secondary', icon='bi-camera-video') }}
         </div>
 
         <div class="flex flex-wrap gap-2 justify-start xl:justify-end">
@@ -338,7 +294,8 @@
           </a>
         </div>
       </div>
-    </div>
+      </div>
+    </header>
   </section>
 
   <nav class="it-tab-bar" aria-label="Navegação de Instruções de Trabalho">
@@ -551,5 +508,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/sqe/administrativo/instrucoes_trabalho.js') }}?v=20260619b"></script>
+  <script src="{{ url_for('static', filename='js/sqe/administrativo/instrucoes_trabalho.js') }}?v=20261207q"></script>
 {% endblock %}

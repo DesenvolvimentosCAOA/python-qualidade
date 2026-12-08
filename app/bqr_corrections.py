@@ -142,7 +142,7 @@ def apply_sqe(bqr: str, updates: dict) -> dict:
 
 
 _LOG_RECORD_MAP = {'part_number': 'part_number', 'part_name': 'part_name', 'modelo': 'modelo', 'qtde': 'qtde'}
-_LOG_MASTER_MAP = {'part_number': 'Part Number', 'part_name': 'Part Name', 'qtde': 'Qtde'}
+_LOG_MASTER_MAP = {'part_number': 'part_number', 'part_name': 'part_name', 'qtde': 'Qtde'}
 _LOG_TABLES = ('id_logistica', 'id_logistica_arquivo')
 _LOG_MASTER_TABLES = ('bd_log_lm_reposicao', 'bd_log_lm_reposicao_arquivo', 'bd_log_lm_melhoria', 'bd_log_lm_melhoria_arquivo')
 

@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}WhatsApp - Conexão{% endblock %}
+{% block content %}
+<div class="ust" id="wa-conexao"
+     data-status="{{ url_for('main.configuracoes_api_wa_status') }}"
+     data-acao="{{ url_for('main.configuracoes_api_wa_acao') }}"
+     data-teste="{{ url_for('main.configuracoes_api_wa_teste') }}"
+     data-mensagens="{{ url_for('main.configuracoes_api_wa_mensagens') }}">
+  {% set titulo = 'Conexão' %}{% set icone = 'bi-whatsapp' %}
+  {% include 'configuracoes/_wa_cabecalho.html' %}
+
+  <div class="wa-grade">
+    <section class="ust-panel" aria-label="Status da conexão">
+      <h2 class="wa-painel-titulo">
+        <span>Status</span>
+        <span class="badge badge-sm" data-status-badge>Carregando…</span>
+      </h2>
+      <div class="wa-corpo">
+        <div class="wa-qr" data-qr aria-live="polite"><span class="loading loading-spinner" aria-label="Carregando"></span></div>
+        <dl class="wa-dados">
+          <dt>Número conectado</dt><dd data-campo="numero">—</dd>
+          <dt>Nome</dt><dd data-campo="nome">—</dd>
+          <dt>Fila de envio</dt><dd data-campo="fila">—</dd>
+          <dt>Enviadas no último minuto</dt><dd data-campo="minuto">—</dd>
+          <dt>Limite</dt><dd data-campo="limite">4 s entre mensagens · máx. 8 por minuto</dd>
+          <dt>Porta local</dt><dd data-campo="porta">—</dd>
+          <dt>Último erro</dt><dd data-campo="erro" class="text-error">—</dd>
+        </dl>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-sm btn-outline" data-acao="reconectar"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Reconectar</button>
+          <button type="button" class="btn btn-sm btn-outline btn-error" data-acao="desconectar"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Desconectar número</button>
+        </div>
+        <p class="ust-muted m-0">Para conectar: no celular, WhatsApp › Aparelhos conectados › Conectar aparelho e leia o QR Code. Conexão não oficial (Baileys): use um número dedicado ao QAPP.</p>
+      </div>
+    </section>
+
+    <section class="ust-panel" aria-label="Enviar mensagem de teste">
+      <h2 class="wa-painel-titulo"><span>Mensagem de teste</span></h2>
+      <form class="wa-corpo" data-form-teste autocomplete="off">
+        <label class="wa-campo"><span>Número (DDI + DDD + número)</span>
+          <input class="input input-bordered input-sm" name="para" placeholder="55 11 91234-5678" maxlength="25" required>
+        </label>
+        <label class="wa-campo"><span>Texto</span>
+          <textarea class="textarea textarea-bordered textarea-sm" name="texto" rows="3" maxlength="1000" placeholder="Mensagem de teste do QAPP."></textarea>
+        </label>
+        <div><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-send" aria-hidden="true"></i> Enviar</button></div>
+      </form>
+    </section>
+  </div>
+
+  <section class="ust-panel" aria-label="Histórico de mensagens">
+    <h2 class="wa-painel-titulo">
+      <span>Últimas mensagens</span>
+      <button type="button" class="btn btn-ghost btn-xs" data-recarregar title="Atualizar histórico" aria-label="Atualizar histórico"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+    </h2>
+    <div class="ust-table-wrap">
+      <table class="table table-sm ust-table wa-tabela">
+        <thead><tr><th>Data</th><th>Direção</th><th>Telefone</th><th>Nome</th><th>Texto</th><th>Origem</th><th>Status</th></tr></thead>
+        <tbody data-mensagens-lista><tr><td colspan="7" class="ust-muted">Carregando…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/configuracoes/wa_comum.js', v='20261208a') }}"></script>
+<script src="{{ url_for('static', filename='js/configuracoes/wa_conexao.js', v='20261208a') }}"></script>
+{% endblock %}

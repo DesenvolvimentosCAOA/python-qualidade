@@ -32,19 +32,6 @@
 #collab-dashboard .cd-note .is-warn { color: oklch(var(--wa)); font-weight: 600; }
 
 /* Indicadores da equipe */
-#collab-dashboard .cd-kpis { display: grid; grid-template-columns: minmax(16rem, 1.7fr) repeat(4, minmax(0, 1fr)); gap: .6rem; }
-#collab-dashboard .cd-kpi-wide { grid-row: span 2; display: flex; flex-direction: column; }
-#collab-dashboard .cd-kpi-wide strong { font-size: 2rem; }
-#collab-dashboard .cd-kpi-split { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem .75rem; margin: .55rem 0 0; padding: 0; list-style: none; font-size: .74rem; }
-#collab-dashboard .cd-kpi-split li { display: flex; align-items: center; gap: .35rem; min-width: 0; color: var(--muted); }
-#collab-dashboard .cd-kpi-split li i { flex: none; width: .55rem; height: .55rem; border-radius: 2px; background: var(--tone); }
-#collab-dashboard .cd-kpi-split b { margin-left: auto; color: oklch(var(--bc)); font-variant-numeric: tabular-nums; white-space: nowrap; }
-#collab-dashboard .cd-kpi-wide small { margin-top: auto; padding-top: .5rem; }
-#collab-dashboard .cd-kpi-span2 { grid-column: span 2; }
-#collab-dashboard .cd-kpi { min-width: 0; padding: .75rem .85rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: inset 0 3px 0 var(--tone, var(--line)); }
-#collab-dashboard .cd-kpi > span { display: flex; align-items: center; justify-content: space-between; gap: .4rem; color: var(--muted); font-size: .72rem; font-weight: 650; }
-#collab-dashboard .cd-kpi strong { display: block; margin-top: .3rem; font-size: 1.45rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
-#collab-dashboard .cd-kpi small { display: block; margin-top: .25rem; color: var(--muted); font-size: .7rem; line-height: 1.35; }
 
 /* Comparativo por função */
 #collab-dashboard .cd-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
@@ -149,11 +136,6 @@
 dialog#cd-person-modal .modal-box { display: flex; flex-direction: column; max-height: calc(100dvh - 2rem); padding: 0; overflow: hidden; border-radius: 8px; }
 .cd-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; padding: .9rem 1.1rem; border-bottom: 1px solid var(--line); }
 .cd-modal-body { flex: 1 1 auto; min-height: 0; padding: 1rem 1.1rem; overflow-y: auto; overscroll-behavior: contain; }
-.cd-modal-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin-bottom: 1rem; }
-.cd-modal-kpis div { padding: .55rem .65rem; border: 1px solid var(--line); border-radius: 8px; box-shadow: inset 0 3px 0 var(--tone, transparent); }
-.cd-modal-kpis span { display: block; color: var(--muted); font-size: .68rem; }
-.cd-modal-kpis strong { display: block; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-.cd-modal-kpis small { display: block; color: var(--muted); font-size: .66rem; }
 .cd-modal-table { max-height: 320px; margin-bottom: 1rem; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
 .cd-modal-table .table { min-width: 640px; font-size: .76rem; }
 .cd-modal-table thead th { position: sticky; top: 0; z-index: 1; background: var(--soft); font-size: .64rem; letter-spacing: .04em; text-transform: uppercase; }
@@ -162,18 +144,11 @@ dialog#cd-person-modal .modal-box { display: flex; flex-direction: column; max-h
 .cd-kind::before { content: ""; width: .5rem; height: .5rem; border-radius: 2px; background: var(--tone); }
 .cd-modal-h { margin: 0 0 .4rem; color: oklch(var(--bc) / .75); font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 
-@media (max-width: 1279px) {
-  #collab-dashboard .cd-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  #collab-dashboard .cd-kpi-wide { grid-row: auto; grid-column: 1 / -1; }
-}
 @media (max-width: 639px) {
-  #collab-dashboard .cd-filters, #collab-dashboard .cd-kpis { grid-template-columns: 1fr 1fr; }
+  #collab-dashboard .cd-filters { grid-template-columns: 1fr 1fr; }
   #collab-dashboard .cd-filters > :last-child { grid-column: 1 / -1; }
   #collab-dashboard .cd-roles { grid-template-columns: 1fr; }
-  #collab-dashboard .cd-kpi strong { font-size: 1.2rem; }
-  #collab-dashboard .cd-kpi-wide strong { font-size: 1.6rem; }
   #collab-dashboard .cd-cards { grid-template-columns: 1fr; }
   #collab-dashboard .cd-person { min-width: 10.5rem; }
-  .cd-modal-kpis { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { #collab-dashboard .cd-card { transition: none; } }

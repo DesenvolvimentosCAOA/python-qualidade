@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}WhatsApp - Respostas Automáticas{% endblock %}
+{% block content %}
+<div class="ust" id="wa-respostas" data-api="{{ url_for('main.configuracoes_api_wa_config') }}">
+  {% set titulo = 'Respostas Automáticas' %}{% set icone = 'bi-robot' %}
+  {% include 'configuracoes/_wa_cabecalho.html' %}
+
+  <form class="wa-grade" data-form autocomplete="off">
+    <section class="ust-panel" aria-label="Comportamento">
+      <h2 class="wa-painel-titulo"><span>Comportamento</span></h2>
+      <div class="wa-corpo">
+        <label class="flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" class="toggle toggle-success" name="auto_ativo"> Respostas automáticas ligadas
+        </label>
+        <label class="wa-campo"><span>Fluxo padrão (quando nenhum gatilho combina)</span>
+          <select class="select select-bordered select-sm" name="fluxo_padrao"></select>
+        </label>
+        <label class="wa-campo"><span>Mensagem quando não entender (sem fluxo padrão; vazio = não responde)</span>
+          <textarea class="textarea textarea-bordered textarea-sm" name="msg_fallback" rows="3" maxlength="2000"></textarea>
+        </label>
+        <label class="wa-campo"><span>Conversa volta ao início após (minutos sem resposta)</span>
+          <input class="input input-bordered input-sm w-32" name="sessao_minutos" type="number" min="1" max="1440" required>
+        </label>
+        <div class="wa-aviso">
+          <b>Limite de envio (fixo):</b> intervalo mínimo de <b>4 segundos</b> entre mensagens e no máximo <b>8 por minuto</b>.
+          Mensagens além disso esperam na fila e saem na ordem. O limite vale para respostas automáticas, notificações e testes.
+        </div>
+      </div>
+    </section>
+
+    <section class="ust-panel" aria-label="Quem recebe respostas">
+      <h2 class="wa-painel-titulo"><span>Quem pode conversar</span><span class="ust-muted" data-contagem></span></h2>
+      <div class="wa-corpo">
+        <label class="flex items-center gap-2 text-sm"><input type="radio" class="radio radio-sm" name="publico" value="todos"> Todos os usuários com número cadastrado</label>
+        <label class="flex items-center gap-2 text-sm"><input type="radio" class="radio radio-sm" name="publico" value="usuarios"> Somente os usuários marcados abaixo</label>
+        <label class="input input-bordered input-sm flex items-center gap-2">
+          <i class="bi bi-search opacity-60" aria-hidden="true"></i>
+          <input type="search" class="grow" data-busca placeholder="Pesquisar usuário" aria-label="Pesquisar usuário">
+        </label>
+        <div class="wa-lista-usuarios" data-usuarios><p class="ust-muted p-2 m-0">Carregando…</p></div>
+        <p class="ust-muted m-0">Números desconhecidos nunca recebem resposta. Cadastre telefones em <a class="link" href="{{ url_for('main.configuracoes_whatsapp_notificacoes') }}">Notificações e Contatos</a>.</p>
+      </div>
+    </section>
+
+    <div class="flex justify-end lg:col-span-2" style="grid-column: 1 / -1">
+      <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-floppy" aria-hidden="true"></i> Salvar configurações</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/configuracoes/wa_comum.js', v='20261208a') }}"></script>
+<script src="{{ url_for('static', filename='js/configuracoes/wa_respostas.js', v='20261208a') }}"></script>
+{% endblock %}

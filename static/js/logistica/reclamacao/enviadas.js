@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const { isDesktopDropEnabled, isAcceptedEvidenceFile, canCompressEvidenceImage, canvasToBlob, renameFileExtension } = window.QAPPEvidencias;   // static/js/common/evidencias.js
   const root = document.getElementById('log-enviadas-root');
   if (!root) return;
 
@@ -70,21 +71,10 @@ document.addEventListener('DOMContentLoaded', () => {
   let totalPages = 1;
 
   function notify(kind, message) {
-    if (typeof window.showToast === 'function') {
-      window.showToast(kind, message);
-      return;
-    }
-    window.alert(String(message || ''));
+    window.showToast(kind, message);
   }
 
-  function escapeHtml(value) {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   function buildDetailUrl(source, id) {
     return detailUrlTemplate.replace('__SOURCE__', encodeURIComponent(String(source || ''))).replace('__RID__', encodeURIComponent(String(id || '')));
@@ -385,23 +375,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (progressPercent) progressPercent.textContent = '0%';
   }
 
-  function isDesktopDropEnabled() {
-    try {
-      return !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function isAcceptedEvidenceFile(file) {
-    return !!(file && /^(image|video)\//i.test(String(file.type || '')));
-  }
-
-  function canCompressEvidenceImage(file) {
-    const type = String(file?.type || '').toLowerCase();
-    return ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(type);
-  }
-
   function loadImageElement(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -414,20 +387,6 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       reader.readAsDataURL(file);
     });
-  }
-
-  function canvasToBlob(canvas, mimeType, quality) {
-    return new Promise((resolve, reject) => {
-      canvas.toBlob((blob) => {
-        if (blob) resolve(blob);
-        else reject(new Error('Falha ao converter imagem comprimida.'));
-      }, mimeType, quality);
-    });
-  }
-
-  function renameFileExtension(fileName, nextExtension) {
-    const baseName = String(fileName || 'arquivo').replace(/\.[^.]+$/, '');
-    return `${baseName}${nextExtension}`;
   }
 
   async function compressEvidenceImage(file) {

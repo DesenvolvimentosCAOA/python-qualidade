@@ -5,7 +5,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const isAdmin = root.dataset.isAdmin === 'true';
   const canImport = root.dataset.canImport === 'true';
   const supplier = root.dataset.supplier || 'chery';
-  const uniqueColumn = root.dataset.uniqueColumn || 'Requisition No.';
+  const uniqueColumn = root.dataset.uniqueColumn || 'requisition_no';
+  const uniqueLabel = root.dataset.uniqueLabel || uniqueColumn;
   const els = {
     search: document.getElementById('dmsf-search'),
     refresh: document.getElementById('dmsf-refresh'),
@@ -46,41 +47,37 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const priorityColumns = [
-    'Issue No.',
+    'issue_no',
     'QR_No',
-    'Process Status',
-    'Vehicle Series',
-    'KD Part No.',
-    'Part English Name',
-    'Problem Description',
-    'Defect Quantity',
-    'Current Audit Node',
-    'QR Create Time',
-    'Requisition No.',
+    'process_status',
+    'vehicle_series',
+    'kd_part_no',
+    'part_english_name',
+    'problem_description',
+    'defect_quantity',
+    'current_audit_node',
+    'qr_create_time',
+    'requisition_no',
     'Status',
-    'Process result',
+    'process_result',
     'ModelCode',
-    'Shipping part number',
-    'English name of shipping parts',
-    'Shipping parts name',
-    'Number of claims',
-    'Claim type',
+    'shipping_part_number',
+    'english_name_of_shipping_parts',
+    'shipping_parts_name',
+    'number_of_claims',
+    'claim_type',
     'Distributor',
     'Country',
-    'Shipping order number',
-    'Vendor Code',
-    'Estimated delivery date',
-    'Delivery date',
+    'shipping_order_number',
+    'vendor_code',
+    'estimated_delivery_date',
+    'delivery_date',
   ];
 
-  function escapeHtml(value) {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
+
+  // Coluna real no padrão nome_coluna; a tela mostra o cabeçalho da planilha IDMS.
+  function columnLabel(column) { return (state.labels || {})[column] || column; }
 
   function normalizeToken(value) {
     return String(value ?? '')
@@ -102,11 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function showToast(kind, message) {
-    if (typeof window.showToast === 'function') {
-      window.showToast(kind, message);
-      return;
-    }
-    window.alert(message);
+    window.showToast(kind, message);
   }
 
   function setFeedback(kind, message) {
@@ -157,10 +150,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function columnClass(column) {
-    if (column === 'Requisition No.' || column === 'Issue No.') return 'min-w-56';
-    if (column === 'Status' || column === 'Process result' || column === 'Process Status') return 'min-w-48';
+    if (column === 'requisition_no' || column === 'issue_no') return 'min-w-56';
+    if (column === 'Status' || column === 'process_result' || column === 'process_status') return 'min-w-48';
     if (column === 'ModelCode' || column === 'Country') return 'min-w-28';
-    if (column === 'Shipping part number' || column === 'Vendor Code') return 'min-w-44';
+    if (column === 'shipping_part_number' || column === 'vendor_code') return 'min-w-44';
     if (/date|time/i.test(column)) return 'min-w-44';
     if (/description|comment|opinion|remark|content/i.test(column)) return 'min-w-72';
     if (/name/i.test(column)) return 'min-w-56';
@@ -180,9 +173,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderCell(column, value) {
     const text = String(value ?? '').trim();
-    if (column === 'Status' || column === 'Process result' || column === 'Process Status') return statusBadge(text);
+    if (column === 'Status' || column === 'process_result' || column === 'process_status') return statusBadge(text);
     if (!text) return '<span class="text-base-content/30">—</span>';
-    const emphasis = column === 'Requisition No.' || column === 'Issue No.'
+    const emphasis = column === 'requisition_no' || column === 'issue_no'
       ? 'font-mono font-bold text-primary'
       : /part number|code/i.test(column) ? 'font-mono text-xs font-semibold' : '';
     return `<span class="block max-w-80 truncate ${emphasis}" title="${escapeHtml(text)}">${escapeHtml(text)}</span>`;
@@ -217,7 +210,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <tr class="border-b border-base-300">
           ${isAdmin ? `<th class="sticky left-0 z-40 w-12 min-w-12 bg-base-200 text-center"><input id="dmsf-select-all" type="checkbox" class="checkbox checkbox-sm" ${hasRows ? '' : 'disabled'} aria-label="Selecionar página"></th>` : ''}
           <th class="sticky ${rowIdLeft} z-40 w-20 min-w-20 bg-base-200">ROWID</th>
-          ${columns.map((column) => `<th class="${columnClass(column)} whitespace-nowrap text-xs font-bold uppercase tracking-wide" title="${escapeHtml(column)}">${escapeHtml(column)}</th>`).join('')}
+          ${columns.map((column) => `<th class="${columnClass(column)} whitespace-nowrap text-xs font-bold uppercase tracking-wide" title="${escapeHtml(column)}">${escapeHtml(columnLabel(column))}</th>`).join('')}
           ${isAdmin ? '<th class="sticky right-0 z-40 w-16 min-w-16 bg-base-200 text-center">Ação</th>' : ''}
         </tr>
       </thead>
@@ -295,6 +288,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const payload = await requestJson(url.toString());
       if (loadId !== state.loadId) return;
       state.columns = payload.columns || [];
+      state.labels = payload.labels || {};
       state.items = payload.items || [];
       state.total = Number(payload.total || 0);
       if (!state.items.length && state.offset > 0 && state.total > 0) {
@@ -315,7 +309,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function deleteRow(rowId) {
-    if (!isAdmin || !rowId || !window.confirm(`Excluir definitivamente a linha ${rowId}?`)) return;
+    if (!isAdmin || !rowId || !(await window.confirmDialog(`Excluir definitivamente a linha ${rowId}?`))) return;
     try {
       await requestJson(root.dataset.deleteUrlTemplate.replace(/\/0$/, `/${rowId}`), { method: 'DELETE' });
       state.selectedRowIds.delete(rowId);
@@ -329,7 +323,7 @@ document.addEventListener('DOMContentLoaded', () => {
   async function deleteSelectedRows() {
     if (!isAdmin) return;
     const rowIds = Array.from(state.selectedRowIds);
-    if (!rowIds.length || !window.confirm(`Excluir definitivamente ${rowIds.length} linha(s)?`)) return;
+    if (!rowIds.length || !(await window.confirmDialog(`Excluir definitivamente ${rowIds.length} linha(s)?`))) return;
     try {
       const payload = await requestJson(root.dataset.bulkDeleteUrl, {
         method: 'POST',
@@ -344,7 +338,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function clearAllRows() {
-    if (!isAdmin || !window.confirm('Limpar todos os registros de DMS Fornecedores? Esta ação não pode ser desfeita.')) return;
+    if (!isAdmin || !(await window.confirmDialog('Limpar todos os registros de DMS Fornecedores? Esta ação não pode ser desfeita.'))) return;
     try {
       const payload = await requestJson(root.dataset.clearUrl, {
         method: 'POST',
@@ -362,7 +356,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function resetImportModal() {
     if (els.importFile) els.importFile.value = '';
     if (els.importFileName) els.importFileName.textContent = 'Selecionar planilha';
-    if (els.importFileMeta) els.importFileMeta.textContent = `Arquivos XLSX ou XLSM · a coluna ${uniqueColumn} é obrigatória`;
+    if (els.importFileMeta) els.importFileMeta.textContent = `Arquivos XLSX ou XLSM · a coluna ${uniqueLabel} é obrigatória`;
     if (els.importSubmit) els.importSubmit.disabled = true;
     setImportStatus('', '');
   }
@@ -398,7 +392,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const formData = new FormData();
     formData.append('file', file);
     setImportBusy(true);
-    setImportStatus('info', `Lendo a planilha da ${supplier === 'changan' ? 'Changan' : 'Chery'} e comparando por ${uniqueColumn}...`);
+    setImportStatus('info', `Lendo a planilha da ${supplier === 'changan' ? 'Changan' : 'Chery'} e comparando por ${uniqueLabel}...`);
     try {
       const payload = await requestJson(root.dataset.importUrl, { method: 'POST', body: formData });
       const message = `Sincronização concluída: ${formatNumber(payload.created)} nova(s), ${formatNumber(payload.updated)} atualizada(s), ${formatNumber(payload.unchanged)} sem alteração e ${formatNumber(payload.skipped)} ignorada(s).`;

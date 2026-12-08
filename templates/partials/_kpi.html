@@ -1,0 +1,13 @@
+{#- Macro do KPI padrão (CSS: .qk em static/css/qapp_base.css).
+    {% from 'partials/_kpi.html' import kpi %}
+    <section class="qk-grid" aria-label="Indicadores">
+      {{ kpi('Rótulo', value_id='meu-id', value='0', tone='success', icon='bi-check-circle', hint='complemento', hint_id='meu-id-sub', value_attrs='data-kpi="x"') }}
+    </section> -#}
+{% macro kpi(label, value='—', value_id='', tone='', icon='', hint='', hint_id='', attrs='', value_attrs='', wide=False) -%}
+<article class="qk{{ ' is-wide' if wide }}"{% if tone %} data-tone="{{ tone }}"{% endif %}{% if attrs %} {{ attrs|safe }}{% endif %}>
+  <span class="qk-label">{% if icon %}<i class="bi {{ icon }}" aria-hidden="true"></i>{% endif %}{{ label }}</span>
+  <strong class="qk-value"{% if value_id %} id="{{ value_id }}"{% endif %}{% if value_attrs %} {{ value_attrs|safe }}{% endif %}>{{ value }}</strong>
+  {%- if hint or hint_id %}
+  <small class="qk-hint"{% if hint_id %} id="{{ hint_id }}"{% endif %}>{{ hint }}</small>{% endif %}
+</article>
+{%- endmacro %}

@@ -81,9 +81,7 @@
     const valid = values.filter((value) => Number.isFinite(value) && value >= 0);
     return valid.length ? Math.round((valid.reduce((sum, value) => sum + value, 0) / valid.length) * 10) / 10 : null;
   }
-  function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
   function setText(id, value) {
     const element = document.getElementById(id);
     if (element) element.textContent = String(value ?? '');

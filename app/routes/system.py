@@ -1,4 +1,4 @@
-from flask import render_template, abort, jsonify, url_for
+from flask import render_template, abort, jsonify, redirect, url_for
 from werkzeug.routing import BuildError
 from . import bp, login_required
 from ..nav import SYSTEM_TITLES, NAV_CONFIG, available_systems, system_meta
@@ -71,5 +71,7 @@ def system_home(name):
         nav_filtered = filter_nav_config(NAV_CONFIG, profile, perms)
         if not profile.get('is_admin') and not (nav_filtered.get(name) or []):
             abort(403)
+        if name == 'auditoria':        # o início da Auditoria é o painel do dia
+            return redirect(url_for('main.auditoria_index'))
         return render_template('system/index.html', system_name=name, system_title=SYSTEM_TITLES.get(name))
     return "Unknown system", 404

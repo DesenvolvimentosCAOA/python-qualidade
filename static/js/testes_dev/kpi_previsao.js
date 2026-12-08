@@ -8,7 +8,7 @@
   const PN_SERIE = { sqe: 'sqe', sqe_pecas: 'sqe', impacto: 'impacto', paradas: 'paradas' };
   const TREND = { alta: ['badge-error', 'Em alta'], queda: ['badge-success', 'Em queda'], estavel: ['badge-ghost', 'Estável'] };
 
-  const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const esc = window.QAPP.esc;
   const fmt = (v, d = 0) => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: d, minimumFractionDigits: d });
   const toast = (kind, msg, ms) => { if (typeof window.showToast === 'function') window.showToast(kind, msg, ms); };
 

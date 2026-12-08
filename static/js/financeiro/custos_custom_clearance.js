@@ -76,11 +76,7 @@
   const brlFormat = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2 });
   const usdFormat = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
 
-  function escapeHtml(value) {
-    return String(value ?? "")
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   function normalize(value) {
     return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -379,7 +375,7 @@
 
   async function deleteCost(id) {
     const row = state.payload?.items?.find((item) => Number(item.id) === Number(id));
-    if (!row || !window.confirm(`Excluir o custo do lote ${row.lote_claim}?`)) return;
+    if (!row || !(await window.confirmDialog(`Excluir o custo do lote ${row.lote_claim}?`))) return;
     try {
       const result = await requestJson(`${urls.costs}/${id}`, { method: "DELETE" });
       await loadData();

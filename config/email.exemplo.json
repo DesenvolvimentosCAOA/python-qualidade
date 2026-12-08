@@ -1,0 +1,4 @@
+{
+  "QAPP_SMTP_USER": "conta.de.avisos@gmail.com",
+  "QAPP_SMTP_PASSWORD": "senha de app de 16 letras (nunca a senha normal da conta)"
+}

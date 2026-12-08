@@ -5,35 +5,18 @@ from flask import jsonify, redirect, render_template, request, url_for
 from app.db_sqlite import get_conn
 from app.routes import bp, login_required
 from .estoque import TABLE_NAME as ESTOQUE_TABLE_NAME, ensure_bd_galpao_estoque_table
-
-
-LIST_COLUMNS = (
-    'id',
-    'bqr',
-    'part_number',
-    'part_name',
-    'qtde',
-    'tipo',
-    'coletado',
-    'data_coleta',
-    'endereco',
-    'obs_transferencia',
+from app.common.text import normalize_text as _normalize_text
+from app.services.sqe.galpao import enderecamento as _servico
+from app.services.sqe.galpao.enderecamento import (
+    LIST_COLUMNS,
 )
+from app.web import json_error
 
 
 def _get_conn():
     conn = get_conn('sqe')
     conn.execute('PRAGMA foreign_keys = ON')
     return conn
-
-
-def _normalize_text(value: object) -> str:
-    if value is None:
-        return ''
-    text = str(value).strip()
-    if text.lower() == 'none':
-        return ''
-    return text
 
 
 def _first_value(value: object) -> object:
@@ -53,63 +36,12 @@ def _base_template_context() -> dict:
 
 
 def _query_items(args, reenderecar: bool = False) -> dict:
-    ensure_bd_galpao_estoque_table()
-    page = max(int(args.get('page') or 1), 1)
-    per_page = max(min(int(args.get('per_page') or 20), 200), 1)
-    query = _normalize_text(args.get('q'))
-
-    if reenderecar:
-        where_clause = (
-            "WHERE COALESCE(TRIM(endereco), '') <> '' "
-            "AND UPPER(COALESCE(TRIM(coletado), '')) = 'SIM' "
-            "AND COALESCE(TRIM(bqr), '') <> ''"
-        )
-    else:
-        where_clause = "WHERE COALESCE(TRIM(endereco), '') = '' AND COALESCE(TRIM(bqr), '') <> ''"
-    params: list[object] = []
-    if query:
-        like = f'%{query}%'
-        searchable = (
-            'CAST(id AS TEXT)',
-            'COALESCE(bqr, "")',
-            'COALESCE(part_number, "")',
-            'COALESCE(part_name, "")',
-            'COALESCE(tipo, "")',
-            'COALESCE(coletado, "")',
-            'COALESCE(data_coleta, "")',
-            'COALESCE(endereco, "")',
-            'COALESCE(obs_transferencia, "")',
-        )
-        where_clause += ' AND (' + ' OR '.join(f'{column} LIKE ?' for column in searchable) + ')'
-        params.extend([like] * len(searchable))
-
-    conn = _get_conn()
-    try:
-        cur = conn.cursor()
-        cur.execute(f'SELECT COUNT(*) AS total FROM {ESTOQUE_TABLE_NAME} {where_clause}', params)
-        row = cur.fetchone()
-        total = int((dict(row).get('total') if row else 0) or 0)
-        offset = (page - 1) * per_page
-        cur.execute(
-            f'''
-            SELECT {", ".join(LIST_COLUMNS)}
-              FROM {ESTOQUE_TABLE_NAME}
-              {where_clause}
-             ORDER BY id DESC
-             LIMIT ? OFFSET ?
-            ''',
-            [*params, per_page, offset],
-        )
-        items = [dict(row) for row in (cur.fetchall() or [])]
-        return {
-            'items': items,
-            'page': page,
-            'per_page': per_page,
-            'total': total,
-            'pages': max((total + per_page - 1) // per_page, 1),
-        }
-    finally:
-        conn.close()
+    return _servico._query_items(
+        args,
+        reenderecar,
+        ESTOQUE_TABLE_NAME=ESTOQUE_TABLE_NAME,
+        _get_conn=_get_conn,
+        ensure_bd_galpao_estoque_table=ensure_bd_galpao_estoque_table)
 
 
 def _query_pendentes(args) -> dict:
@@ -121,45 +53,13 @@ def _query_reenderecaveis(args) -> dict:
 
 
 def _apply_endereco(ids: list[int], endereco: str, allow_readdress: bool = False) -> int:
-    ensure_bd_galpao_estoque_table()
-    target_ids = [int(value) for value in ids if int(value) > 0]
-    if not target_ids:
-        raise ValueError('Selecione ao menos um BQR para endereçar.')
-    address_value = _normalize_text(endereco)
-    if not address_value:
-        raise ValueError('Informe o nome do endereço.')
-
-    conn = _get_conn()
-    try:
-        cur = conn.cursor()
-        updated = 0
-        for rid in target_ids:
-            if allow_readdress:
-                where_extra = (
-                    "AND COALESCE(TRIM(endereco), '') <> '' "
-                    "AND UPPER(COALESCE(TRIM(coletado), '')) = 'SIM'"
-                )
-            else:
-                where_extra = "AND COALESCE(TRIM(endereco), '') = ''"
-            cur.execute(
-                f'''
-                UPDATE {ESTOQUE_TABLE_NAME}
-                   SET endereco = ?
-                 WHERE id = ?
-                   AND COALESCE(TRIM(bqr), '') <> ''
-                   {where_extra}
-                ''',
-                (address_value, rid),
-            )
-            updated += int(cur.rowcount or 0)
-        conn.commit()
-        if updated < 1:
-            if allow_readdress:
-                raise ValueError('Nenhum item coletado/endereçado foi atualizado com o novo endereço.')
-            raise ValueError('Nenhum item pendente foi atualizado com o endereço informado.')
-        return updated
-    finally:
-        conn.close()
+    return _servico._apply_endereco(
+        ids,
+        endereco,
+        allow_readdress,
+        ESTOQUE_TABLE_NAME=ESTOQUE_TABLE_NAME,
+        _get_conn=_get_conn,
+        ensure_bd_galpao_estoque_table=ensure_bd_galpao_estoque_table)
 
 
 @bp.route('/sqe/galpao/enderecamento')
@@ -199,7 +99,7 @@ def sq_galpao_enderecamento_pendentes():
     try:
         return jsonify({'ok': True, **_query_pendentes(request.args)})
     except Exception as exc:
-        return jsonify({'ok': False, 'error': str(exc)}), 400
+        return json_error(exc)
 
 
 @bp.get('/sqe/galpao/enderecamento/reenderecaveis')
@@ -208,7 +108,7 @@ def sq_galpao_enderecamento_reenderecaveis():
     try:
         return jsonify({'ok': True, **_query_reenderecaveis(request.args)})
     except Exception as exc:
-        return jsonify({'ok': False, 'error': str(exc)}), 400
+        return json_error(exc)
 
 
 @bp.post('/sqe/galpao/enderecamento/save')
@@ -220,7 +120,7 @@ def sq_galpao_enderecamento_save():
         updated = _apply_endereco([rid], _first_value(payload.get('endereco')), allow_readdress=False)
         return jsonify({'ok': True, 'updated': updated, 'message': 'Endereço salvo com sucesso.'})
     except Exception as exc:
-        return jsonify({'ok': False, 'error': str(exc)}), 400
+        return json_error(exc)
 
 
 @bp.post('/sqe/galpao/enderecamento/save-bulk')
@@ -242,7 +142,7 @@ def sq_galpao_enderecamento_save_bulk():
         updated = _apply_endereco(normalized_ids, _first_value(payload.get('endereco')), allow_readdress=False)
         return jsonify({'ok': True, 'updated': updated, 'message': f'{updated} item(ns) endereçado(s) com sucesso.'})
     except Exception as exc:
-        return jsonify({'ok': False, 'error': str(exc)}), 400
+        return json_error(exc)
 
 
 @bp.post('/sqe/galpao/enderecamento/reenderecar')
@@ -254,7 +154,7 @@ def sq_galpao_enderecamento_reenderecar():
         updated = _apply_endereco([rid], _first_value(payload.get('endereco')), allow_readdress=True)
         return jsonify({'ok': True, 'updated': updated, 'message': 'Reendereçamento salvo com sucesso.'})
     except Exception as exc:
-        return jsonify({'ok': False, 'error': str(exc)}), 400
+        return json_error(exc)
 
 
 @bp.post('/sqe/galpao/enderecamento/reenderecar-bulk')
@@ -276,4 +176,4 @@ def sq_galpao_enderecamento_reenderecar_bulk():
         updated = _apply_endereco(normalized_ids, _first_value(payload.get('endereco')), allow_readdress=True)
         return jsonify({'ok': True, 'updated': updated, 'message': f'{updated} item(ns) reendereçado(s) com sucesso.'})
     except Exception as exc:
-        return jsonify({'ok': False, 'error': str(exc)}), 400
+        return json_error(exc)

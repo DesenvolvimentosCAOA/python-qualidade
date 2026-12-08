@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}Análises da Auditoria{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261205a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/audit_veicular.css', v='20261207k') }}">
+<div id="aud-analises" class="ust" data-api="{{ url_for('main.auditoria_api_analises') }}"
+  data-carro3d="{{ url_for('static', filename='audit3d/js/carro3d.js') }}" data-arquivo-url="{{ url_for('main.auditoria_arquivo', caminho='') }}">
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-graph-up"></i></span>
+      <div class="min-w-0"><p class="rq-eyebrow">Auditoria</p><h1>Análises</h1><p class="text-xs opacity-70 m-0">Resultados, tendências e pontos de atenção da qualidade.</p></div>
+    </div>
+    <div class="rq-head-actions">{% include 'audit_veicular/_idioma.html' %}</div>
+  </header>
+  <section class="ust-panel">
+    <div class="aud-busca">
+      <label class="form-control"><span class="label-text text-xs">Período</span><select class="select select-bordered select-sm" data-f="periodo">
+        <option value="3">Últimos 3 meses</option><option value="6" selected>Últimos 6 meses</option><option value="12">Últimos 12 meses</option><option value="ano">Ano atual</option><option value="tudo">Tudo</option></select></label>
+      <label class="form-control"><span class="label-text text-xs">Marca</span><select class="select select-bordered select-sm" data-f="marca"><option value="">Todas</option></select></label>
+      <label class="form-control"><span class="label-text text-xs">Modelo</span><select class="select select-bordered select-sm" data-f="modelo"><option value="">Todos</option></select></label>
+    </div>
+    <div class="aud-abas" role="tablist" data-abas>
+      <button type="button" role="tab" data-aba="resultados">Resultados</button><button type="button" role="tab" data-aba="tendencias">Tendências</button>
+      <button type="button" role="tab" data-aba="pareto">Pareto</button><button type="button" role="tab" data-aba="pontos">Pontos de medição</button>
+      <button type="button" role="tab" data-aba="pecas">Defeitos no carro</button><button type="button" role="tab" data-aba="plano">Plano de ação</button>
+    </div>
+    <div class="aud-corpo" data-corpo></div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="importmap">{"imports":{"three":"{{ url_for('static', filename='audit3d/three/three.module.js') }}","three/addons/":"{{ url_for('static', filename='audit3d/three/addons/') }}"}}</script>
+<script src="{{ url_for('static', filename='js/audit_veicular/idiomas.js', v='20261207h') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/i18n.js', v='20261207b') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/comum.js', v='20261207q') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/graficos.js', v='20261207a') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/analises.js', v='20261207c') }}"></script>
+{% endblock %}

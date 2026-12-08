@@ -877,7 +877,7 @@
 
 <div
   id="sqe-galpao-entradas-root"
-  class="container mx-auto px-3 md:px-4 py-4 md:py-6 max-w-screen-2xl"
+  class="w-full min-w-0"
   data-marcas-url="{{ url_for('main.sq_galpao_entradas_wizard_marcas') }}"
   data-carros-url="{{ url_for('main.sq_galpao_entradas_wizard_carros') }}"
   data-versoes-url="{{ url_for('main.sq_galpao_entradas_wizard_versoes') }}"
@@ -896,17 +896,18 @@
   data-initial-mode="{{ initial_mode or '' }}"
 >
   <div class="entradas-shell">
-    <section class="entradas-page-header">
-      <div class="entradas-page-title">
-        <span class="entradas-page-icon"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i></span>
-        <div>
-          <p class="entradas-page-kicker">SQE · Galpão</p>
-          <h1 class="entradas-page-heading">Gestão de Entradas</h1>
-          <p class="text-sm text-base-content/60 mt-1">Crie, consulte e acompanhe movimentações de peças.</p>
+    <header class="rq-head">
+      <div class="rq-head-title">
+        <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-box-arrow-in-down"></i></span>
+        <div class="min-w-0">
+          <p class="rq-eyebrow">SQE · Galpão</p>
+          <h1>Gestão de Entradas</h1>
         </div>
       </div>
-      <span class="badge badge-primary badge-outline">Movimentação de estoque</span>
-    </section>
+      <div class="rq-head-actions">
+        <span class="badge badge-primary badge-outline">Movimentação de estoque</span>
+      </div>
+    </header>
 
     <section id="entradas-launcher-screen" class="entradas-screen grid gap-4">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -1420,5 +1421,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/sqe/galpao/entradas.js', v='20260728-c928-versions') }}"></script>
+  <script src="{{ url_for('static', filename='js/sqe/galpao/entradas.js', v='20261207q') }}"></script>
 {% endblock %}

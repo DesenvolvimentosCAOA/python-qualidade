@@ -3,7 +3,7 @@
 {% block title %}SQE - Sub-Partes - {{ sc_title }}{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/subpartes.css', v='20261030d') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/subpartes.css', v='20261205a') }}">
 {% set sc_pages = [
   ('entrada', 'SC - Entradas', 'main.sq_subpartes_sc_entradas', 'bi-box-arrow-in-down'),
   ('saida', 'SC - Saída', 'main.sq_subpartes_sc_saida', 'bi-box-arrow-up'),
@@ -36,15 +36,19 @@
 >
   <script id="subpartes-mov-brand-options" type="application/json">{{ brand_options | tojson }}</script>
 
-  <header class="flex flex-col gap-3 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
-    <div class="min-w-0">
-      <p class="sp-kicker"><i class="bi bi-diagram-3" aria-hidden="true"></i>SQE · Sub-Partes · Movimentação</p>
-      <h1 class="sp-title mt-1">{{ sc_title }}</h1>
-      <p class="mt-1 text-sm text-base-content/60">{{ sc_subtitles[sc_mode] }}</p>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-clipboard-check"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">SQE · Sub-Partes · Movimentação</p>
+        <h1>{{ sc_title }}</h1>
+      </div>
     </div>
-    <a href="{{ url_for('main.sq_subpartes_estoque') }}" class="btn btn-outline btn-sm gap-2 self-start lg:self-auto">
+    <div class="rq-head-actions">
+      <a href="{{ url_for('main.sq_subpartes_estoque') }}" class="btn btn-outline btn-sm gap-2 self-start lg:self-auto">
       <i class="bi bi-box-seam" aria-hidden="true"></i>Ver estoque
     </a>
+    </div>
   </header>
 
   <nav class="tabs tabs-boxed w-fit max-w-full overflow-x-auto bg-base-200/70 p-1" aria-label="Páginas de movimentação">
@@ -60,7 +64,7 @@
   {% if sc_blocked %}
   <div class="alert alert-warning" role="alert">
     <i class="bi bi-shield-lock" aria-hidden="true"></i>
-    <span>Seu nível de acesso (básico) permite apenas registrar entradas. Fale com a liderança se precisar desta página.</span>
+    <span>Seu acesso permite apenas registrar entradas. Fale com a liderança se precisar desta página.</span>
     <a class="btn btn-sm" href="{{ url_for('main.sq_subpartes_sc_entradas') }}">Ir para SC - Entradas</a>
   </div>
   {% else %}
@@ -200,11 +204,12 @@
 
   {% if sc_mode == 'historico' %}
   <section id="mov-panel-historico" class="space-y-4" data-panel="historico">
-    <div class="sp-panel grid grid-cols-3" aria-label="Resumo do filtro">
-      <div class="sp-stat"><p class="sp-stat-label">Movimentações</p><p class="sp-stat-value" data-his-kpi="movimentacoes">—</p></div>
-      <div class="sp-stat"><p class="sp-stat-label">Peças que entraram</p><p class="sp-stat-value text-success" data-his-kpi="qtd_entradas">—</p></div>
-      <div class="sp-stat"><p class="sp-stat-label">Peças que saíram</p><p class="sp-stat-value text-error" data-his-kpi="qtd_saidas">—</p></div>
-    </div>
+    {% from 'partials/_kpi.html' import kpi %}
+    <section class="qk-grid" aria-label="Resumo do filtro">
+      {{ kpi('Movimentações', value_attrs='data-his-kpi="movimentacoes"', tone='primary', icon='bi-arrow-left-right') }}
+      {{ kpi('Peças que entraram', value_attrs='data-his-kpi="qtd_entradas"', tone='success', icon='bi-box-arrow-in-down') }}
+      {{ kpi('Peças que saíram', value_attrs='data-his-kpi="qtd_saidas"', tone='error', icon='bi-box-arrow-up') }}
+    </section>
     <div class="sp-panel p-3 sm:p-4">
       <div class="grid gap-2 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_165px_165px_auto]">
         <label class="input input-bordered input-sm flex items-center gap-2 md:col-span-2 xl:col-span-1">

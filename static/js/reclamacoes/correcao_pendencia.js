@@ -9,7 +9,7 @@
  * Registros, Listas Mestras e Estoque.
  */
 (function () {
-  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = window.QAPP.esc;
 
   function notify(kind, message) {
     if (typeof window.showToast === 'function') window.showToast(kind, message);

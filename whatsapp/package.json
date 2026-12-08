@@ -1,0 +1,15 @@
+{
+  "name": "qapp-whatsapp",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Ponte local QAPP <-> WhatsApp (Baileys). Iniciada pelo run.py; ouve so em 127.0.0.1.",
+  "type": "module",
+  "main": "server.mjs",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.mjs" },
+  "dependencies": {
+    "baileys": "7.1.1",
+    "pino": "10.4.0",
+    "qrcode": "1.5.4"
+  }
+}

@@ -119,14 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
     console.warn(String(message || ''));
   }
 
-  function escapeHtml(value) {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   // Exibição DD/MM/YYYY (com hora quando houver); valores fora do padrão aparecem como vieram.
   function formatDate(value) {

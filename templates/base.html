@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="pt-br" data-theme="{{ request.cookies.get('theme', 'light') }}">
+{% set qapp_theme = 'dark' if request.cookies.get('theme') == 'dark' else 'light' %}
+<html lang="pt-br" data-theme="{{ qapp_theme }}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,32 +8,26 @@
     {# Miniaturas de favicon_qapp.png geradas por scripts/build_system_icon_thumbs.py. #}
     <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/system-icon/thumb/favicon_qapp-32.png') }}?v=4">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='img/system-icon/thumb/favicon_qapp-180.png') }}?v=4">
+    <script src="{{ url_for('static', filename='js/common/qapp.js', v='20261207a') }}"></script>
   <script src="{{ url_for('static', filename='js/pre_sidenav.js') }}"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
-    {# Fontes dos temas de jogo só para o tema ativo (theme.js carrega as do novo tema ao trocar). #}
-    {% set qapp_theme_fonts = {'fallout': 'family=VT323', 'cyberpunk': 'family=Rajdhani:wght@500;600;700', 'steinsgate': 'family=Nixie+One&family=Cormorant+Garamond:wght@600;700', 'eva01': 'family=Shippori+Mincho+B1:wght@700;800'} %}
-    {% set qapp_theme_cookie = request.cookies.get('theme', 'light') %}
-    {% if qapp_theme_cookie in qapp_theme_fonts %}<link id="qapp-theme-fonts" data-theme-fonts="{{ qapp_theme_cookie }}" href="https://fonts.googleapis.com/css2?{{ qapp_theme_fonts[qapp_theme_cookie] }}&display=swap" rel="stylesheet">{% endif %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/qapp_base.css', v='20261013a') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/qapp_game_themes.css', v='20261013b') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/themes/fallout_terminal.css', v='20261013a') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/themes/cyberpunk_2077.css', v='20261013a') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/themes/steinsgate.css', v='20261013a') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/themes/eva01.css', v='20261016a') }}">
+  <script src="{{ url_for('static', filename='vendor/tailwindcss/tailwindcss-play.js') }}"></script>
+  <link href="{{ url_for('static', filename='vendor/daisyui/4.12.10/full.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='vendor/fonts/material-icons/material-icons.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/1.11.3/font/bootstrap-icons.css') }}">
+    <link href="{{ url_for('static', filename='vendor/fonts/inter/inter.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='vendor/fonts/share-tech-mono/share-tech-mono.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css', v='20261204a') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/qapp_base.css', v='20261205c') }}">
     {% set current_route_meta = CURRENT_ROUTE_META or {} %}
     {% set current_system_key = system_name or current_route_meta.get('system_name') %}
     {% if current_system_key == 'sqe' %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/ui_standard.css', v='20260520d') }}">
     {% endif %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/qapp_corporate.css', v='20261009a') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/qapp_corporate.css', v='20261204a') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/qapp_shell.css', v='20261009a') }}">
   </head>
   <body
+    class="{{ 'qapp-admin' if USER_PROFILE and USER_PROFILE.is_admin else '' }}"
     data-presence-enabled="{{ '1' if session.get('user_id') else '0' }}"
     data-presence-url="{{ url_for('main.usuarios_api_presence') if session.get('user_id') else '' }}"
     data-current-system="{{ current_system_key or '' }}"
@@ -204,7 +199,7 @@
                 </span>
                 <div class="min-w-0 flex-1">
                   <strong class="profile-menu-name">{{ user_display_name }}</strong>
-                  <div class="profile-menu-meta"><span>{{ (USER_PROFILE.get('nivel') or 'Conta ativa')|capitalize }}</span><span aria-hidden="true">•</span><span>Online</span></div>
+                  <div class="profile-menu-meta"><span>{{ ((USER_PROFILE.get('estacoes') or [])|join(', ') or 'Conta ativa')|capitalize }}</span><span aria-hidden="true">•</span><span>Online</span></div>
                   <dl class="profile-menu-details">
                     {% if session.username %}<div><dt>Matrícula</dt><dd>{{ session.username }}</dd></div>{% endif %}
                     {% if USER_PROFILE.get('setor') %}<div><dt>Setor</dt><dd>{{ USER_PROFILE.get('setor') }}</dd></div>{% endif %}
@@ -257,53 +252,17 @@
                   </summary>
                   <div class="navbar-theme-panel">
                     <div class="navbar-theme-grid">
-                      <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="fallout" aria-selected="false">
-                        <span class="swatch"></span>
-                        <i class="bi bi-check-lg check" aria-hidden="true"></i>
-                        <span class="label block text-sm font-semibold">Fallout</span>
-                        <span class="theme-option-meta">Terminal RobCo</span>
-                      </button>
-                      <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="dark" aria-selected="false">
-                        <span class="swatch"></span>
-                        <i class="bi bi-check-lg check" aria-hidden="true"></i>
-                        <span class="label block text-sm font-semibold">Dark</span>
-                        <span class="theme-option-meta">Contraste</span>
-                      </button>
                       <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="light" aria-selected="false">
                         <span class="swatch"></span>
                         <i class="bi bi-check-lg check" aria-hidden="true"></i>
                         <span class="label block text-sm font-semibold">Light</span>
                         <span class="theme-option-meta">Claro</span>
                       </button>
-                      <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="retro" aria-selected="false">
+                      <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="dark" aria-selected="false">
                         <span class="swatch"></span>
                         <i class="bi bi-check-lg check" aria-hidden="true"></i>
-                        <span class="label block text-sm font-semibold">Retro</span>
-                        <span class="theme-option-meta">Vintage</span>
-                      </button>
-                      <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="synthwave" aria-selected="false">
-                        <span class="swatch"></span>
-                        <i class="bi bi-check-lg check" aria-hidden="true"></i>
-                        <span class="label block text-sm font-semibold">Synthwave</span>
-                        <span class="theme-option-meta">Neon</span>
-                      </button>
-                      <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="cyberpunk" aria-selected="false">
-                        <span class="swatch"></span>
-                        <i class="bi bi-check-lg check" aria-hidden="true"></i>
-                        <span class="label block text-sm font-semibold">Cyberpunk</span>
-                        <span class="theme-option-meta">Night City 2077</span>
-                      </button>
-                      <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="steinsgate" aria-selected="false">
-                        <span class="swatch"></span>
-                        <i class="bi bi-check-lg check" aria-hidden="true"></i>
-                        <span class="label block text-sm font-semibold">Steins;Gate</span>
-                        <span class="theme-option-meta">Future Gadget Lab</span>
-                      </button>
-                      <button type="button" class="js-theme-choose theme-option rounded-2xl p-3 text-left" data-theme="eva01" aria-selected="false">
-                        <span class="swatch"></span>
-                        <i class="bi bi-check-lg check" aria-hidden="true"></i>
-                        <span class="label block text-sm font-semibold">EVA-01</span>
-                        <span class="theme-option-meta">Unidade-01 NERV</span>
+                        <span class="label block text-sm font-semibold">Dark</span>
+                        <span class="theme-option-meta">Escuro</span>
                       </button>
                     </div>
                   </div>
@@ -354,19 +313,17 @@
   <dialog id="js-confirm-modal" class="modal">
     <div class="modal-box">
       <h3 class="font-bold text-lg mb-2">Confirmação</h3>
-      <p id="js-confirm-message" class="py-1">Deseja confirmar esta ação?</p>
+      <p id="js-confirm-message" class="py-1 whitespace-pre-line">Deseja confirmar esta ação?</p>
       <div class="modal-action">
         <button id="js-confirm-cancel" class="btn">Cancelar</button>
         <button id="js-confirm-ok" class="btn btn-primary">Confirmar</button>
       </div>
     </div>
   </dialog>
-  <script src="{{ url_for('static', filename='js/theme.js', v='20261016a') }}"></script>
+  <script src="{{ url_for('static', filename='js/theme.js', v='20261204a') }}"></script>
   <script src="{{ url_for('static', filename='js/base_layout.js', v='20261009a') }}"></script>
   <script src="{{ url_for('static', filename='js/qapp_shell.js', v='20261009a') }}"></script>
-  <script src="{{ url_for('static', filename='js/base.js', v='20261013a') }}"></script>
-  <script src="{{ url_for('static', filename='js/themes/cyberpunk_fx.js', v='20261013a') }}"></script>
-  <script src="{{ url_for('static', filename='js/themes/steinsgate_fx.js', v='20261013a') }}"></script>
+  <script src="{{ url_for('static', filename='js/base.js', v='20261205a') }}"></script>
   <script src="{{ url_for('static', filename='js/qapp_chart_theme.js', v='20261013a') }}"></script>
   <script src="{{ url_for('static', filename='js/daisy_auto_enhance.js', v='20260724b') }}"></script>
   <script>

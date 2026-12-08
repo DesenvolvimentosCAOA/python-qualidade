@@ -23,12 +23,14 @@
      data-mode="{{ mode }}"
      data-catalog-url="{{ url_for('main.salvage_registros_catalogo') }}"
      data-parts-url="{{ url_for('main.salvage_registros_pecas') }}">
-  <header class="flex flex-wrap items-end justify-between gap-3 border-b border-base-300 pb-4">
-    <div>
-      <p class="text-xs font-semibold uppercase text-base-content/60">Salvage / Registros</p>
-      <h1 class="mt-1 text-2xl font-semibold">{{ page_title }}</h1>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-recycle"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Salvage / Registros</p>
+        <h1>{{ page_title }}</h1>
+      </div>
     </div>
-    <p class="text-sm text-base-content/60">ID <i class="bi bi-arrow-right" aria-hidden="true"></i> Validação 1 (reparo) <i class="bi bi-arrow-right" aria-hidden="true"></i> Validação 2 (final)</p>
   </header>
 
   {% if mode == 'registrar' %}
@@ -141,7 +143,7 @@
 
   {% if selected %}
   {% set s = selected %}
-  {% set is_repair = s['status_peça'] == 'Reparo' %}
+  {% set is_repair = s['status_peca'] == 'Reparo' %}
   {% set v1_done = is_repair and (s.validacao1_em or s.reparo) %}
   {% set v2_done = s.etapa == 'concluido' %}
   <dialog id="svg-detail-modal" class="modal" aria-labelledby="svg-detail-title">
@@ -178,7 +180,7 @@
               <div><dt>Data</dt><dd>{{ display_datetime(s.data) }}</dd></div>
               <div><dt>Quantidade</dt><dd>{{ s.quantidade or '—' }}</dd></div>
               <div><dt>Colaborador</dt><dd>{{ s.colaborador or s.created_by or '—' }}</dd></div>
-              <div><dt>Status</dt><dd>{{ s['status_peça'] or '—' }}</dd></div>
+              <div><dt>Status</dt><dd>{{ s['status_peca'] or '—' }}</dd></div>
               <div class="is-wide"><dt>Defeito</dt><dd class="whitespace-pre-wrap">{{ s.defeito or '—' }}</dd></div>
             </dl>
             <div class="svg-photos">
@@ -192,7 +194,7 @@
           <header><h3 id="svg-block-v1"><i class="bi bi-tools" aria-hidden="true"></i>Validação 1 · Reparo</h3>{% if s.validacao1_por %}<p>{{ s.validacao1_por }} · {{ display_datetime(s.validacao1_em) }}</p>{% endif %}</header>
           <div>
             {% if not is_repair %}
-            <p class="svg-note">Não se aplica: peças com status {{ s['status_peça'] or 'sem status' }} seguem direto para a validação final.</p>
+            <p class="svg-note">Não se aplica: peças com status {{ s['status_peca'] or 'sem status' }} seguem direto para a validação final.</p>
             {% else %}
               {% if v1_done %}
               <dl class="svg-dl">

@@ -28,6 +28,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Iterable
 
 from app.db_sqlite import get_conn, get_schema_lock
+from app.schema import schema_nacionais as _schema_nacionais
 
 BIND = 'nacionais'
 FAMILIAS = ('T19', 'T1E', 'T1A', 'UNI-T', 'C928')
@@ -185,61 +186,8 @@ def resolver_fornecedor(nome: Any, carteira: Iterable[str], aliases: dict[str, s
 # ------------------------------------------------------------------------------------------------ schema
 
 def ensure_idf_tables() -> None:
-    with get_schema_lock(BIND):
-        conn = get_conn(BIND)
-        try:
-            conn.executescript('''
-            CREATE TABLE IF NOT EXISTS idf_import_lote (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, base TEXT NOT NULL, arquivo TEXT, sha256 TEXT, formato TEXT,
-                linhas_lidas INTEGER DEFAULT 0, linhas_aceitas INTEGER DEFAULT 0, linhas_rejeitadas INTEGER DEFAULT 0,
-                duplicadas INTEGER DEFAULT 0, avisos TEXT, status TEXT NOT NULL, mensagem TEXT,
-                importado_em TEXT, importado_por TEXT);
-            CREATE INDEX IF NOT EXISTS ix_idf_import_lote_base ON idf_import_lote (base, status, id);
-
-            CREATE TABLE IF NOT EXISTS idf_rnc_registro (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, lote_id INTEGER, linha INTEGER, rnc_aq TEXT, id_app TEXT,
-                ano_lista INTEGER, data TEXT, ano INTEGER, mes INTEGER, categoria_origem TEXT, categoria TEXT,
-                fornecedor TEXT, fornecedor_norm TEXT, modelo TEXT, part_number TEXT, part_name TEXT,
-                qtd_reclamada REAL, contencao TEXT, retorno_8d TEXT, status_geral TEXT, status_idf TEXT,
-                duplicado INTEGER DEFAULT 0);
-            CREATE INDEX IF NOT EXISTS ix_idf_rnc_registro_periodo ON idf_rnc_registro (ano, mes);
-            CREATE INDEX IF NOT EXISTS ix_idf_rnc_registro_rnc ON idf_rnc_registro (rnc_aq);
-
-            CREATE TABLE IF NOT EXISTS idf_rnc_frequencia (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, lote_id INTEGER, linha INTEGER, rnc_aq TEXT, id_app TEXT,
-                data TEXT, ano INTEGER, mes INTEGER, mes_nome TEXT, categoria TEXT, fornecedor TEXT,
-                fornecedor_norm TEXT, modelo TEXT, part_number TEXT, part_name TEXT, qtd_reclamada REAL);
-            CREATE INDEX IF NOT EXISTS ix_idf_rnc_frequencia_rnc ON idf_rnc_frequencia (rnc_aq);
-
-            CREATE TABLE IF NOT EXISTS idf_producao_vin (
-                vin TEXT PRIMARY KEY, data TEXT NOT NULL, ano INTEGER NOT NULL, mes INTEGER NOT NULL, familia TEXT,
-                familia_origem TEXT, produto TEXT, op TEXT, endereco TEXT, arquivo TEXT, lote_id INTEGER,
-                atualizado_em TEXT);
-            CREATE INDEX IF NOT EXISTS ix_idf_producao_vin_periodo ON idf_producao_vin (ano, mes, familia);
-
-            CREATE TABLE IF NOT EXISTS idf_bom_versao (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, lote_id INTEGER, vigente_desde TEXT, colunas TEXT, itens INTEGER);
-            CREATE TABLE IF NOT EXISTS idf_bom_item (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, versao_id INTEGER NOT NULL, linha INTEGER, numero TEXT,
-                part_number TEXT, descricao TEXT, unidade TEXT, fornecedor TEXT, fornecedor_norm TEXT);
-            CREATE INDEX IF NOT EXISTS ix_idf_bom_item_versao ON idf_bom_item (versao_id);
-            CREATE TABLE IF NOT EXISTS idf_bom_qtd (
-                item_id INTEGER NOT NULL, versao TEXT NOT NULL, familia TEXT NOT NULL, qtd REAL NOT NULL,
-                PRIMARY KEY (item_id, versao));
-
-            CREATE TABLE IF NOT EXISTS idf_fornecedor (
-                chave TEXT PRIMARY KEY, nome TEXT, arquivo TEXT, caminho TEXT, ativo INTEGER DEFAULT 1,
-                lote_id INTEGER, atualizado_em TEXT);
-            CREATE TABLE IF NOT EXISTS idf_fornecedor_alias (
-                alias_norm TEXT PRIMARY KEY, alias_exibicao TEXT, fornecedor_chave TEXT NOT NULL,
-                criado_em TEXT, criado_por TEXT);
-            CREATE TABLE IF NOT EXISTS idf_fornecedor_cert (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, lote_id INTEGER, fornecedor TEXT, fornecedor_norm TEXT,
-                nome_fantasia TEXT, tipo TEXT, possui TEXT, informacao TEXT, data_certificacao TEXT, valido_ate TEXT);
-            ''')
-            conn.commit()
-        finally:
-            conn.close()
+    # DDL em app/schema/schema_nacionais.py
+    _schema_nacionais.ensure_idf_tables(BIND, connect=get_conn)
 
 
 # ----------------------------------------------------------------------------------------- leitura bruta

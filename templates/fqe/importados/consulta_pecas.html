@@ -15,36 +15,32 @@
   class="fqe-page space-y-4"
   data-url="{{ url_for('main.fqe_importados_consulta_pecas_data') }}"
 >
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-        <span class="material-icons text-2xl">manage_search</span>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">manage_search</span></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">FQE · Importados</p>
-        <h1 class="page-title m-0 mt-1">Consulta - Peças</h1>
-        <p class="mt-1 text-sm text-base-content/60">Catálogo consolidado de todos os JOBs de CBU (<span class="font-mono">job_fqe_master</span>).</p>
+        <p class="rq-eyebrow">FQE · Importados</p>
+        <h1>Consulta - Peças</h1>
       </div>
     </div>
-    <a href="{{ url_for('main.fqe_importados_job_cbus') }}" class="btn btn-outline btn-sm gap-1">
+    <div class="rq-head-actions">
+      <a href="{{ url_for('main.fqe_importados_job_cbus') }}" class="btn btn-outline btn-sm gap-1">
       <span class="material-icons text-base">add_box</span>Cadastrar peça em um JOB
     </a>
+    </div>
   </header>
 
-  <section class="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Resumo do catálogo">
+  <section class="qk-grid" aria-label="Resumo do catálogo">
     {% for key, label, icon in [
       ('total', 'Part Numbers', 'inventory_2'),
       ('qtd', 'Qtd. por carro (soma)', 'pin'),
       ('marcas', 'Marcas', 'factory'),
       ('carros', 'Modelos', 'directions_car')
     ] %}
-    <div class="fqe-panel flex items-center gap-3 px-4 py-3">
-      <span class="material-icons text-2xl text-primary/70">{{ icon }}</span>
-      <div class="min-w-0">
-        <p class="fqe-label m-0">{{ label }}</p>
-        <p class="text-xl font-black" data-catalog-kpi="{{ key }}">0</p>
-      </div>
-    </div>
+    <article class="qk" data-tone="primary">
+      <span class="qk-label"><span class="material-icons" aria-hidden="true">{{ icon }}</span>{{ label }}</span>
+      <strong class="qk-value" data-catalog-kpi="{{ key }}">0</strong>
+    </article>
     {% endfor %}
   </section>
 
@@ -114,5 +110,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/fqe/importados/consulta_pecas.js') }}?v=20261020-redesign"></script>
+<script defer src="{{ url_for('static', filename='js/fqe/importados/consulta_pecas.js') }}?v=20261207q"></script>
 {% endblock %}

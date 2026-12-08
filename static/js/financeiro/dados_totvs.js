@@ -43,12 +43,7 @@
   };
 
   const urlFor = (template) => template.replace('__TABLE__', state.table);
-  const escapeHtml = (value) => String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;');
+  const escapeHtml = window.QAPP.esc;
 
   function feedback(message = '', type = 'info') {
     els.feedback.className = message ? `alert alert-${type}` : 'hidden alert';

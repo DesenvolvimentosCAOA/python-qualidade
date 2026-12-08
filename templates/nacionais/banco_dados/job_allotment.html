@@ -37,11 +37,15 @@
 </style>
 
 <div class="mt-1 job-nac-shell">
-  <section class="job-nac-hero rounded-[28px] p-5 md:p-7">
-    <p class="text-xs uppercase tracking-[0.22em] text-base-content/55">Nacionais • Banco de Dados</p>
-    <h1 class="page-title m-0 mt-2">Job Allotment Nacional</h1>
-    <p class="text-sm text-base-content/70 mt-3 max-w-3xl">Gerencie a base nacional com uma visualização mais limpa para consulta, edição, importação e manutenção em desktop e mobile.</p>
-  </section>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-flag"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Nacionais • Banco de Dados</p>
+        <h1>Job Allotment Nacional</h1>
+      </div>
+    </div>
+  </header>
 
   <div id="job-nac-root"
        data-columns-url="{{ url_for('main.api_nac_job_columns') }}"
@@ -142,5 +146,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/nacionais/job_allotment.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/nacionais/job_allotment.js', v='20261207q') }}"></script>
 {% endblock %}

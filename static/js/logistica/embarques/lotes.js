@@ -70,13 +70,7 @@
     toastMessage: $("lotes-toast-message"),
   };
 
-  const escapeHtml = (value) =>
-    String(value ?? "")
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;")
-      .replaceAll("'", "&#039;");
+  const escapeHtml = window.QAPP.esc;
 
   const displayValue = (value) => {
     const text = String(value ?? "").trim();
@@ -288,7 +282,7 @@
   const deleteRow = async () => {
     const rowid = Number(elements.rowid.value || 0);
     const row = findRow(rowid);
-    if (!rowid || !canInteract || !window.confirm(`Excluir o lote "${row?.lotes || rowid}"?`)) return;
+    if (!rowid || !canInteract || !(await window.confirmDialog(`Excluir o lote "${row?.lotes || rowid}"?`))) return;
     elements.deleteButton.disabled = true;
     try {
       const response = await fetch(`${urls.deleteBase}${rowid}`, {
@@ -308,7 +302,7 @@
   };
 
   const rebuildMaster = async () => {
-    if (!canInteract || !window.confirm("Atualizar a Master com os registros das seis tabelas de modelo? O conteúdo atual da Master será substituído.")) return;
+    if (!canInteract || !(await window.confirmDialog("Atualizar a Master com os registros das seis tabelas de modelo? O conteúdo atual da Master será substituído."))) return;
     elements.rebuildButton.disabled = true;
     elements.rebuildButton.innerHTML = '<span class="loading loading-spinner loading-sm"></span>Atualizando';
     try {

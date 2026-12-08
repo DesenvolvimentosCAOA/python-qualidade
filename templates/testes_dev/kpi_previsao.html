@@ -9,20 +9,19 @@
   data-visao-url="{{ url_for('main.testes_dev_kpi_previsao_visao') }}"
   data-pns-url="{{ url_for('main.testes_dev_kpi_previsao_pns') }}"
   data-motor-url="{{ url_for('main.testes_dev_motor_deteccao') }}">
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-        <i class="bi bi-graph-up-arrow text-2xl" aria-hidden="true"></i>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Testes DEV · Qualidade</p>
-        <h1 class="page-title m-0 mt-1">KPI de Previsão</h1>
-        <p class="mt-1 text-sm text-base-content/60">Quanto deve acontecer nos próximos meses e quais peças devem aparecer — com o erro real medido de cada previsão.</p>
+        <p class="rq-eyebrow">Testes DEV · Qualidade</p>
+        <h1>KPI de Previsão</h1>
       </div>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="rq-head-actions">
+      <div class="flex flex-wrap items-center gap-2">
       <span id="kp-ref" class="badge badge-ghost h-auto py-1 text-xs">Carregando...</span>
       <button id="kp-refresh" type="button" class="btn btn-outline btn-sm gap-1"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar</button>
+    </div>
     </div>
   </header>
 
@@ -123,5 +122,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/testes_dev/kpi_previsao.js') }}?v=20261028-v2b"></script>
+  <script src="{{ url_for('static', filename='js/testes_dev/kpi_previsao.js') }}?v=20261207q"></script>
 {% endblock %}

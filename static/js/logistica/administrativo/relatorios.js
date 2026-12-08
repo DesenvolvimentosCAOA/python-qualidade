@@ -47,14 +47,7 @@
     return String((item && item.status_registro) || '').trim().toUpperCase() === 'CANCELADO';
   }
 
-  function escapeHtml(value){
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
 	function getPartName(item){
 		return String((item && (item.part_name_eng || item.part_name)) || '');
@@ -297,12 +290,12 @@
       const response = await fetch(buildDetailUrl(rid), { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).catch(() => null);
       const data = response ? await response.json().catch(() => ({ ok: false })) : { ok: false };
       if (!response || !response.ok || !data.ok) {
-        window.alert((data && data.error) || 'Erro ao obter detalhes.');
+        window.showToast('error', (data && data.error) || 'Erro ao obter detalhes.');
         return;
       }
       selectedItem = data.item || null;
       if (isRegistroCancelado(selectedItem)) {
-        window.alert('Nao e permitido gerar relatorio para ID cancelado.');
+        window.showToast('warning', 'Não é permitido gerar relatório para ID cancelado.');
         return;
       }
       if (modalTitle) modalTitle.textContent = selectedItem && selectedItem.bqr ? String(selectedItem.bqr) : 'Relatório';
@@ -331,20 +324,20 @@
   if (btnEditModo && modoField) btnEditModo.addEventListener('click', () => { modoField.readOnly = false; modoField.focus(); });
   if (btnEditDesc && descField) btnEditDesc.addEventListener('click', () => { descField.readOnly = false; descField.focus(); });
   if (btnTranslateModo && modoField) btnTranslateModo.addEventListener('click', async () => {
-    try { modoField.value = await translateText(modoField.value || ''); } catch (error) { window.alert(error.message || 'Erro ao traduzir.'); }
+    try { modoField.value = await translateText(modoField.value || ''); } catch (error) { window.showToast('error', error.message || 'Erro ao traduzir.'); }
   });
   if (btnTranslateDesc && descField) btnTranslateDesc.addEventListener('click', async () => {
-    try { descField.value = await translateText(descField.value || ''); } catch (error) { window.alert(error.message || 'Erro ao traduzir.'); }
+    try { descField.value = await translateText(descField.value || ''); } catch (error) { window.showToast('error', error.message || 'Erro ao traduzir.'); }
   });
 
   if (btnGenerate) {
     btnGenerate.addEventListener('click', async () => {
       if (!selectedItem || !selectedItem.id) {
-        window.alert('Selecione um ID.');
+        window.showToast('warning', 'Selecione um ID.');
         return;
       }
       if (isRegistroCancelado(selectedItem)) {
-        window.alert('Nao e permitido gerar relatorio para ID cancelado.');
+        window.showToast('warning', 'Não é permitido gerar relatório para ID cancelado.');
         return;
       }
       if (btnGenerate) btnGenerate.disabled = true;
@@ -371,7 +364,7 @@
         refresh();
       } catch (error) {
         hideDownloadProgress();
-        window.alert(error.message || 'Erro ao gerar o relatório.');
+        window.showToast('error', error.message || 'Erro ao gerar o relatório.');
       } finally {
         if (btnGenerate) btnGenerate.disabled = false;
       }

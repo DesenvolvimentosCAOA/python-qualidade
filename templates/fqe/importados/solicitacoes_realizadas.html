@@ -15,36 +15,35 @@
   class="fqe-page space-y-4"
   data-url="{{ url_for('main.fqe_importados_solicitacoes_realizadas_data') }}"
 >
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-        <span class="material-icons text-2xl">assignment</span>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">assignment</span></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">FQE · Importados</p>
-        <h1 class="page-title m-0 mt-1">Solicitações Realizadas</h1>
-        <p class="mt-1 text-sm text-base-content/60">Peças de CBU solicitadas, por solicitação ou agrupadas por VIN.</p>
+        <p class="rq-eyebrow">FQE · Importados</p>
+        <h1>Solicitações Realizadas</h1>
       </div>
     </div>
-    <div class="flex flex-wrap gap-2">
+    <div class="rq-head-actions">
+      <div class="flex flex-wrap gap-2">
       <a href="{{ url_for('main.fqe_importados_solicitacao_pecas') }}" class="btn btn-sm btn-outline gap-1"><span class="material-icons text-base">add_shopping_cart</span>Nova solicitação</a>
       <a href="{{ url_for('main.fqe_importados_controle_pedidos') }}" class="btn btn-sm btn-primary gap-1"><span class="material-icons text-base">inventory_2</span>Controle de Pedidos</a>
       <button id="fqe-req-refresh" type="button" class="btn btn-sm btn-outline btn-square" title="Atualizar" aria-label="Atualizar"><span class="material-icons text-base">sync</span></button>
     </div>
+    </div>
   </header>
 
-  <section class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" aria-label="Resumo das solicitações">
+  <section class="qk-grid" aria-label="Resumo das solicitações">
     {% for id, label, icon, tone in [
-      ('fqe-req-total', 'Solicitações', 'assignment', 'text-primary'),
-      ('fqe-req-qty', 'Peças solicitadas', 'precision_manufacturing', 'text-info'),
-      ('fqe-req-vins', 'VINs', 'directions_car', 'text-secondary'),
-      ('fqe-req-ordered', 'Com pedido', 'receipt_long', 'text-warning'),
-      ('fqe-req-received', 'Recebidas', 'task_alt', 'text-success')
+      ('fqe-req-total', 'Solicitações', 'assignment', 'primary'),
+      ('fqe-req-qty', 'Peças solicitadas', 'precision_manufacturing', 'info'),
+      ('fqe-req-vins', 'VINs', 'directions_car', 'secondary'),
+      ('fqe-req-ordered', 'Com pedido', 'receipt_long', 'warning'),
+      ('fqe-req-received', 'Recebidas', 'task_alt', 'success')
     ] %}
-    <div class="fqe-panel flex items-center gap-3 px-4 py-3">
-      <span class="material-icons text-2xl {{ tone }}">{{ icon }}</span>
-      <div class="min-w-0"><p class="fqe-label m-0">{{ label }}</p><p id="{{ id }}" class="text-xl font-black">0</p></div>
-    </div>
+    <article class="qk" data-tone="{{ tone }}">
+      <span class="qk-label"><span class="material-icons" aria-hidden="true">{{ icon }}</span>{{ label }}</span>
+      <strong class="qk-value" id="{{ id }}">0</strong>
+    </article>
     {% endfor %}
   </section>
 

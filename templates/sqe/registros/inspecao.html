@@ -5,9 +5,15 @@
 {% block content %}
 <div class="w-full px-4 space-y-6">
   <div class="space-y-1">
-    <p class="text-sm text-base-content/70">Registros · Inspeção</p>
-    <h1 class="text-2xl font-bold">Entradas de inspeção</h1>
-    <p class="text-sm text-base-content/70">Dados provenientes dos registros de Inspeção.</p>
+    <header class="rq-head">
+      <div class="rq-head-title">
+        <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-clipboard-check"></i></span>
+        <div class="min-w-0">
+          <p class="rq-eyebrow">Registros · Inspeção</p>
+          <h1>Entradas de inspeção</h1>
+        </div>
+      </div>
+    </header>
   </div>
 
   <div class="card bg-base-100 shadow">
@@ -115,5 +121,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/sqe/registros/inspecao.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/sqe/registros/inspecao.js', v='20261207q') }}"></script>
 {% endblock %}

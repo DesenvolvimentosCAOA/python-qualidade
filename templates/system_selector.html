@@ -91,7 +91,7 @@
     </div>
     {% if not systems %}<div class="system-selector-empty alert"><i class="bi bi-lock" aria-hidden="true"></i><span>Nenhum módulo disponível para seu perfil. Solicite acesso ao administrador do QAPP.</span></div>{% endif %}
   </div>
-  <footer class="system-selector-footer"><span>QAPP · Manufatura automotiva</span><a href="{{ url_for('main.user_perfil') }}">Minha conta <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></footer>
+  <footer class="system-selector-footer"><span>QAPP · Manufatura Automotiva · Desenvolvido por Qualidade Assegurada</span><a href="{{ url_for('main.user_perfil') }}">Minha conta <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></footer>
 </div>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/system_selector.js', v='20261013a') }}"></script>{% endblock %}

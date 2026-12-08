@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block title %}Relatório de auditoria final{% endblock %}
+
+{% block content %}
+{% set v = r.veiculo %}{% set a = r.auditoria %}
+{% macro pct(x) %}{{ '%.1f'|format(x * 100)|replace('.', ',') ~ '%' if x is not none else 'sem dado' }}{% endmacro %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261205a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/audit_veicular.css', v='20261207k') }}">
+<div class="ust aud-rel">
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-printer"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Auditoria</p>
+        <h1>Relatório de auditoria final · {{ v.modelo_codigo }}</h1>
+        <p class="text-sm m-0">{{ v.barcode }}{% if v.vin %} · {{ v.vin }}{% endif %} · {{ v.nome_comercial }} · cor {{ v.cor_codigo or '-' }} · fase {{ v.fase }}{% if a %} · {{ a.numero }} de {{ a.data_auditoria[8:10] }}/{{ a.data_auditoria[5:7] }}/{{ a.data_auditoria[:4] }}{% endif %}</p>
+      </div>
+    </div>
+    <div class="rq-head-actions aud-nao-imprime">
+      {% include 'audit_veicular/_idioma.html' %}
+            <a class="btn btn-sm btn-outline" href="{{ url_for('main.auditoria_veiculo', veiculo_id=v.id) }}">Voltar</a>
+      <button type="button" class="btn btn-sm btn-primary gap-2" onclick="window.print()"><i class="bi bi-printer" aria-hidden="true"></i> Imprimir</button>
+    </div>
+  </header>
+
+  <section class="qk-grid" aria-label="Resultado geral">
+    <article class="qk" data-tone="{{ 'error' if a and a.score > a.meta_score else 'primary' }}"><span class="qk-label">Score total (demérito)</span><strong class="qk-value">{{ a.score if a else '—' }}{% if a %} / {{ a.meta_score }}{% endif %}</strong></article>
+    <article class="qk" data-tone="primary"><span class="qk-label">Nota do veículo</span><strong class="qk-value">{{ a.nota if a else '—' }}</strong></article>
+    {% for t in r.testes %}<article class="qk" data-tone="{{ 'success' if t.aprovacao is not none and t.meta is not none and t.aprovacao >= t.meta else 'warning' }}"><span class="qk-label">{{ t.nome }}</span><strong class="qk-value">{{ pct(t.aprovacao) }}</strong></article>{% endfor %}
+  </section>
+
+  <section class="ust-panel aud-rel-bloco">
+    <h2 class="aud-rel-t">Demérito por departamento</h2>
+    {% for d in r.departamentos %}{% set mx = [d.pts, d.teto, 1]|max %}
+    <div class="aud-barra"><span>{{ d.codigo }} {{ d.nome }}</span><span class="aud-barra-fundo"><span class="{{ 'nok' if d.pts > d.teto else 'ok' }}" style="width: {{ (d.pts / mx * 100)|round(0) }}%"></span></span><span>{{ d.pts }} / {{ d.teto }}</span></div>
+    {% endfor %}
+  </section>
+
+  <section class="ust-panel aud-rel-bloco">
+    <h2 class="aud-rel-t">Naked test</h2>
+    {% for n in r.naked %}<div class="flex justify-between gap-3 py-1 border-b border-base-300"><span>{{ n.problema }} <small class="opacity-60">{{ n.data[8:10] }}/{{ n.data[5:7] }}/{{ n.data[:4] }}</small></span><b>{{ n.criticidade }}</b></div>
+    {% else %}<p class="opacity-60">Sem registro.</p>{% endfor %}
+  </section>
+
+  <section class="ust-panel aud-rel-bloco">
+    <h2 class="aud-rel-t">Defeitos e ações</h2>
+    <div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>Peça</th><th>Classe</th><th>Defeito</th><th>Depto</th><th>Pts</th><th>Ação</th></tr></thead><tbody>
+      {% for d in r.defeitos %}<tr><td>{{ d.peca_nome }}</td><td>{{ d.classe or '' }}</td><td>{{ d.descricao }}{% if d.nota %}<div class="text-xs opacity-70">{{ d.nota }}</div>{% endif %}</td><td>{{ d.departamento_codigo }}</td>
+        <td class="{{ 'text-error font-bold' if d.score >= r.limiar else '' }}">{{ d.score }}</td>
+        <td>{% if d.acao %}{{ d.acao.status }} · {{ [d.acao.setor, d.acao.estacao] | select | join(' · ') }}{% if d.acao.responsavel %} · {{ d.acao.responsavel }}{% endif %}{% if d.acao.prazo %} · prazo {{ d.acao.prazo[8:10] }}/{{ d.acao.prazo[5:7] }}{% endif %}{% else %}—{% endif %}</td></tr>
+      {% else %}<tr><td colspan="6" class="opacity-60">Nenhum defeito lançado.</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+
+  <section class="ust-panel aud-rel-bloco">
+    <h2 class="aud-rel-t">Medições técnicas: pontos fora do limite (último lançamento)</h2>
+    {% for t in r.testes %}<div class="py-1 border-b border-base-300"><div class="flex justify-between"><b>{{ t.nome }}</b><span>{{ pct(t.aprovacao) }} <small class="opacity-60">{{ t.data[8:10] }}/{{ t.data[5:7] }}/{{ t.data[:4] }}</small></span></div>
+      <div class="text-sm opacity-80">{% if t.fora %}{% for m in t.fora[:12] %}{{ m.item or '' }}{% if m.lado %} {{ m.lado }}{% endif %} · {{ m.caracteristica }} {{ m.valor }} ({{ m.minimo if m.minimo is not none else '—' }} … {{ m.maximo if m.maximo is not none else '—' }}){% if not loop.last %} | {% endif %}{% endfor %}{% if t.fora|length > 12 %} … e mais {{ t.fora|length - 12 }}{% endif %}{% else %}Tudo dentro do limite.{% endif %}</div></div>
+    {% else %}<p class="opacity-60">Sem medições lançadas.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/audit_veicular/idiomas.js', v='20261207h') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/i18n.js', v='20261207b') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/comum.js', v='20261207q') }}"></script>
+<script>window.AUD.iniciarIdioma(document.querySelector('.aud-rel'));</script>
+{% endblock %}

@@ -58,21 +58,10 @@ document.addEventListener('DOMContentLoaded', () => {
   ];
 
   function notify(kind, message) {
-    if (typeof window.showToast === 'function') {
-      window.showToast(kind, message);
-      return;
-    }
-    window.alert(String(message || ''));
+    window.showToast(kind, message);
   }
 
-  function escapeHtml(value) {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   function renderGroupSelectors() {
     if (!groupsContainer) return;

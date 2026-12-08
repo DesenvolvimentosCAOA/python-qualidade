@@ -5,10 +5,12 @@ document.addEventListener('DOMContentLoaded', () => {
 	const NAV_CONFIG = parseDatasetJson(dataEl.dataset.navConfig);
 	const SYSTEM_TITLES = parseDatasetJson(dataEl.dataset.systemTitles);
 	const ACCESS_DATA = buildAccessData(NAV_CONFIG, SYSTEM_TITLES);
-	const LEVEL_OPTIONS = ['operacao', 'lideranca', 'assistencia', 'basico', 'avancado', 'altalideranca', 'administrador'];
-	const STATIC_SETORES = ['QUALIDADE QA', 'ENGENHARIA', 'MANUTENCAO', 'QUALIDADE QC', 'LIMPEZA', 'QUALIDADE SVG', 'FORNECEDOR', 'LOGISTICA', 'BODY SHOP', 'PAINT SHOP', 'TRIM SHOP', 'LOG. INTERNACIONAL', 'SMALL PARTS', 'FAI/PDI'];
+	const ESTACAO_ADMIN = 'ADMINISTRADOR';
+	const ESTACAO_PENDENTE = 'PENDENTE';
+	const PODE_ATRIBUIR_ADMIN = dataEl.dataset.podeAdmin === '1';
+	const STATIC_SETORES = [];   // vêm do catálogo (Usuários › Catálogo) via filters.setores
 	const TURNO_OPTIONS = ['1°', '2°', '3°', 'ADM', '12*36'];
-	const STATIC_CARGOS = ['APRENDIZ', 'EXTERNO', 'TEMPORARIO', 'ESTAGIARIO', 'ASSISTENTE', 'OPERADOR', 'INSPETOR', 'RECUPERADOR', 'TEAM LIDER', 'LIDER', 'TECNICO', 'ANALISTA', 'SUPERVISOR', 'ENGENHEIRO', 'GERENTE', 'DIRETOR'];
+	const STATIC_CARGOS = [];   // idem, filters.cargos
 
 	const mainTabs = Array.from(document.querySelectorAll('.tab-btn'));
 	const mainPanels = Array.from(document.querySelectorAll('.tab-panel'));
@@ -20,7 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	const usersTableBody = document.querySelector('#tbl-usuarios tbody');
 	const userSearch = document.getElementById('usu-search');
 	const userSetor = document.getElementById('usu-setor');
-	const userNivel = document.getElementById('usu-nivel');
+	const userEstacao = document.getElementById('usu-estacao');
 	const userCargo = document.getElementById('usu-cargo');
 	const userTurno = document.getElementById('usu-turno');
 	const userPageSize = document.getElementById('usu-page-size');
@@ -42,14 +44,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
 	const editModal = document.getElementById('usu-edit-modal');
 	const editCard = document.getElementById('usu-edit-card');
+	if (editModal && editModal.parentElement !== document.body) document.body.appendChild(editModal);   // fora do layout: menu lateral e barra superior não cobrem o popup
 	const editTitle = document.getElementById('usu-edit-title');
 	const editNome = document.getElementById('usu-edit-nome');
 	const editSetor = document.getElementById('usu-edit-setor');
 	const editCargo = document.getElementById('usu-edit-cargo');
 	const editTurno = document.getElementById('usu-edit-turno');
-	const editEstacao = document.getElementById('usu-edit-estacao');
-	const editEstacoes = document.getElementById('usu-estacoes');
-	const editNivel = document.getElementById('usu-edit-nivel');
+	const editEmail = document.getElementById('usu-edit-email');
+	const editEstacoes = document.getElementById('usu-edit-estacoes');
 	const editStatus = document.getElementById('usu-edit-status');
 	const editClose = document.getElementById('usu-edit-close');
 	const editCancel = document.getElementById('usu-edit-cancel');
@@ -60,7 +62,9 @@ document.addEventListener('DOMContentLoaded', () => {
 	const scopeBlock = document.getElementById('acs-scope-block');
 	const userBlock = document.getElementById('acs-user-block');
 	const scopeSetor = document.getElementById('acs-scope-setor');
-	const scopeNivel = document.getElementById('acs-scope-nivel');
+	const scopeCargo = document.getElementById('acs-scope-cargo');
+	const estacaoSelect = document.getElementById('acs-estacao');
+	const cargoSelect = scopeCargo;   // um só seletor de cargo: sozinho vale para o cargo; com setor, para setor+cargo
 	const accessUser = document.getElementById('acs-usuario');
 	const adminAlert = document.getElementById('acs-alert-admin');
 	const targetTitle = document.getElementById('acs-target-title');
@@ -87,19 +91,19 @@ document.addEventListener('DOMContentLoaded', () => {
 		perPage: parseInt((userPageSize && userPageSize.value) || '10', 10),
 		q: '',
 		setor: '',
-		nivel: '',
+		estacao: '',
 		cargo: '',
 		turno: '',
 		total: 0,
 		pages: 1,
 		items: [],
-		filters: { setores: [], niveis: [], cargos: [] },
+		filters: { setores: [], estacoes: [], cargos: [] },
 		selectedMatricula: '',
 	};
 
 	const catalogState = {
 		items: [],
-		filters: { setores: [], niveis: [], cargos: [] },
+		filters: { setores: [], estacoes: [], cargos: [] },
 	};
 
 	const accessState = {
@@ -120,14 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		}
 	}
 
-	function esc(value) {
-		return String(value == null ? '' : value)
-			.replace(/&/g, '&amp;')
-			.replace(/</g, '&lt;')
-			.replace(/>/g, '&gt;')
-			.replace(/"/g, '&quot;')
-			.replace(/'/g, '&#39;');
-	}
+	function esc(value) { return window.QAPP.esc(value); }
 
 	function padMatricula(value) {
 		const raw = String(value == null ? '' : value).trim();
@@ -142,19 +139,8 @@ document.addEventListener('DOMContentLoaded', () => {
 		return String(value || '').trim().toLowerCase();
 	}
 
-	function humanizeNivel(value) {
-		const labels = {
-			operacao: 'Operacao',
-			lideranca: 'Lideranca',
-			assistencia: 'Assistencia',
-			basico: 'Basico',
-			avancado: 'Avancado',
-			altalideranca: 'Alta Lideranca',
-			administrador: 'Administrador',
-			pendente: 'Pendente (aguardando aprovação)',
-		};
-		const normalized = normalizeLower(value);
-		return labels[normalized] || (value || '-');
+	function estacaoLabel(value) {
+		return normalizeUpper(value) === ESTACAO_PENDENTE ? 'Pendente (aguardando aprovação)' : (value || '');
 	}
 
 	function buildAccessData(navConfig, systemTitles) {
@@ -300,41 +286,65 @@ document.addEventListener('DOMContentLoaded', () => {
 		if (accessState.mode === 'user') {
 			return !!padMatricula(accessUser && accessUser.value);
 		}
-		return !!(normalizeUpper(scopeSetor && scopeSetor.value) && normalizeLower(scopeNivel && scopeNivel.value));
-	}
+		if (accessState.mode === 'cargo') {
+			return !!normalizeUpper(cargoSelect && cargoSelect.value);
+		}
+		if (accessState.mode === 'estacao') {
+			return !!normalizeUpper(estacaoSelect && estacaoSelect.value);
+		}
+		return !!normalizeUpper(scopeSetor && scopeSetor.value);
+		}
 
 	function renderAccessResolutionNote() {
 		if (!accessResolutionNote) return;
 
 		if (accessState.mode === 'global') {
-			accessResolutionNote.innerHTML = '<strong>Acesso Global.</strong> Esta é a base mínima do QAPP: tudo que estiver marcado aqui será liberado para todos os usuários comuns, independentemente de setor e nível.';
+			accessResolutionNote.innerHTML = '<strong>Acesso Global.</strong> Esta é a base mínima do QAPP: tudo que estiver marcado aqui será liberado para todos os usuários comuns, independentemente de setor, cargo e estação.';
+			return;
+		}
+
+		if (accessState.mode === 'cargo') {
+			const cargo = normalizeUpper(cargoSelect && cargoSelect.value);
+			accessResolutionNote.innerHTML = cargo
+				? `<strong>Regra do cargo ${esc(cargo)}.</strong> O que você marcar aqui é somado ao que o usuário já recebe pelo setor, estações e exceções individuais. Vale para qualquer setor.`
+				: '<strong>Cargo ainda não selecionado.</strong> Escolha um cargo para liberar páginas a todos que o exercem.';
 			return;
 		}
 
 		if (accessState.isAdminTarget) {
-			accessResolutionNote.innerHTML = accessState.mode === 'scope'
-				? '<strong>Escopo administrativo.</strong> Usuários com nível administrador não dependem de regra-base salva: o sistema libera acesso total.'
-				: '<strong>Administrador selecionado.</strong> Exceções individuais não se aplicam à matrícula 0000000, porque esse usuário já possui acesso total.';
+			accessResolutionNote.innerHTML = accessState.mode === 'estacao'
+				? '<strong>Estação administrativa.</strong> Quem tem a estação ADMINISTRADOR não depende de regra salva: o sistema libera acesso total.'
+				: '<strong>Administrador selecionado.</strong> Exceções individuais não se aplicam a quem já possui acesso total.';
+			return;
+		}
+
+		if (accessState.mode === 'estacao') {
+			const estacao = normalizeUpper(estacaoSelect && estacaoSelect.value);
+			accessResolutionNote.innerHTML = estacao
+				? `<strong>Regra da estação ${esc(estacao)}.</strong> O que você marcar aqui é somado ao que o usuário já recebe pelo setor, cargo e exceções individuais, para todos que têm esta estação.`
+				: '<strong>Estação ainda não selecionada.</strong> Escolha uma estação para liberar páginas a todos que trabalham nela.';
 			return;
 		}
 
 		if (accessState.mode === 'scope') {
 			const setor = normalizeUpper(scopeSetor && scopeSetor.value);
-			const nivel = normalizeLower(scopeNivel && scopeNivel.value);
-			if (!(setor && nivel)) {
-				accessResolutionNote.innerHTML = '<strong>Base ainda não selecionada.</strong> Escolha um setor e um nível para definir exatamente o que novos usuários desse escopo herdarão no seletor de sistemas, menus e rotas.';
+			const cargo = normalizeUpper(scopeCargo && scopeCargo.value);
+			if (!setor) {
+				accessResolutionNote.innerHTML = '<strong>Nada selecionado.</strong> Escolha um setor (sozinho vale para todos do setor), um setor com cargo, só um cargo ou uma estação.';
 				return;
 			}
-			accessResolutionNote.innerHTML = `<strong>Base efetiva do escopo ${esc(setor)} / ${esc(humanizeNivel(nivel))}.</strong> Tudo o que você salvar aqui será herdado por usuários desse setor e nível. Se nada for salvo, esse escopo não enxerga sistemas nem páginas.`;
+			accessResolutionNote.innerHTML = cargo
+				? `<strong>Base do escopo ${esc(setor)} / ${esc(cargo)}.</strong> Tudo o que você salvar aqui será herdado por usuários desse setor e cargo.`
+				: `<strong>Base do setor ${esc(setor)}.</strong> Tudo o que você salvar aqui vale para todos os cargos deste setor.`;
 			return;
 		}
 
 		const user = currentAccessUser();
 		if (!user) {
-			accessResolutionNote.innerHTML = '<strong>Exceção ainda não selecionada.</strong> Escolha um usuário para ajustar somente desvios pontuais sobre a base herdada do seu setor e nível.';
+			accessResolutionNote.innerHTML = '<strong>Exceção ainda não selecionada.</strong> Escolha um usuário para ajustar somente desvios pontuais sobre a base herdada do seu setor, cargo e estações.';
 			return;
 		}
-		accessResolutionNote.innerHTML = `<strong>Exceção individual para ${esc(user.Nome || padMatricula(user.Matricula))}.</strong> Essas marcações sobrescrevem a base herdada de ${esc(user.Setor || '-')} / ${esc(humanizeNivel(user.Nivel_User))} sem abrir o mesmo acesso para todo o escopo.`;
+		accessResolutionNote.innerHTML = `<strong>Exceção individual para ${esc(user.Nome || padMatricula(user.Matricula))}.</strong> Essas marcações somam-se à base herdada de ${esc(user.Setor || '-')} / ${esc(user.Cargo || '-')} sem abrir o mesmo acesso para todo o escopo.`;
 	}
 
 	function setAccessStatus(message) {
@@ -368,18 +378,39 @@ document.addEventListener('DOMContentLoaded', () => {
 		});
 	}
 
+	function resolveGrupoMode() {
+		if (normalizeUpper(estacaoSelect && estacaoSelect.value)) return 'estacao';
+		if (normalizeUpper(scopeSetor && scopeSetor.value)) return 'scope';
+		if (normalizeUpper(scopeCargo && scopeCargo.value)) return 'cargo';
+		return 'scope';
+	}
+
+	function onGrupoChange(origem) {
+		if (origem === 'estacao' && estacaoSelect && estacaoSelect.value) {
+			if (scopeSetor) scopeSetor.value = '';
+			if (scopeCargo) scopeCargo.value = '';
+		} else if (origem !== 'estacao' && estacaoSelect) {
+			estacaoSelect.value = '';
+		}
+		accessState.mode = resolveGrupoMode();
+		syncAccessHeader();
+		loadCurrentAccessTarget();
+	}
+
 	function showAccessMode(modeName) {
+		if (modeName === 'grupo') modeName = resolveGrupoMode();
 		accessState.mode = modeName;
+		const uiMode = ['scope', 'cargo', 'estacao'].includes(modeName) ? 'grupo' : modeName;
 		modeTabs.forEach((tab) => {
-			const active = tab.dataset.mode === modeName;
+			const active = tab.dataset.mode === uiMode;
 			tab.classList.toggle('tab-active', active);
 			tab.setAttribute('aria-selected', active ? 'true' : 'false');
 			tab.tabIndex = active ? 0 : -1;
 		});
 		if (globalBlock) globalBlock.classList.toggle('hidden', modeName !== 'global');
-		if (scopeBlock) scopeBlock.classList.toggle('hidden', modeName !== 'scope');
+		if (scopeBlock) scopeBlock.classList.toggle('hidden', uiMode !== 'grupo');
 		if (userBlock) userBlock.classList.toggle('hidden', modeName !== 'user');
-		syncAccessHeader();
+syncAccessHeader();
 		loadCurrentAccessTarget();
 	}
 
@@ -390,16 +421,6 @@ document.addEventListener('DOMContentLoaded', () => {
 		if (current && !unique.includes(current)) unique.unshift(current);
 		selectEl.innerHTML = [`<option value="">${esc(placeholder || 'Selecione')}</option>`]
 			.concat(unique.map((value) => `<option value="${esc(value)}">${esc(value)}</option>`))
-			.join('');
-		selectEl.value = current;
-	}
-
-	function fillLevelSelect(selectEl, currentValue, placeholder) {
-		if (!selectEl) return;
-		const current = normalizeLower(currentValue);
-		const values = Array.from(new Set([].concat(LEVEL_OPTIONS, catalogState.filters.niveis || []).map(normalizeLower).filter(Boolean)));
-		selectEl.innerHTML = [`<option value="">${esc(placeholder || 'Selecione')}</option>`]
-			.concat(values.map((value) => `<option value="${esc(value)}">${esc(humanizeNivel(value))}</option>`))
 			.join('');
 		selectEl.value = current;
 	}
@@ -415,23 +436,24 @@ document.addEventListener('DOMContentLoaded', () => {
 	function syncFilterOptions(filters) {
 		usersState.filters = filters || usersState.filters;
 		fillSelect(userSetor, filters.setores || [], 'Todos os setores', usersState.setor);
-		fillLevelSelect(userNivel, usersState.nivel, 'Todos os niveis');
+		fillSelect(userEstacao, (filters.estacoes || []).concat(['SEM']), 'Todas as estações', usersState.estacao);
+		if (userEstacao) {
+			const semEstacao = userEstacao.querySelector('option[value="SEM"]');
+			if (semEstacao) semEstacao.textContent = 'Sem estação';
+		}
 		fillSelect(userCargo, filters.cargos || [], 'Todos os cargos', usersState.cargo);
 		fillSelect(userTurno, TURNO_OPTIONS.concat(['SEM']), 'Todos os turnos', usersState.turno);
 		if (userTurno) {
 			const semOption = userTurno.querySelector('option[value="SEM"]');
 			if (semOption) semOption.textContent = 'Sem turno';
 		}
-		if (editEstacoes) {
-			const estacoes = (catalogState.filters && catalogState.filters.estacoes) || filters.estacoes || [];
-			editEstacoes.innerHTML = estacoes.map((value) => `<option value="${esc(value)}"></option>`).join('');
-		}
 		fillSelect(scopeSetor, mergedSetores(), 'Escolha um setor', scopeSetor ? scopeSetor.value : '');
-		fillLevelSelect(scopeNivel, scopeNivel ? scopeNivel.value : '', 'Escolha um nivel');
+		fillSelect(cargoSelect, mergedCargos(), 'Escolha um cargo', cargoSelect ? cargoSelect.value : '');
+		fillSelect(scopeCargo, mergedCargos(), 'Escolha um cargo', scopeCargo ? scopeCargo.value : '');
+		fillSelect(estacaoSelect, (filters.estacoes || []).filter((e) => e !== ESTACAO_ADMIN).concat([ESTACAO_ADMIN]), 'Escolha uma estação', estacaoSelect ? estacaoSelect.value : '');
 		fillSelect(editSetor, mergedSetores(), 'Selecione', editSetor ? editSetor.value : '');
 		fillSelect(editCargo, mergedCargos(), 'Selecione', editCargo ? editCargo.value : '');
-		fillLevelSelect(editNivel, editNivel ? editNivel.value : '', 'Selecione');
-	}
+}
 
 	function populateUserSelector() {
 		if (!accessUser) return;
@@ -450,7 +472,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	function renderUsersTable() {
 		if (!usersTableBody) return;
 		if (!usersState.items.length) {
-			usersTableBody.innerHTML = '<tr><td colspan="8" class="text-center text-base-content/60 py-6">Nenhum usuario encontrado.</td></tr>';
+			usersTableBody.innerHTML = '<tr><td colspan="7" class="text-center text-base-content/60 py-6">Nenhum usuario encontrado.</td></tr>';
 			return;
 		}
 		usersTableBody.innerHTML = usersState.items.map((user) => {
@@ -465,8 +487,7 @@ document.addEventListener('DOMContentLoaded', () => {
 						</div>
 					</td>
 					<td class="font-mono">${esc(mat)}</td>
-					<td><span class="badge badge-ghost badge-wrap">${esc(humanizeNivel(user.Nivel_User))}</span></td>
-					<td><span class="badge registros-badge badge-info">${esc(user.Setor || '-')}</span></td>
+<td><span class="badge registros-badge badge-info">${esc(user.Setor || '-')}</span></td>
 					<td>${esc(user.Cargo || '-')}</td>
 					<td>${user.Turno ? `<span class="badge badge-ghost badge-sm whitespace-nowrap">${esc(user.Turno)}</span>` : '<span class="text-base-content/40">-</span>'}</td>
 					<td>${user.Estacao ? esc(user.Estacao) : '<span class="text-base-content/40">-</span>'}</td>
@@ -516,7 +537,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		userDetailContent.classList.remove('hidden');
 		if (userDetailName) userDetailName.textContent = user.Nome || '-';
 		if (userDetailMeta) {
-			userDetailMeta.textContent = [padMatricula(user.Matricula), user.Cargo || '-', user.Setor || '-', humanizeNivel(user.Nivel_User),
+			userDetailMeta.textContent = [padMatricula(user.Matricula), user.Cargo || '-', user.Setor || '-',
 				user.Turno ? `Turno ${user.Turno}` : '', user.Estacao ? `Estação ${user.Estacao}` : ''].filter(Boolean).join(' • ');
 		}
 
@@ -524,10 +545,10 @@ document.addEventListener('DOMContentLoaded', () => {
 			const badges = [
 				{ text: `Matricula ${padMatricula(user.Matricula)}`, cls: 'badge-ghost' },
 				{ text: `Setor ${user.Setor || '-'}`, cls: 'badge-info' },
-				{ text: `Nivel ${humanizeNivel(user.Nivel_User)}`, cls: 'badge-warning' },
+				{ text: `Estação ${user.Estacao || '-'}`, cls: 'badge-warning' },
 				{ text: `${cards.global_rules || 0} regra(s) globais`, cls: 'badge-primary' },
-				{ text: `Base ${scope.setor || '-'} / ${humanizeNivel(scope.nivel || '-')}`, cls: 'badge-success' },
-				{ text: `${cards.scope_rules || cards.level_rules || 0} regra(s) base`, cls: 'badge-ghost' },
+				{ text: `Base ${scope.setor || '-'} / ${scope.cargo || '-'}`, cls: 'badge-success' },
+				{ text: `${cards.scope_rules || 0} regra(s) base`, cls: 'badge-ghost' },
 				{ text: `${cards.user_rules || 0} regra(s) do usuario`, cls: 'badge-ghost' },
 			];
 			userDetailBadges.innerHTML = badges.map((badge) => `<span class="badge badge-wrap ${badge.cls}">${esc(badge.text)}</span>`).join('');
@@ -543,10 +564,10 @@ document.addEventListener('DOMContentLoaded', () => {
 				['Regras globais', cards.global_rules || 0],
 			];
 			userDetailKpis.innerHTML = tiles.map((tile) => `
-				<div class="kpi-tile">
-					<p class="text-xs uppercase tracking-[0.16em] text-base-content/50">${esc(tile[0])}</p>
-					<p class="text-xl font-semibold">${esc(tile[1])}</p>
-				</div>
+				<article class="qk" data-tone="primary">
+					<span class="qk-label">${esc(tile[0])}</span>
+					<strong class="qk-value">${esc(tile[1])}</strong>
+				</article>
 			`).join('');
 		}
 
@@ -590,13 +611,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
 	async function loadUsersPage() {
 		if (!usersTableBody) return;
-		usersTableBody.innerHTML = '<tr><td colspan="8" class="text-center py-6"><span class="loading loading-spinner loading-sm"></span></td></tr>';
+		usersTableBody.innerHTML = '<tr><td colspan="7" class="text-center py-6"><span class="loading loading-spinner loading-sm"></span></td></tr>';
 		const url = new URL('/usuarios/api/list', window.location.origin);
 		url.searchParams.set('page', String(usersState.page));
 		url.searchParams.set('per_page', String(usersState.perPage));
 		if (usersState.q) url.searchParams.set('q', usersState.q);
 		if (usersState.setor) url.searchParams.set('setor', usersState.setor);
-		if (usersState.nivel) url.searchParams.set('nivel', usersState.nivel);
+		if (usersState.estacao) url.searchParams.set('estacao', usersState.estacao);
 		if (usersState.cargo) url.searchParams.set('cargo', usersState.cargo);
 		if (usersState.turno) url.searchParams.set('turno', usersState.turno);
 
@@ -609,7 +630,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			renderUsersTable();
 			renderUserListSummary(payload);
 		} catch (error) {
-			usersTableBody.innerHTML = `<tr><td colspan="8" class="text-center text-error py-6">${esc(error.message || 'Erro ao carregar usuarios.')}</td></tr>`;
+			usersTableBody.innerHTML = `<tr><td colspan="7" class="text-center text-error py-6">${esc(error.message || 'Erro ao carregar usuarios.')}</td></tr>`;
 			if (userPageLabel) userPageLabel.textContent = 'Falha ao carregar';
 		}
 	}
@@ -645,15 +666,28 @@ document.addEventListener('DOMContentLoaded', () => {
 		if (editNome) editNome.value = user.Nome || '';
 		fillSelect(editSetor, mergedSetores(), 'Selecione', normalizeUpper(user.Setor));
 		fillSelect(editCargo, mergedCargos(), 'Selecione', normalizeUpper(user.Cargo));
-		fillLevelSelect(editNivel, normalizeLower(user.Nivel_User), 'Selecione');
 		fillSelect(editTurno, TURNO_OPTIONS, 'Não informado', user.Turno || '');
-		if (editEstacao) editEstacao.value = user.Estacao || '';
+		renderEditEstacoes(user.Estacao, normalizeUpper(user.Setor));
+		if (editEmail) editEmail.value = user.Email || '';
 		const disable = matricula === '0000000';
-		[editNome, editSetor, editCargo, editNivel, editTurno, editEstacao, editSave, editReset].forEach((element) => {
+		[editNome, editSetor, editCargo, editTurno, editEmail, editSave, editReset].forEach((element) => {
 			if (element) element.disabled = disable;
 		});
+		if (editEstacoes) editEstacoes.querySelectorAll('input').forEach((input) => { input.disabled = disable; });
 		if (editStatus) editStatus.textContent = disable ? 'Administrador nao pode ser editado.' : '';
 		editModal.classList.remove('hidden');
+	}
+
+	function renderEditEstacoes(valorAtual, setor) {
+		if (!editEstacoes) return;
+		const atuais = String(valorAtual || '').split(',').map(normalizeUpper).filter(Boolean);
+		const porSetor = (catalogState.filters && catalogState.filters.estacoes_por_setor) || {};
+		const opcoes = (porSetor[setor] || []).slice();
+		if (PODE_ATRIBUIR_ADMIN || atuais.includes(ESTACAO_ADMIN)) opcoes.push(ESTACAO_ADMIN);
+		if (atuais.includes(ESTACAO_PENDENTE)) opcoes.push(ESTACAO_PENDENTE);
+		editEstacoes.innerHTML = opcoes.length ? opcoes.map((value) => `
+			<label class="label cursor-pointer gap-2 py-0"><input type="checkbox" class="checkbox checkbox-sm" value="${esc(value)}" ${atuais.includes(value) ? 'checked' : ''}><span class="label-text">${esc(estacaoLabel(value))}</span></label>`).join('')
+			: '<span class="text-sm text-base-content/50">Este setor não tem estações.</span>';
 	}
 
 	function closeEditModal() {
@@ -667,10 +701,10 @@ document.addEventListener('DOMContentLoaded', () => {
 			Nome: editNome ? editNome.value.trim() : '',
 			Setor: editSetor ? normalizeUpper(editSetor.value) : '',
 			Cargo: editCargo ? normalizeUpper(editCargo.value) : '',
-			Nivel_User: editNivel ? normalizeLower(editNivel.value) : '',
 		};
 		if (editTurno) payload.Turno = editTurno.value || '';
-		if (editEstacao) payload.Estacao = editEstacao.value.trim();
+		if (editEstacoes) payload.Estacao = Array.from(editEstacoes.querySelectorAll('input:checked')).map((input) => input.value);
+		if (editEmail) payload.Email = editEmail.value.trim();
 		if (!payload.Nome) {
 			if (editStatus) editStatus.textContent = 'Nome e obrigatorio.';
 			return;
@@ -716,7 +750,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	async function deleteUser(matricula) {
 		const user = catalogState.items.find((item) => padMatricula(item.Matricula) === padMatricula(matricula));
 		if (!user) return;
-		if (!window.confirm(`Excluir usuario ${user.Nome || ''} (${padMatricula(user.Matricula)})?`)) return;
+		if (!(await window.confirmDialog(`Excluir usuario ${user.Nome || ''} (${padMatricula(user.Matricula)})?`))) return;
 		try {
 			await fetchJson(`/usuarios/api/${encodeURIComponent(padMatricula(matricula))}`, { method: 'DELETE' });
 			await loadCatalog();
@@ -730,7 +764,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			}
 			await loadUsersPage();
 		} catch (error) {
-			window.alert(error.message || 'Erro ao excluir usuario.');
+			window.showToast('error', error.message || 'Erro ao excluir usuário.');
 		}
 	}
 
@@ -749,21 +783,33 @@ document.addEventListener('DOMContentLoaded', () => {
 		let subtitle = 'Selecione uma política para configurar.';
 		if (accessState.mode === 'global') {
 			title = 'Todos os usuários';
-			subtitle = 'Base corporativa aplicada independentemente de setor e nível.';
+			subtitle = 'Base corporativa aplicada independentemente de setor, cargo e estação.';
 		} else if (accessState.mode === 'scope') {
 			const setor = normalizeUpper(scopeSetor && scopeSetor.value);
-			const nivel = normalizeLower(scopeNivel && scopeNivel.value);
-			if (setor && nivel) {
-				title = `${setor} / ${humanizeNivel(nivel)}`;
-				subtitle = nivel === 'administrador'
-					? 'Escopo administrativo possui acesso total e nao exige regra salva.'
-					: 'Esta e a base herdada por todo usuario deste setor e nivel.';
+			const cargo = normalizeUpper(scopeCargo && scopeCargo.value);
+			if (setor) {
+				title = cargo ? `${setor} / ${cargo}` : `${setor} (todos os cargos)`;
+				subtitle = cargo ? 'Esta e a base herdada por todo usuario deste setor e cargo.' : 'Esta e a base herdada por todo usuario deste setor.';
+			}
+			} else if (accessState.mode === 'estacao') {
+			const estacao = normalizeUpper(estacaoSelect && estacaoSelect.value);
+			if (estacao) {
+				title = `Estação ${estacao}`;
+				subtitle = estacao === ESTACAO_ADMIN
+					? 'A estação ADMINISTRADOR possui acesso total e nao exige regra salva.'
+					: 'Paginas liberadas a todo usuario com esta estacao, somadas as do setor, cargo e individuais.';
+			}
+			} else if (accessState.mode === 'cargo') {
+			const cargo = normalizeUpper(cargoSelect && cargoSelect.value);
+			if (cargo) {
+				title = `Cargo ${cargo}`;
+				subtitle = 'Páginas liberadas a todo usuário com este cargo, somadas às do setor, estações e individuais.';
 			}
 		} else {
 			const user = currentAccessUser();
 			if (user) {
 				title = `${padMatricula(user.Matricula)} - ${user.Nome || ''}`;
-				subtitle = `Desvio individual sobre a base ${user.Setor || '-'} / ${humanizeNivel(user.Nivel_User)}.`;
+				subtitle = `Desvio individual sobre a base ${user.Setor || '-'} / ${user.Cargo || '-'}.`;
 			}
 		}
 		if (targetTitle) targetTitle.textContent = title;
@@ -923,7 +969,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		if (!hasAccessTarget()) {
 			accessState.rules = emptyRuleState();
 			renderAccessTables();
-			setAccessStatus(accessState.mode === 'scope' ? 'Selecione setor e nivel para configurar a base herdada.' : 'Selecione um usuario para configurar excecoes individuais.');
+			setAccessStatus(accessState.mode === 'scope' ? 'Selecione setor, cargo ou estação para configurar a base herdada.' : accessState.mode === 'estacao' ? 'Selecione uma estação para configurar as permissões dela.' : accessState.mode === 'cargo' ? 'Selecione um cargo para configurar as permissões dele.' : 'Selecione um usuario para configurar excecoes individuais.');
 			return;
 		}
 
@@ -947,19 +993,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
 		if (accessState.mode === 'scope') {
 			const setor = normalizeUpper(scopeSetor && scopeSetor.value);
-			const nivel = normalizeLower(scopeNivel && scopeNivel.value);
-			if (nivel === 'administrador') {
-				accessState.isAdminTarget = true;
-				accessState.rules = buildFullRuleState();
-				renderAccessTables();
-				setAccessStatus('Escopo administrativo possui acesso total e nao exige configuracao manual.');
-				return;
-			}
+			const cargo = normalizeUpper(scopeCargo && scopeCargo.value);
 			try {
 				setAccessStatus('Carregando base herdada do escopo...');
 				const url = new URL('/usuarios/api/access-scope', window.location.origin);
 				url.searchParams.set('setor', setor);
-				url.searchParams.set('nivel', nivel);
+				url.searchParams.set('cargo', cargo);
 				const payload = await fetchJson(url.toString());
 				accessState.rules = buildRuleState(payload.items || []);
 				renderAccessTables();
@@ -968,6 +1007,45 @@ document.addEventListener('DOMContentLoaded', () => {
 				accessState.rules = emptyRuleState();
 				renderAccessTables();
 				setAccessStatus(error.message || 'Erro ao carregar a base do escopo.');
+			}
+			return;
+		}
+
+		if (accessState.mode === 'estacao') {
+			const estacao = normalizeUpper(estacaoSelect && estacaoSelect.value);
+			if (estacao === ESTACAO_ADMIN) {
+				accessState.isAdminTarget = true;
+				accessState.rules = buildFullRuleState();
+				renderAccessTables();
+				setAccessStatus('A estação ADMINISTRADOR possui acesso total e nao exige configuracao manual.');
+				return;
+			}
+			try {
+				setAccessStatus('Carregando permissões da estação...');
+				const payload = await fetchJson(`/usuarios/api/access-estacao/${encodeURIComponent(estacao)}`);
+				accessState.rules = buildRuleState(payload.items || []);
+				renderAccessTables();
+				setAccessStatus('Permissões da estação carregadas.');
+			} catch (error) {
+				accessState.rules = emptyRuleState();
+				renderAccessTables();
+				setAccessStatus(error.message || 'Erro ao carregar as permissões da estação.');
+			}
+			return;
+		}
+
+		if (accessState.mode === 'cargo') {
+			const cargo = normalizeUpper(cargoSelect && cargoSelect.value);
+			try {
+				setAccessStatus('Carregando permissões do cargo...');
+				const payload = await fetchJson(`/usuarios/api/access-cargo/${encodeURIComponent(cargo)}`);
+				accessState.rules = buildRuleState(payload.items || []);
+				renderAccessTables();
+				setAccessStatus('Permissões do cargo carregadas.');
+			} catch (error) {
+				accessState.rules = emptyRuleState();
+				renderAccessTables();
+				setAccessStatus(error.message || 'Erro ao carregar as permissões do cargo.');
 			}
 			return;
 		}
@@ -1062,13 +1140,29 @@ document.addEventListener('DOMContentLoaded', () => {
 				setAccessStatus('Acesso Global salvo e aplicado a todos os usuários.');
 			} else if (accessState.mode === 'scope') {
 				payload.setor = normalizeUpper(scopeSetor && scopeSetor.value);
-				payload.nivel = normalizeLower(scopeNivel && scopeNivel.value);
+				payload.cargo = normalizeUpper(scopeCargo && scopeCargo.value);
 				await fetchJson('/usuarios/api/access-scope', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify(payload),
 				});
 				setAccessStatus('Base herdada do escopo salva com sucesso.');
+			} else if (accessState.mode === 'estacao') {
+				const estacao = normalizeUpper(estacaoSelect && estacaoSelect.value);
+				await fetchJson(`/usuarios/api/access-estacao/${encodeURIComponent(estacao)}`, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify(payload),
+				});
+				setAccessStatus('Permissões da estação salvas com sucesso.');
+			} else if (accessState.mode === 'cargo') {
+				const cargo = normalizeUpper(cargoSelect && cargoSelect.value);
+				await fetchJson(`/usuarios/api/access-cargo/${encodeURIComponent(cargo)}`, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify(payload),
+				});
+				setAccessStatus('Permissões do cargo salvas com sucesso.');
 			} else {
 				const user = currentAccessUser();
 				if (!user) return;
@@ -1094,7 +1188,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		if (accessState.mode === 'global') {
 			setAccessStatus('Acesso Global limpo localmente. Clique em salvar para aplicar a alteração.');
 		} else {
-			setAccessStatus(accessState.mode === 'scope' ? 'Base herdada limpa localmente. Clique em salvar para aplicar.' : 'Excecoes individuais limpas localmente. Clique em salvar para aplicar.');
+			setAccessStatus(accessState.mode === 'scope' ? 'Base herdada limpa localmente. Clique em salvar para aplicar.' : accessState.mode === 'cargo' ? 'Permissões do cargo limpas localmente. Clique em salvar para aplicar.' : 'Excecoes individuais limpas localmente. Clique em salvar para aplicar.');
 		}
 	}
 
@@ -1145,7 +1239,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		if (accessUser) accessUser.value = usersState.selectedMatricula;
 		showAccessMode('user');
 	});
-	modeTabs.forEach((tab) => tab.addEventListener('click', () => showAccessMode(tab.dataset.mode || 'scope')));
+	modeTabs.forEach((tab) => tab.addEventListener('click', () => showAccessMode(tab.dataset.mode || 'grupo')));
 	stepTabs.forEach((tab) => tab.addEventListener('click', () => showStep(tab.dataset.step || 'menus')));
 
 	if (usersTable) usersTable.addEventListener('click', handleUserTableClick);
@@ -1164,9 +1258,9 @@ document.addEventListener('DOMContentLoaded', () => {
 			loadUsersPage();
 		});
 	}
-	if (userNivel) {
-		userNivel.addEventListener('change', () => {
-			usersState.nivel = userNivel.value;
+	if (userEstacao) {
+		userEstacao.addEventListener('change', () => {
+			usersState.estacao = userEstacao.value;
 			usersState.page = 1;
 			loadUsersPage();
 		});
@@ -1217,9 +1311,11 @@ document.addEventListener('DOMContentLoaded', () => {
 		});
 	}
 
-	if (scopeSetor) scopeSetor.addEventListener('change', () => loadCurrentAccessTarget());
-	if (scopeNivel) scopeNivel.addEventListener('change', () => loadCurrentAccessTarget());
-	if (accessUser) accessUser.addEventListener('change', () => loadCurrentAccessTarget());
+	if (scopeSetor) scopeSetor.addEventListener('change', () => onGrupoChange('setor'));
+	if (scopeCargo) scopeCargo.addEventListener('change', () => onGrupoChange('cargo'));
+	if (estacaoSelect) estacaoSelect.addEventListener('change', () => onGrupoChange('estacao'));
+	if (editSetor) editSetor.addEventListener('change', () => renderEditEstacoes(Array.from((editEstacoes && editEstacoes.querySelectorAll('input:checked')) || []).map((input) => input.value).join(','), normalizeUpper(editSetor.value)));
+if (accessUser) accessUser.addEventListener('change', () => loadCurrentAccessTarget());
 	if (accessSave) accessSave.addEventListener('click', saveCurrentAccessTarget);
 	if (accessReset) accessReset.addEventListener('click', resetCurrentAccessTarget);
 

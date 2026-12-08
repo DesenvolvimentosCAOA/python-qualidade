@@ -44,12 +44,7 @@
     save: document.getElementById('fqe-cbu-save'),
   };
 
-  const escapeHtml = (value) => String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;');
+  const escapeHtml = window.QAPP.esc;
 
   const formatNumber = (value) => Number(value || 0).toLocaleString('pt-BR');
 

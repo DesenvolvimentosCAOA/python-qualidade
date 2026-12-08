@@ -1,13 +1,14 @@
-# Centralized navigation and titles for all systems
+# Navegação e títulos sistema
 
 SYSTEM_TITLES = {
-    'sqe': 'Sistema de Qualidade e Engenharia',
-    'fqe': 'FQE',
+    'sqe': 'Supplier Quality Engineering',
+    'fqe': 'Field Quality Engineering',
     'financeiro': 'Financeiro',
     'administrativo': 'Administrativo',
     'body-shop': 'Body Shop',
     'paint-shop': 'Paint Shop',
     'trim-shop': 'Trim Shop',
+    'auditoria': 'Auditoria',
     'fai': 'FAI',
     'logistica': 'Logística',
     'salvage': 'Salvage',
@@ -16,6 +17,7 @@ SYSTEM_TITLES = {
     'usuarios': 'Usuários',
     'nacionais': 'Nacionais',
     'testes-dev': 'Testes (DEV)',
+    'configuracoes': 'Configurações',
 }
 
 NAV_CONFIG = {
@@ -132,13 +134,6 @@ NAV_CONFIG = {
     ],
     'testes-dev': [
         {
-            'title': 'Testes de UI',
-            'items': [
-                {'text': 'Houshou Marine', 'endpoint': 'main.testes_dev_houshou_marine'},
-                {'text': 'Dungeons & Dragons', 'endpoint': 'main.testes_dev_dungeons_and_dragons'},
-            ],
-        },
-        {
             'title': 'Inteligência Operacional',
             'items': [
                 {'text': 'Motor de Detecção', 'endpoint': 'main.testes_dev_motor_deteccao'},
@@ -235,7 +230,7 @@ NAV_CONFIG = {
                     'endpoint': 'main.financeiro_custos_retrabalho_inspecao',
                 },
                 {
-                    'text': 'Custos de Custom Clearance',
+                    'text': 'Custos - Custom Clearance',
                     'endpoint': 'main.financeiro_custos_custom_clearance',
                 },
                 {
@@ -302,6 +297,23 @@ NAV_CONFIG = {
             ],
         },
     ],
+    'auditoria': [
+        {
+            'title': 'Geral',
+            'items': [
+                {'text': 'Início', 'endpoint': 'main.auditoria_index'},
+            ],
+        },
+        {
+            'title': 'Auditoria',
+            'items': [
+                {'text': 'Auditorias', 'endpoint': 'main.auditoria_auditorias'},
+                {'text': 'Plano de Ação', 'endpoint': 'main.auditoria_acoes'},
+                {'text': 'Análises', 'endpoint': 'main.auditoria_analises'},
+                {'text': 'Cadastros', 'endpoint': 'main.auditoria_cadastros'},
+            ],
+        },
+    ],
     'fai': [
         {
             'title': 'Geral',
@@ -316,6 +328,7 @@ NAV_CONFIG = {
             'items': [
                 {'text': 'Perfil', 'endpoint': 'main.user_perfil'},
                 {'text': 'Status', 'endpoint': 'main.usuarios_status'},
+                {'text': 'Chamados', 'endpoint': 'main.usuarios_chamados'},
             ],
         },
         {
@@ -323,8 +336,10 @@ NAV_CONFIG = {
             'items': [
                 {'text': 'Cadastrar Usuário', 'endpoint': 'main.usuarios_cadastro'},
                 {'text': 'Acessos', 'endpoint': 'main.usuarios_acessos'},
+                {'text': 'Catálogo', 'endpoint': 'main.usuarios_catalogo'},
                 {'text': 'Solicitações de Senha', 'endpoint': 'main.usuarios_password_reset_requests'},
                 {'text': 'Auditoria', 'endpoint': 'main.usuarios_auditoria'},
+                {'text': 'Gestão de Chamados', 'endpoint': 'main.usuarios_chamados_gestao'},
             ],
         },
     ],
@@ -379,6 +394,18 @@ NAV_CONFIG = {
             ],
         },
     ],
+    # Configurações: todas as páginas e APIs são só de administrador (admin_only abaixo).
+    'configuracoes': [
+        {
+            'title': 'WhatsApp',
+            'items': [
+                {'text': 'Conexão', 'endpoint': 'main.configuracoes_whatsapp_conexao'},
+                {'text': 'Fluxos de Resposta', 'endpoint': 'main.configuracoes_whatsapp_fluxos'},
+                {'text': 'Respostas Automáticas', 'endpoint': 'main.configuracoes_whatsapp_respostas'},
+                {'text': 'Notificações e Contatos', 'endpoint': 'main.configuracoes_whatsapp_notificacoes'},
+            ],
+        },
+    ],
 }
 
 
@@ -402,15 +429,14 @@ def build_endpoint_access(nav_config: dict):
 ENDPOINT_ACCESS = build_endpoint_access(NAV_CONFIG)
 
 
-# Auxiliary downloads inherit the page permission instead of becoming public to
-# every authenticated account merely because they are not navigation entries.
+# Herança de downloads por autenticação da página
 ENDPOINT_ACCESS['main.sq_subpartes_estoque_exportar'] = dict(ENDPOINT_ACCESS['main.sq_subpartes_estoque'])
 ENDPOINT_ACCESS['main.sq_subpartes_subcomponentes_excluir'] = dict(ENDPOINT_ACCESS['main.sq_subpartes_subcomponentes'])
 ENDPOINT_ACCESS['main.sq_subpartes_subcomponentes_editar'] = dict(ENDPOINT_ACCESS['main.sq_subpartes_subcomponentes'])
 ENDPOINT_ACCESS['main.sq_subpartes_solicitar_estoque'] = dict(ENDPOINT_ACCESS['main.sq_subpartes_solicitar'])
 ENDPOINT_ACCESS['main.sq_subpartes_movimentacoes_historico_exportar'] = dict(ENDPOINT_ACCESS['main.sq_subpartes_sc_historico'])
 for endpoint in ('main.sq_subpartes_sc_gestao_data', 'main.sq_subpartes_sc_gestao_pedidos',
-                 'main.sq_subpartes_sc_gestao_atender'):  # POST: exige Interagir na página
+                 'main.sq_subpartes_sc_gestao_atender'):  
     ENDPOINT_ACCESS[endpoint] = dict(ENDPOINT_ACCESS['main.sq_subpartes_sc_gestao'])
 ENDPOINT_ACCESS['main.sq_registros_amostrais_export'] = dict(
     ENDPOINT_ACCESS['main.sq_registros_amostrais_registros']
@@ -423,7 +449,7 @@ for endpoint in (
     'main.testes_dev_motor_deteccao_alertas',
     'main.testes_dev_motor_deteccao_buscar',
     'main.testes_dev_motor_deteccao_analisar',
-    'main.testes_dev_motor_deteccao_feedback',  # POST: exige Interagir na página
+    'main.testes_dev_motor_deteccao_feedback',  
 ):
     ENDPOINT_ACCESS[endpoint] = dict(ENDPOINT_ACCESS['main.testes_dev_motor_deteccao'])
 for endpoint in ('main.testes_dev_kpi_previsao_visao', 'main.testes_dev_kpi_previsao_pns'):
@@ -431,8 +457,8 @@ for endpoint in ('main.testes_dev_kpi_previsao_visao', 'main.testes_dev_kpi_prev
 for endpoint in (
     'main.testes_dev_ppm_internacional_data',
     'main.testes_dev_ppm_internacional_producao',
-    'main.testes_dev_ppm_internacional_producao_salvar',  # POST: exige Interagir na página
-    'main.testes_dev_ppm_internacional_pecas_salvar',  # POST: exige Interagir na página
+    'main.testes_dev_ppm_internacional_producao_salvar',  
+    'main.testes_dev_ppm_internacional_pecas_salvar',  
 ):
     ENDPOINT_ACCESS[endpoint] = dict(ENDPOINT_ACCESS['main.testes_dev_ppm_internacional'])
 ENDPOINT_ACCESS['main.testes_dev_indice_fornecedor_data'] = dict(ENDPOINT_ACCESS['main.testes_dev_indice_fornecedor'])
@@ -449,8 +475,8 @@ for endpoint in (
     ENDPOINT_ACCESS[endpoint] = dict(ENDPOINT_ACCESS['main.nacionais_controle_registros_bqr'])
 for endpoint in (
     'main.nacionais_idf_bases_resumo',
-    'main.nacionais_idf_bases_importar',  # POST: exige Interagir na página
-    'main.nacionais_idf_bases_correspondencia',  # POST: exige Interagir na página
+    'main.nacionais_idf_bases_importar',  
+    'main.nacionais_idf_bases_correspondencia',  
 ):
     ENDPOINT_ACCESS[endpoint] = dict(ENDPOINT_ACCESS['main.nacionais_idf_bases'])
 for endpoint in (
@@ -458,24 +484,24 @@ for endpoint in (
     'main.nacionais_idf_pre_fechamento_fornecedor',
     'main.nacionais_idf_pre_fechamento_export',
     'main.nacionais_idf_pre_fechamento_executor',
-    'main.nacionais_idf_pre_fechamento_comando',  # GET, mas a rota exige nível de gestão
-    'main.nacionais_idf_pre_fechamento_ajuste',  # POST: exige Interagir na página
-    'main.nacionais_idf_pre_fechamento_ajuste_remover',  # POST: exige Interagir na página
-    'main.nacionais_idf_pre_fechamento_validar',  # POST: Interagir + nível de gestão (checado na rota)
-    'main.nacionais_idf_pre_fechamento_reabrir',  # POST: Interagir + nível de gestão (checado na rota)
-    'main.nacionais_idf_pre_fechamento_manifesto',  # POST: Interagir + nível de gestão (checado na rota)
+    'main.nacionais_idf_pre_fechamento_comando',  
+    'main.nacionais_idf_pre_fechamento_ajuste',  
+    'main.nacionais_idf_pre_fechamento_ajuste_remover',  
+    'main.nacionais_idf_pre_fechamento_validar',  
+    'main.nacionais_idf_pre_fechamento_reabrir', 
+    'main.nacionais_idf_pre_fechamento_manifesto', 
 ):
     ENDPOINT_ACCESS[endpoint] = dict(ENDPOINT_ACCESS['main.nacionais_idf_pre_fechamento'])
-# APIs de gestão de usuários herdam a página Usuários › Gestão › Acessos (16/11/2026, auditoria):
-# antes bastava estar logado — e o registro é público — para listar, editar, excluir e promover usuários.
-# GET exige Visualizar; PUT/POST/DELETE exigem Interagir (enforce_page_access).
+# APIs de gestão de usuários herdam a página Usuários › Gestão › Acessos
 for endpoint in (
     'main.usuarios_api_list',
     'main.usuarios_api_catalog',
     'main.usuarios_api_get_access',
     'main.usuarios_api_save_access',
-    'main.usuarios_api_get_access_level',
-    'main.usuarios_api_save_access_level',
+    'main.usuarios_api_get_access_estacao',
+    'main.usuarios_api_save_access_estacao',
+    'main.usuarios_api_get_access_cargo',
+    'main.usuarios_api_save_access_cargo',
     'main.usuarios_api_get_access_global',
     'main.usuarios_api_save_access_global',
     'main.usuarios_api_get_access_scope',
@@ -502,9 +528,6 @@ def _inherit_page_access(endpoint: str, *pages: str, admin_only: bool = False) -
         entry['admin_only'] = True
     ENDPOINT_ACCESS[endpoint] = entry
 
-
-# Rotas de escrita que só exigiam login (auditoria 16/11/2026). Páginas levantadas pelos templates/JS
-# que chamam cada rota; métodos de escrita exigem Interagir (enforce_page_access).
 _WRITE_ROUTE_PAGES = {
     # Banco de Dados
     'main.api_check_nacionais': ('main.reclamacoes_id_sqe', 'main.reclamacoes_id_logistica',
@@ -548,6 +571,11 @@ _WRITE_ROUTE_PAGES = {
     'main.fqe_campanhas_lancar_vin': ('main.fqe_campanhas_lancar',),
     'main.fqe_importados_controle_pedidos_update': ('main.fqe_importados_controle_pedidos',),
     'main.fqe_importados_job_cbus_rebuild': ('main.fqe_importados_job_cbus',),
+    
+    'main.fqe_importados_job_cbus_import': ('main.fqe_importados_job_cbus',),
+    'main.fqe_importados_job_cbus_delete_row': ('main.fqe_importados_job_cbus',),
+    'main.fqe_importados_job_cbus_clear': ('main.fqe_importados_job_cbus',),
+    'main.fqe_importados_solicitacao_pecas_salvar': ('main.fqe_importados_solicitacao_pecas',),
     # Logística
     'main.log_lista_mestra_reposicao_save': ('main.log_lista_mestra_reposicao',),
     'main.log_lista_mestra_melhoria_save': ('main.log_lista_mestra_melhoria',),
@@ -631,19 +659,33 @@ _WRITE_ROUTE_PAGES = {
     # SQE › Sub-Partes
     'main.sq_subpartes_cadastro_salvar': ('main.sq_subpartes_cadastro',),
     'main.sq_subpartes_movimentacoes_entrada': ('main.sq_subpartes_sc_entradas',),
+
+    'main.sq_subpartes_movimentacoes_saida': ('main.sq_subpartes_sc_saida',),
     'main.sq_subpartes_solicitar_pedido': ('main.sq_subpartes_solicitar',),
     'main.sq_subpartes_subcomponentes_foto': ('main.sq_subpartes_subcomponentes',),
 }
 for _endpoint, _pages in _WRITE_ROUTE_PAGES.items():
     _inherit_page_access(_endpoint, *_pages)
-# Auditoria (25/11/2026): trilha de quem fez o quê; somente administrador, mesmo que a página seja liberada a outro.
+
 for _endpoint in ('main.usuarios_auditoria', 'main.usuarios_api_auditoria', 'main.usuarios_auditoria_export'):
     _inherit_page_access(_endpoint, 'main.usuarios_auditoria', admin_only=True)
+# Catálogo de setores, cargos e estações: somente administrador.
+for _endpoint in ('main.usuarios_catalogo', 'main.usuarios_api_catalogo', 'main.usuarios_api_catalogo_salvar',
+                  'main.usuarios_api_catalogo_excluir'):
+    _inherit_page_access(_endpoint, 'main.usuarios_catalogo', admin_only=True)
+# Chamados: rotas do usuário herdam a página "Chamados" 
+for _endpoint in ('main.usuarios_chamados_data', 'main.usuarios_chamados_criar',
+                  'main.usuarios_chamados_responder', 'main.usuarios_chamados_anexo',
+                  'main.usuarios_chamados_visto', 'main.usuarios_chamados_usuarios'):
+    _inherit_page_access(_endpoint, 'main.usuarios_chamados')
+for _endpoint in ('main.usuarios_chamados_gestao', 'main.usuarios_chamados_gestao_data',
+                  'main.usuarios_chamados_gestao_atualizar', 'main.usuarios_chamados_gestao_excluir'):
+    _inherit_page_access(_endpoint, 'main.usuarios_chamados_gestao', admin_only=True)
 # Manutenção destrutiva/migração sem tela: somente administrador.
 _inherit_page_access('main.bd_drop_legacy_tables', 'main.bd_dados_marcas', admin_only=True)
 _inherit_page_access('main.migrate_id_ckd_table', 'main.reclamacoes_id_sqe', admin_only=True)
 
-# Salvage > Registros: rotas auxiliares herdam a página que as usa (Gerar ID, Validação, Histórico, Cancelar ID).
+# Salvage > Registros
 _SALVAGE_GERAR = 'main.salvage_registros_gerar_id'
 _SALVAGE_VALIDACAO = 'main.salvage_registros_validacao'
 _SALVAGE_HISTORICO = 'main.salvage_registros_historico'
@@ -657,13 +699,68 @@ for _endpoint, _pages in {
     'main.salvage_registros_cancelar': (_SALVAGE_CANCELAR,),
     'main.salvage_registros_vincular_bqr': (_SALVAGE_HISTORICO,),
     'main.salvage_registros_foto': (_SALVAGE_VALIDACAO, _SALVAGE_HISTORICO),
-    # Endereço antigo da página única: redireciona; basta acesso a qualquer uma das páginas.
+    
     'main.salvage_registros_ids': (_SALVAGE_HISTORICO, _SALVAGE_GERAR, _SALVAGE_VALIDACAO, _SALVAGE_CANCELAR),
 }.items():
     _inherit_page_access(_endpoint, *_pages)
-# Rotas de escrita sem permissão de página por decisão: registro público (aprovação do admin) e
-# heartbeat de presença de qualquer usuário logado.
-PUBLIC_OR_SELF_WRITE_ENDPOINTS = frozenset({'main.usuarios_registro', 'main.usuarios_api_presence'})
+
+ADMIN_ONLY_IMPORT_ENDPOINTS = frozenset({'main.fqe_importados_job_cbus_import'})
+
+ADMIN_ONLY_DELETE_ENDPOINTS = frozenset({
+    'main.api_clear_table',
+    'main.api_delete_reclamacao',
+    'main.api_delete_row',
+    'main.api_nac_job_clear',
+    'main.api_nac_job_delete',
+    'main.bd_cadastro_nc_deletar',
+    'main.bd_impacto_paradas_linha_delete',
+    'main.bd_registro_geral_clear_table',
+    'main.bd_registro_geral_delete_bulk',
+    'main.bd_registro_geral_delete_row',
+    'main.usuarios_chamados_gestao_excluir',
+    'main.body_shop_cadastro_retrabalho_delete',
+    'main.deletar_job_carros',
+    'main.financeiro_custos_custom_clearance_delete',
+    'main.financeiro_custos_scrap_delete',
+    'main.fqe_importados_job_cbus_clear',
+    'main.fqe_importados_job_cbus_delete_row',
+    'main.log_lista_mestra_melhoria_delete',
+    'main.log_lista_mestra_reposicao_delete',
+    'main.log_registros_arquivo_clear_table',
+    'main.log_registros_arquivo_delete',
+    'main.log_registros_clear_table',
+    'main.log_registros_delete',
+    'main.logistica_embarques_cadastro_lotes_delete',
+    'main.logistica_embarques_lotes_delete',
+    'main.master_delete_row',
+    'main.salvage_registros_excluir',
+    'main.sq_galpao_entradas_registros_delete',
+    'main.sq_lista_mestra_melhoria_delete',
+    'main.sq_lista_mestra_reposicao_delete',
+    'main.sq_registros_amostrais_delete',
+    'main.sq_registros_arquivo_clear_table',
+    'main.sq_registros_arquivo_delete',
+    'main.sq_registros_cadastro_atividade_archive_delete',
+    'main.sq_registros_cadastro_atividade_delete',
+    'main.sq_registros_cadastro_delete',
+    'main.sq_registros_cadastro_rotas_delete',
+    'main.sq_registros_clear_table',
+    'main.sq_registros_delete',
+    'main.sq_registros_historico_rotas_delete',
+    'main.sq_registros_inspecao_delete',
+    'main.sq_registros_retrabalho_delete',
+    'main.sq_subpartes_subcomponentes_excluir',
+    'main.sq_subpartes_subcomponentes_limpar',
+    'main.testes_dev_mapa_caoa_delete',
+    'main.testes_dev_mapa_caoa_reset',
+    'main.usuarios_api_delete',
+    'main.usuarios_api_catalogo_excluir',
+})
+
+# notification_preference_update: cada usuário liga/desliga só as próprias notificações (matrícula da sessão).
+PUBLIC_OR_SELF_WRITE_ENDPOINTS = frozenset({
+    'main.usuarios_registro', 'main.usuarios_api_presence', 'main.notification_preference_update',
+})
 
 # Rotas de leitura (GET) que só exigiam login (auditoria 16/11/2026, 2ª etapa). Páginas levantadas pelos
 # templates/JS e pelo módulo da rota; com várias, basta Visualizar em qualquer uma (any_of).
@@ -819,7 +916,7 @@ _READ_ROUTE_PAGES = {
     'main.sq_subpartes_movimentacoes_estoque_data': ('main.sq_subpartes_cadastro', 'main.sq_subpartes_controle_bqrs', 'main.sq_subpartes_estoque', 'main.sq_subpartes_pedidos', 'main.sq_subpartes_sc_entradas', 'main.sq_subpartes_sc_gestao', 'main.sq_subpartes_sc_historico', 'main.sq_subpartes_sc_saida', 'main.sq_subpartes_solicitar', 'main.sq_subpartes_subcomponentes'),
     'main.sq_subpartes_movimentacoes_subpartes': ('main.sq_subpartes_cadastro', 'main.sq_subpartes_controle_bqrs', 'main.sq_subpartes_estoque', 'main.sq_subpartes_pedidos', 'main.sq_subpartes_sc_entradas', 'main.sq_subpartes_sc_gestao', 'main.sq_subpartes_sc_historico', 'main.sq_subpartes_sc_saida', 'main.sq_subpartes_solicitar', 'main.sq_subpartes_subcomponentes'),
     'main.sq_subpartes_subcomponentes_data': ('main.sq_subpartes_cadastro', 'main.sq_subpartes_subcomponentes', 'main.sq_subpartes_controle_bqrs', 'main.sq_subpartes_estoque', 'main.sq_subpartes_pedidos', 'main.sq_subpartes_sc_entradas', 'main.sq_subpartes_sc_gestao', 'main.sq_subpartes_sc_historico', 'main.sq_subpartes_sc_saida', 'main.sq_subpartes_solicitar'),
-    'main.testes_dev_acompanhamento_maritimo_track': ('main.testes_dev_acompanhamento_maritimo', 'main.testes_dev_apis', 'main.testes_dev_dungeons_and_dragons', 'main.testes_dev_houshou_marine'),
+    'main.testes_dev_acompanhamento_maritimo_track': ('main.testes_dev_acompanhamento_maritimo', 'main.testes_dev_apis'),
     'main.testes_dev_mapa_caoa_list': ('main.testes_dev_mapa_caoa',),
     'main.usuarios_api_online': ('main.usuarios_status',),
 }
@@ -862,6 +959,7 @@ SYSTEM_META = {
     'salvage': {'abbr': 'SVG', 'label': 'Salvage', 'icon': 'bi-tools', 'description': 'Registro e destino de peças recuperadas'},
     'administrativo': {'abbr': 'ADM', 'label': 'Administrativo', 'icon': 'bi-building-gear', 'description': 'Insumos e estoque de armários'},
     'trim-shop': {'abbr': 'TRIM', 'label': 'Trim Shop', 'icon': 'bi-scissors', 'description': 'Montagem final', 'stage': 'Montagem final'},
+    'auditoria': {'abbr': 'AUD', 'label': 'Auditoria', 'icon': 'bi-clipboard2-check', 'description': 'Auditoria veicular: defeitos, medições e plano de ação', 'stage': 'Auditoria final'},
     'body-shop': {'abbr': 'BODY', 'label': 'Body Shop', 'icon': 'bi-car-front-fill', 'description': 'Armação da carroceria e retrabalho', 'stage': 'Armação da carroceria'},
     'paint-shop': {'abbr': 'PAINT', 'label': 'Paint Shop', 'icon': 'bi-brush-fill', 'description': 'Pintura', 'stage': 'Pintura'},
     'usuarios': {'abbr': 'USERS', 'label': 'Usuários', 'icon': 'bi-people', 'description': 'Perfis, acessos e solicitações de senha'},
@@ -869,14 +967,15 @@ SYSTEM_META = {
     'dashboards': {'abbr': 'DASH', 'label': 'Dashboards', 'icon': 'bi-bar-chart-line', 'description': 'Impacto manufatura, paradas de linha e KPIs SQE'},
     'testes-dev': {'abbr': 'DEV', 'label': 'Testes DEV', 'icon': 'bi-code-square', 'description': 'Protótipos e integrações em teste'},
     'nacionais': {'abbr': 'BR', 'label': 'Nacionais', 'icon': 'bi-flag', 'description': 'Job Allotment e registros de BQR nacionais (NBR)'},
+    'configuracoes': {'abbr': 'CFG', 'label': 'Configurações', 'icon': 'bi-sliders', 'description': 'WhatsApp: conexão, fluxos, respostas automáticas e notificações'},
     'fai': {'abbr': 'FAI', 'label': 'FAI', 'icon': 'bi-clipboard2-data-fill', 'description': 'Área FAI'},
 }
 
 SYSTEM_GROUPS = [
     {'key': 'qualidade', 'name': 'Qualidade', 'description': 'Fornecedores, inspeção, nacionais e indicadores.', 'icon': 'bi-patch-check', 'layout': 'grid', 'modules': ['sqe', 'fqe', 'nacionais', 'salvage', 'dashboards', 'fai']},
-    {'key': 'processo', 'name': 'Processo', 'description': 'Fluxo da planta, do recebimento à montagem final.', 'icon': 'bi-diagram-3', 'layout': 'flow', 'modules': ['logistica', 'body-shop', 'paint-shop', 'trim-shop']},
+    {'key': 'processo', 'name': 'Processo', 'description': 'Fluxo da planta, do recebimento à montagem final.', 'icon': 'bi-diagram-3', 'layout': 'flow', 'modules': ['logistica', 'body-shop', 'paint-shop', 'trim-shop', 'auditoria']},
     {'key': 'staff', 'name': 'Staff', 'description': 'Administração, finanças e usuários.', 'icon': 'bi-people', 'layout': 'list', 'modules': ['administrativo', 'financeiro', 'usuarios']},
-    {'key': 'sistema', 'name': 'Sistema', 'description': 'Dados e ferramentas técnicas.', 'icon': 'bi-cpu', 'layout': 'list', 'modules': ['banco-dados', 'testes-dev']},
+    {'key': 'sistema', 'name': 'Sistema', 'description': 'Dados e ferramentas técnicas.', 'icon': 'bi-cpu', 'layout': 'list', 'modules': ['banco-dados', 'testes-dev', 'configuracoes']},
 ]
 
 
@@ -892,3 +991,40 @@ def available_systems(nav_config: dict, is_admin: bool) -> list:
     if is_admin:
         return list(NAV_CONFIG.keys())
     return [name for name, sections in (nav_config or {}).items() if sections]
+
+# Auditoria: rotas auxiliares herdam a permissão da página que as usa.
+for _endpoint in ('main.auditoria_veiculo', 'main.auditoria_api_auditorias', 'main.auditoria_api_cadastros',
+                  'main.auditoria_api_veiculo', 'main.auditoria_api_abrir_veiculo', 'main.auditoria_api_adicionar_defeito',
+                  'main.auditoria_api_desativar_defeito', 'main.auditoria_api_editar_defeito', 'main.auditoria_api_fechar', 'main.auditoria_api_reabrir',
+                  'main.auditoria_testes', 'main.auditoria_api_testes_resumo', 'main.auditoria_api_testes_estrutura',
+                  'main.auditoria_api_testes_historico', 'main.auditoria_api_testes_gravar', 'main.auditoria_api_naked',
+                  'main.auditoria_api_naked_gravar', 'main.auditoria_api_voz_status', 'main.auditoria_api_voz_transcrever',
+                  'main.auditoria_api_traducao_status', 'main.auditoria_api_traduzir', 'main.auditoria_api_traducao_atualizar',
+                  'main.auditoria_api_responsaveis', 'main.auditoria_api_rascunhos_criar', 'main.auditoria_api_rascunho_texto', 'main.auditoria_api_rascunho_descartar'):
+    _inherit_page_access(_endpoint, 'main.auditoria_auditorias')
+for _endpoint in ('main.auditoria_api_acoes', 'main.auditoria_api_acao', 'main.auditoria_api_acao_atualizar',
+                  'main.auditoria_api_acao_comentar', 'main.auditoria_api_acao_anexar', 'main.auditoria_api_acao_remover_anexo'):
+    _inherit_page_access(_endpoint, 'main.auditoria_acoes')
+
+WRITE_DECIDED_BY_ROUTE = frozenset({'main.auditoria_api_acao_atualizar', 'main.auditoria_api_acao_comentar',
+                                    'main.auditoria_api_acao_anexar', 'main.auditoria_api_acao_remover_anexo'})
+_inherit_page_access('main.auditoria_api_analises', 'main.auditoria_analises')
+_inherit_page_access('main.auditoria_api_inicio', 'main.auditoria_index')
+_inherit_page_access('main.auditoria_relatorio', 'main.auditoria_auditorias')
+for _endpoint in ('main.auditoria_api_cadastros_admin', 'main.auditoria_api_cadastros_admin_gravar'):
+    _inherit_page_access(_endpoint, 'main.auditoria_cadastros')
+
+# Configurações (WhatsApp): páginas e APIs somente administrador.
+_CONFIGURACOES_PAGINAS = ('main.configuracoes_whatsapp_conexao', 'main.configuracoes_whatsapp_fluxos',
+                          'main.configuracoes_whatsapp_respostas', 'main.configuracoes_whatsapp_notificacoes')
+for _endpoint in _CONFIGURACOES_PAGINAS:
+    _inherit_page_access(_endpoint, _endpoint, admin_only=True)
+for _endpoint in ('main.configuracoes_api_wa_status', 'main.configuracoes_api_wa_acao', 'main.configuracoes_api_wa_teste',
+                  'main.configuracoes_api_wa_fluxos', 'main.configuracoes_api_wa_fluxos_salvar',
+                  'main.configuracoes_api_wa_fluxos_excluir', 'main.configuracoes_api_wa_config',
+                  'main.configuracoes_api_wa_config_salvar', 'main.configuracoes_api_wa_notificacoes',
+                  'main.configuracoes_api_wa_notificacoes_salvar', 'main.configuracoes_api_wa_telefone',
+                  'main.configuracoes_api_wa_mensagens', 'main.configuracoes_api_wa_execucoes'):
+    _inherit_page_access(_endpoint, *_CONFIGURACOES_PAGINAS, admin_only=True)
+
+_inherit_page_access('main.auditoria_arquivo', 'main.auditoria_auditorias', 'main.auditoria_acoes')

@@ -1,8 +1,5 @@
 # Fechamento do IDF Nacional no QAPP — análise e plano de implementação
 
-Preparado em 10/11/2026. Fonte analisada: `Z:\D-NACIONAIS\Planilha de fechamento do IDF` (somente leitura).
-Nenhum código do QAPP foi alterado. Este documento serve de base para a implementação.
-
 ---
 
 ## 1. Como o processo funciona hoje

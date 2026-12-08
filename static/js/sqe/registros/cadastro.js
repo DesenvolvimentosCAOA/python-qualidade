@@ -176,14 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
     video_rep: { select: activityEditVideoSelect, preview: activityEditVideoPreview, title: activityEditVideoTitle, upload: activityEditVideoUpload, button: activityEditVideoUploadBtn, status: activityEditVideoStatus },
   };
 
-  function escapeHtml(value) {
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   function normalizeBqriKey(value) {
     return String(value || '').trim().toUpperCase();
@@ -885,7 +878,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function appConfirm(message) {
     if (!confirmBackdrop || !confirmOk || !confirmCancel || !confirmMessage) {
-      return Promise.resolve(window.confirm ? window.confirm(message || 'Confirmar?') : false);
+      return window.confirmDialog(message || 'Confirmar?');
     }
     hideConfirm();
     return new Promise((resolve) => {

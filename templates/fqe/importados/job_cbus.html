@@ -27,20 +27,19 @@
 >
   <script id="fqe-job-tables" type="application/json">{{ tables | tojson }}</script>
 
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-        <span class="material-icons text-2xl">fact_check</span>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">fact_check</span></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">FQE · Importados</p>
-        <h1 class="page-title m-0 mt-1">Job - CBU's</h1>
-        <p class="mt-1 text-sm text-base-content/60">Lista de peças por CBU. A Master é consolidada automaticamente a partir dos JOBs.</p>
+        <p class="rq-eyebrow">FQE · Importados</p>
+        <h1>Job - CBU's</h1>
       </div>
     </div>
-    <button id="fqe-job-rebuild" type="button" class="btn btn-sm btn-outline gap-1" title="Reconsolida a Master a partir de todos os JOBs">
+    <div class="rq-head-actions">
+      <button id="fqe-job-rebuild" type="button" class="btn btn-sm btn-outline gap-1" title="Reconsolida a Master a partir de todos os JOBs">
       <span class="material-icons text-base">sync</span>Reconsolidar Master
     </button>
+    </div>
   </header>
 
   <div class="grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
@@ -83,7 +82,7 @@
           <button id="fqe-job-add" type="button" class="btn btn-sm btn-primary gap-1">
             <span class="material-icons text-base">add_box</span>Cadastrar peça
           </button>
-          <button id="fqe-job-import" type="button" class="btn btn-sm btn-outline gap-1">
+          <button id="fqe-job-import" type="button" class="btn btn-sm btn-outline gap-1 so-admin">
             <span class="material-icons text-base">upload_file</span>Importar XLSX
           </button>
           <button id="fqe-job-export" type="button" class="btn btn-sm btn-outline gap-1">
@@ -258,5 +257,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/fqe/importados/job_cbus.js') }}?v=20261020-redesign"></script>
+<script defer src="{{ url_for('static', filename='js/fqe/importados/job_cbus.js') }}?v=20261207q"></script>
 {% endblock %}

@@ -5,6 +5,9 @@ from typing import Dict, Tuple
 
 from flask import session, g
 
+from app.common import capacidades as _capacidades
+from app.common import estacoes as _estacoes
+
 AccessKey = Tuple[str, str, str]
 AccessEntry = Dict[str, bool]
 
@@ -32,7 +35,7 @@ PAGE_PERMISSION_FALLBACK.update({
 
 
 def _get_user_profile() -> dict:
-    """Return cached user profile with identity, access level and admin flag."""
+    """Return cached user profile with identity (setor, cargo, estações) and admin flag."""
     if hasattr(g, "access_profile"):
         return g.access_profile  # type: ignore[attr-defined]
 
@@ -46,8 +49,9 @@ def _get_user_profile() -> dict:
         matricula = None
 
     nome = ""
-    nivel = None
+    estacoes: list[str] = []
     setor = None
+    cargo = None
     has_user_record = False
     try:
         if matricula is not None:
@@ -56,31 +60,34 @@ def _get_user_profile() -> dict:
             bd_usuarios.ensure_schema()
             conn = sqlite3.connect(bd_usuarios.DB_PATH)
             cur = conn.cursor()
-            cur.execute("SELECT Nome, Nivel_User, Setor FROM usuarios WHERE Matricula = ? LIMIT 1", (matricula,))
+            cur.execute("SELECT Nome, Estacao, Setor, Cargo FROM usuarios WHERE Matricula = ? LIMIT 1", (matricula,))
             row = cur.fetchone()
             conn.close()
             if row:
                 has_user_record = True
                 nome = (row[0] or "").strip()
-                nivel_raw = (row[1] or "").strip().lower()
-                nivel = nivel_raw if nivel_raw else None
+                estacoes = _estacoes.separar(row[1])
                 setor_raw = (row[2] or "").strip().upper()
                 setor = setor_raw if setor_raw else None
+                cargo_raw = (row[3] or "").strip().upper()
+                cargo = cargo_raw if cargo_raw else None
     except Exception:
         nome = ""
-        nivel = None
+        estacoes = []
         setor = None
+        cargo = None
         has_user_record = False
 
-    if nivel == "administrador":
+    if _estacoes.ADMINISTRADOR in estacoes:
         is_admin = True
 
     profile = {
         "username": username,
         "nome": nome or username,
         "matricula": matricula,
-        "nivel": nivel or ("administrador" if username in {"0000000", "admin"} else "basico"),
+        "estacoes": tuple(estacoes),
         "setor": setor or "",
+        "cargo": cargo or "",
         "has_user_record": has_user_record,
         "is_admin": is_admin,
     }
@@ -112,17 +119,18 @@ def _build_permissions(profile: dict) -> Dict[AccessKey, AccessEntry]:
 
     matricula = profile.get("matricula")
     setor = (profile.get("setor") or "").strip().upper()
-    nivel = profile.get("nivel") or ""
-    has_user_record = bool(profile.get("has_user_record"))
+    cargo = (profile.get("cargo") or "").strip().upper()
     apply_items(bd_usuarios.get_global_access())
-    if matricula is not None:
-        if has_user_record and setor and nivel:
-            apply_items(bd_usuarios.get_scope_access(setor, nivel))
-        elif has_user_record and nivel:
-            apply_items(bd_usuarios.get_level_access(nivel))
+    if matricula is not None and profile.get("has_user_record"):
+        if setor:
+            apply_items(bd_usuarios.get_scope_access(setor, ""))        # regra do setor inteiro (todos os cargos)
+            if cargo:
+                apply_items(bd_usuarios.get_scope_access(setor, cargo))
+        if cargo:
+            apply_items(bd_usuarios.get_cargo_access(cargo))
+        for estacao in profile.get("estacoes") or ():
+            apply_items(bd_usuarios.get_estacao_access(estacao))
         apply_items(bd_usuarios.get_user_access(matricula))
-    elif has_user_record and nivel:
-        apply_items(bd_usuarios.get_level_access(nivel))
 
     g.access_permissions = perms  # type: ignore[attr-defined]
     return perms
@@ -131,6 +139,9 @@ def _build_permissions(profile: dict) -> Dict[AccessKey, AccessEntry]:
 def get_profile_and_permissions():
     profile = _get_user_profile()
     perms = _build_permissions(profile)
+    if "capacidades" not in profile:
+        # Regras especiais (ver app/common/capacidades.py) resolvidas uma vez por requisição.
+        profile["capacidades"] = _capacidades.capacidades_de(perms, profile, user_can_access)
     return profile, perms
 
 
@@ -152,6 +163,9 @@ def user_can_access(profile: dict, perms: Dict[AccessKey, AccessEntry], sistema:
     return bool(entry.get("visualizar") or entry.get("interagir"))
 
 
+ADMIN_ONLY_SYSTEMS = frozenset({'configuracoes'})   # sistemas inteiros só de administrador (rotas: admin_only em nav)
+
+
 def filter_nav_config(nav_config: dict, profile: dict, perms: Dict[AccessKey, AccessEntry]) -> dict:
     """Return a nav config filtered by Visualizar permission for each página."""
     if profile.get("is_admin"):
@@ -159,6 +173,9 @@ def filter_nav_config(nav_config: dict, profile: dict, perms: Dict[AccessKey, Ac
 
     filtered = {}
     for sistema, sections in (nav_config or {}).items():
+        if sistema in ADMIN_ONLY_SYSTEMS:      # nem aparece para quem não é administrador
+            filtered[sistema] = []
+            continue
         keep_sections = []
         for sec in sections or []:
             items = []

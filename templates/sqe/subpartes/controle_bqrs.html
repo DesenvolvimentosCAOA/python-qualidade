@@ -3,29 +3,11 @@
 {% block title %}SQE - Controle de BQRs de Subparte{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/subpartes.css', v='20261205a') }}">
 <style>
   #subpart-bqr-root {
     --bqr-navy: #132238;
     --bqr-muted: color-mix(in srgb, currentColor 58%, transparent);
-  }
-  .bqr-kpi {
-    min-height: 104px;
-    border: 1px solid color-mix(in srgb, currentColor 13%, transparent);
-    border-radius: 8px;
-    background: var(--fallback-b1, oklch(var(--b1)));
-  }
-  .bqr-kpi-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 7px;
-    display: grid;
-    place-items: center;
-    flex: none;
-  }
-  .bqr-panel {
-    border: 1px solid color-mix(in srgb, currentColor 13%, transparent);
-    border-radius: 8px;
-    background: var(--fallback-b1, oklch(var(--b1)));
   }
   .bqr-table thead th {
     white-space: nowrap;
@@ -75,27 +57,26 @@
     background: color-mix(in srgb, currentColor 5%, transparent);
   }
   @media (max-width: 720px) {
-    .bqr-kpi { min-height: 92px; }
     .bqr-filter-grid { grid-template-columns: 1fr !important; }
   }
 </style>
 
 <div id="subpart-bqr-root"
-     class="mx-auto max-w-[1680px] px-3 py-5 sm:px-5 lg:px-7 space-y-4"
+     class="sp-page min-w-0 space-y-4 px-3 py-5 sm:px-5"
      data-data-url="{{ url_for('main.sq_subpartes_controle_bqrs_data') }}"
      data-export-url="{{ url_for('main.sq_subpartes_controle_bqrs_exportar') }}"
      data-detail-url="{{ url_for('main.sq_subpartes_controle_bqrs_detail', record_id=0) }}">
 
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-5 lg:flex-row lg:items-end lg:justify-between">
-    <div>
-      <div class="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-base-content/55">
-        <i class="bi bi-diagram-3"></i>
-        <span>Sub-Partes</span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-diagram-3"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">SQE · Sub-Partes</p>
+        <h1>Controle de BQRs</h1>
       </div>
-      <h1 class="text-2xl font-black text-base-content sm:text-3xl">Controle de BQRs</h1>
-      <p class="mt-1 text-sm text-base-content/60">Emissões, quantidades, pendências e evidências.</p>
     </div>
-    <div class="flex flex-wrap gap-2">
+    <div class="rq-head-actions">
+      <div class="flex flex-wrap gap-2">
       <button id="bqr-refresh" type="button" class="btn btn-ghost btn-sm" title="Atualizar dados">
         <i class="bi bi-arrow-clockwise text-base"></i>
         <span>Atualizar</span>
@@ -105,32 +86,19 @@
         <span>Exportar XLSX</span>
       </button>
     </div>
+    </div>
   </header>
 
-  <section class="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="Indicadores">
-    <article class="bqr-kpi flex items-center gap-3 p-4">
-      <span class="bqr-kpi-icon bg-primary/10 text-primary"><i class="bi bi-upc-scan text-lg"></i></span>
-      <div><p class="text-xs font-bold uppercase text-base-content/50">BQRs</p><strong id="kpi-total" class="mt-1 block text-2xl font-black">-</strong></div>
-    </article>
-    <article class="bqr-kpi flex items-center gap-3 p-4">
-      <span class="bqr-kpi-icon bg-success/10 text-success"><i class="bi bi-box-seam text-lg"></i></span>
-      <div><p class="text-xs font-bold uppercase text-base-content/50">Peças</p><strong id="kpi-quantity" class="mt-1 block text-2xl font-black">-</strong></div>
-    </article>
-    <article class="bqr-kpi flex items-center gap-3 p-4">
-      <span class="bqr-kpi-icon bg-emerald-500/10 text-emerald-600"><i class="bi bi-check-circle text-lg"></i></span>
-      <div><p class="text-xs font-bold uppercase text-base-content/50">Ativos</p><strong id="kpi-active" class="mt-1 block text-2xl font-black">-</strong></div>
-    </article>
-    <article class="bqr-kpi flex items-center gap-3 p-4">
-      <span class="bqr-kpi-icon bg-warning/10 text-warning"><i class="bi bi-exclamation-diamond text-lg"></i></span>
-      <div><p class="text-xs font-bold uppercase text-base-content/50">Pendências</p><strong id="kpi-pending" class="mt-1 block text-2xl font-black">-</strong></div>
-    </article>
-    <article class="bqr-kpi col-span-2 flex items-center gap-3 p-4 lg:col-span-1">
-      <span class="bqr-kpi-icon bg-error/10 text-error"><i class="bi bi-x-circle text-lg"></i></span>
-      <div><p class="text-xs font-bold uppercase text-base-content/50">Cancelados</p><strong id="kpi-cancelled" class="mt-1 block text-2xl font-black">-</strong></div>
-    </article>
+  {% from 'partials/_kpi.html' import kpi %}
+  <section class="qk-grid" aria-label="Indicadores">
+    {{ kpi('BQRs', value_id='kpi-total', tone='primary', icon='bi-upc-scan', hint='no filtro atual') }}
+    {{ kpi('Peças', value_id='kpi-quantity', tone='info', icon='bi-box-seam', hint='soma das quantidades') }}
+    {{ kpi('Ativos', value_id='kpi-active', tone='success', icon='bi-check-circle') }}
+    {{ kpi('Pendências', value_id='kpi-pending', tone='warning', icon='bi-exclamation-diamond', hint='em aberto') }}
+    {{ kpi('Cancelados', value_id='kpi-cancelled', tone='error', icon='bi-x-circle') }}
   </section>
 
-  <section class="bqr-panel p-3 sm:p-4">
+  <section class="sp-panel p-3 sm:p-4">
     <div class="flex flex-col gap-3 xl:flex-row xl:items-center">
       <label class="input input-bordered input-sm flex flex-1 items-center gap-2 xl:max-w-xl">
         <i class="bi bi-search text-base-content/45"></i>
@@ -192,7 +160,7 @@
     </div>
   </section>
 
-  <section class="bqr-panel overflow-hidden">
+  <section class="sp-panel min-w-0 overflow-hidden">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 px-4 py-3">
       <div>
         <h2 class="font-extrabold">BQRs de Subparte</h2>
@@ -277,5 +245,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/sqe/subpartes/controle_bqrs.js') }}?v=20260723b"></script>
+<script src="{{ url_for('static', filename='js/sqe/subpartes/controle_bqrs.js') }}?v=20261207q"></script>
 {% endblock %}

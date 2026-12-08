@@ -2,9 +2,7 @@
   const root = document.getElementById('fqe-cbu-addressing');
   if (!root) return;
 
-  const escapeHtml = (value) => String(value ?? '')
-    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;').replaceAll("'", '&#039;');
+  const escapeHtml = window.QAPP.esc;
   const formatNumber = (value) => Number(value || 0).toLocaleString('pt-BR');
   const normalizeAddress = (value) => String(value ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
   const emptyAddressToken = '__SEM_ENDERECO__';

@@ -21,14 +21,13 @@
   data-rotas-start-url="{{ url_for('main.sq_registros_lancamento_rotas_start') }}"
   data-atendimento-url="{{ url_for('main.sq_registros_atendimento_linha_create') }}">
 
-  <header class="flex min-w-0 items-start gap-3 border-b border-base-300 pb-4">
-    <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-      <span class="material-icons text-2xl">edit_note</span>
-    </span>
-    <div class="min-w-0">
-      <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">SQE · Registros</p>
-      <h1 class="page-title m-0 mt-1">Lançamento</h1>
-      <p class="mt-1 text-sm text-base-content/60">Registre retrabalhos, inspeções, a execução de rotas e atendimentos à linha.</p>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">edit_note</span></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">SQE · Registros</p>
+        <h1>Lançamento</h1>
+      </div>
     </div>
   </header>
 
@@ -485,8 +484,8 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/sqe/registros/lancamento.js') }}?v=20261029-lote-ajuda"></script>
-  <script defer src="{{ url_for('static', filename='js/sqe/registros/lancamento_rotas.js') }}?v=20261028-1"></script>
+  <script src="{{ url_for('static', filename='js/sqe/registros/lancamento.js') }}?v=20261207q"></script>
+  <script defer src="{{ url_for('static', filename='js/sqe/registros/lancamento_rotas.js') }}?v=20261207q"></script>
   <script defer src="{{ url_for('static', filename='js/sqe/registros/lancamento_shell.js') }}?v=20261019-2"></script>
   <script defer src="{{ url_for('static', filename='js/sqe/registros/lancamento_atendimento.js') }}?v=20261030-cooldown"></script>
 {% endblock %}

@@ -1,4 +1,4 @@
-"""Restore into a new isolated directory and verify every restored file."""
+"""Restauração em novo diretório isolado e verificações de arquivos."""
 import argparse
 from contextlib import closing
 from datetime import datetime, timezone

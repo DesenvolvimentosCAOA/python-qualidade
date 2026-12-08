@@ -495,7 +495,12 @@
 
   const itemStyles = {
     pendencias: { icon: 'bi-exclamation-triangle', tone: 'is-warning' },
-    password_reset_requests: { icon: 'bi-shield-lock', tone: 'is-security' }
+    password_reset_requests: { icon: 'bi-shield-lock', tone: 'is-security' },
+    cadastros_pendentes: { icon: 'bi-person-plus', tone: 'is-security' },
+    salvage_validacao: { icon: 'bi-patch-check', tone: 'is-warning' },
+    subpartes_pedidos: { icon: 'bi-box-seam', tone: 'is-warning' },
+    fqe_pedidos: { icon: 'bi-truck', tone: 'is-warning' },
+    chamados: { icon: 'bi-chat-dots', tone: '' }
   };
   let loading = false;
 
@@ -619,6 +624,26 @@
   }
 
   if (refreshButton) refreshButton.addEventListener('click', fetchNotifications);
+
+  // Depois de qualquer gravação (POST/PUT/PATCH/DELETE) bem-sucedida, o sino é atualizado sem esperar o próximo ciclo.
+  const nativeFetch = window.fetch;
+  if (typeof nativeFetch === 'function'){
+    let refreshTimer = null;
+    window.fetch = function(input, init){
+      const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+      const result = nativeFetch.apply(this, arguments);
+      if (method !== 'GET' && method !== 'HEAD'){
+        result.then(function(response){
+          if (response && response.ok){
+            window.clearTimeout(refreshTimer);
+            refreshTimer = window.setTimeout(fetchNotifications, 1500);
+          }
+        }).catch(function(){});
+      }
+      return result;
+    };
+  }
+
   fetchNotifications();
   window.setInterval(fetchNotifications, 60000);
   document.addEventListener('visibilitychange', function(){

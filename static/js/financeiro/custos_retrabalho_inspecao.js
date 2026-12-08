@@ -70,14 +70,7 @@
     minimumFractionDigits: 2,
   });
 
-  function escapeHtml(value) {
-    return String(value ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   function normalize(value) {
     return String(value ?? "")
@@ -254,7 +247,7 @@
 
   function moneyCell(value, strong = false, currency = "USD") {
     const formatted = currency === "BRL" ? fmtBrl(value) : fmtUsd(value);
-    return `<span class="non-quality-money ${strong ? "font-black" : "font-semibold"}">${escapeHtml(formatted)}</span>`;
+    return `<span class="fin-money ${strong ? "font-black" : "font-semibold"}">${escapeHtml(formatted)}</span>`;
   }
 
   function textCell(value, className = "") {
@@ -280,18 +273,18 @@
     }
 
     const commonStart = [
-      ["ID", (row) => textCell(row.id, "non-quality-mono font-bold text-primary whitespace-nowrap")],
-      ["Part Number", (row) => textCell(row.part_number, "non-quality-mono font-semibold whitespace-nowrap")],
+      ["ID", (row) => textCell(row.id, "fin-mono font-bold text-primary whitespace-nowrap")],
+      ["Part Number", (row) => textCell(row.part_number, "fin-mono font-semibold whitespace-nowrap")],
       ["Part Name", (row) => textCell(row.part_name, "block min-w-48 max-w-72")],
       ["Model", (row) => textCell(row.model, "whitespace-nowrap")],
       ["Period", (row) => textCell(row.period, "whitespace-nowrap")],
       ["Issue", (row) => textCell(row.issue, "block min-w-56 max-w-96 line-clamp-3")],
-      ["BQRI", (row) => textCell(row.bqri, "non-quality-mono font-bold whitespace-nowrap")],
-      ["Code", (row) => textCell(row.code, "non-quality-mono whitespace-nowrap")],
+      ["BQRI", (row) => textCell(row.bqri, "fin-mono font-bold whitespace-nowrap")],
+      ["Code", (row) => textCell(row.code, "fin-mono whitespace-nowrap")],
     ];
     const commonEnd = [
-      ["Code Time", (row) => textCell(row.code_time, "non-quality-mono whitespace-nowrap")],
-      ["Total Time", (row) => textCell(row.total_time, "non-quality-mono font-bold whitespace-nowrap")],
+      ["Code Time", (row) => textCell(row.code_time, "fin-mono whitespace-nowrap")],
+      ["Total Time", (row) => textCell(row.total_time, "fin-mono font-bold whitespace-nowrap")],
       ["Standard Cost (USD/h)", (row) => moneyCell(row.standard_cost)],
       ["Total Cost (USD)", (row) => moneyCell(row.total_cost, true)],
     ];

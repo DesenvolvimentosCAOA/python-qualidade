@@ -21,8 +21,7 @@
   };
   const state = { items: [], page: 1, request: 0, timer: null };
 
-  const esc = (value) => String(value == null ? '' : value)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const esc = window.QAPP.esc;
   const fmt = (value, digits = 0) => Number(value || 0).toLocaleString('pt-BR', { maximumFractionDigits: digits });
   const pct = (part, total) => (total ? Math.round((part / total) * 100) : 0);
 

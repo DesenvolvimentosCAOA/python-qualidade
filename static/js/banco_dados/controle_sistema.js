@@ -28,14 +28,7 @@
     forbidden: 'badge-neutral',
   };
 
-  function escapeHtml(value) {
-    return String(value ?? '')
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;')
-      .replaceAll("'", '&#039;');
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   function setFeedback(message = '', type = 'info') {
     els.feedback.className = message ? `alert alert-${type}` : 'hidden alert';

@@ -58,12 +58,12 @@
   function setFeedback(message, type) {
     if (!feedback) return;
     if (!message) {
-      feedback.className = 'etiquetas-feedback hidden alert mt-4';
+      feedback.className = 'hidden alert cl-feedback';
       feedback.textContent = '';
       return;
     }
     const alertType = type === 'error' ? 'alert-error' : type === 'success' ? 'alert-success' : 'alert-info';
-    feedback.className = `etiquetas-feedback alert ${alertType} mt-4`;
+    feedback.className = `alert ${alertType} cl-feedback`;
     feedback.textContent = message;
   }
 
@@ -108,27 +108,12 @@
   function renderPreview() {
     if (!preview) return;
     if (!selectedItem) {
-      preview.innerHTML = '<div>Nenhum ID selecionado.</div>';
+      preview.textContent = 'Clique em uma linha para selecionar o ID.';
       if (printBtn) printBtn.disabled = true;
       hidePrintCard();
       return;
     }
-    preview.innerHTML = `
-      <div><span class="font-semibold">Origem:</span> ${safeText(emptyText(selectedItem.source_system))}</div>
-      <div><span class="font-semibold">ID:</span> ${safeText(emptyText(selectedItem.source_id))}</div>
-      <div><span class="font-semibold">BQR:</span> ${safeText(emptyText(selectedItem.bqr))}</div>
-      <div><span class="font-semibold">Tipo:</span> ${safeText(emptyText(selectedItem.tipo_id))}</div>
-      <div><span class="font-semibold">Part Number:</span> ${safeText(emptyText(selectedItem.part_number))}</div>
-      <div><span class="font-semibold">Part Name:</span> ${safeText(emptyText(selectedItem.part_name))}</div>
-      <div><span class="font-semibold">Modelo:</span> ${safeText(emptyText(selectedItem.modelo))}</div>
-      <div><span class="font-semibold">Predio:</span> ${safeText(emptyText(selectedItem.predio))}</div>
-      <div><span class="font-semibold">QTD:</span> ${safeText(emptyText(selectedItem.qtde))}</div>
-      <div><span class="font-semibold">Data:</span> ${safeText(emptyText(selectedItem.data))}</div>
-      <div><span class="font-semibold">Colaborador:</span> ${safeText(emptyText(selectedItem.colaborador))}</div>
-      <div><span class="font-semibold">Grupo Falha:</span> ${safeText(emptyText(selectedItem.grupo_falha))}</div>
-      <div><span class="font-semibold">Modo Falha:</span> ${safeText(emptyText(selectedItem.modo_falha))}</div>
-      <div><span class="font-semibold">Marca:</span> ${safeText(emptyText(selectedItem.marca))}</div>
-    `;
+    preview.innerHTML = `<i class="bi bi-check-circle-fill text-primary" aria-hidden="true"></i> <strong>${safeText(emptyText(selectedItem.bqr))}</strong> · ${safeText(emptyText(selectedItem.part_number))} · Qtd ${safeText(emptyText(selectedItem.qtde))}`;
     if (printBtn) printBtn.disabled = false;
   }
 
@@ -137,26 +122,20 @@
     if (!tbody) return;
 
     if (!items.length) {
-      tbody.innerHTML = '<tr><td colspan="12" class="text-center py-10 text-base-content/55">Nenhum ID disponivel para etiqueta.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="rq-empty">Nenhum ID disponível para etiqueta.</td></tr>';
       return;
     }
 
     tbody.innerHTML = items.map((item) => {
       const isSelected = selectedItem && selectedItem.selection_key === item.selection_key;
       return `
-        <tr class="hover etiquetas-row-selectable ${isSelected ? 'is-selected' : ''}" data-selection-key="${safeText(item.selection_key)}">
-          <td>${safeText(emptyText(item.source_system))}</td>
-          <td class="font-mono font-semibold">${safeText(emptyText(item.source_id))}</td>
-          <td>${safeText(emptyText(item.bqr))}</td>
-          <td>${safeText(emptyText(item.tipo_id))}</td>
-          <td class="font-mono text-xs">${safeText(emptyText(item.part_number))}</td>
-          <td class="max-w-[260px] truncate" title="${safeText(item.part_name || '')}">${safeText(emptyText(item.part_name))}</td>
-          <td class="max-w-[180px] truncate" title="${safeText(item.modelo || '')}">${safeText(emptyText(item.modelo))}</td>
-          <td>${safeText(emptyText(item.predio))}</td>
-          <td>${safeText(emptyText(item.qtde))}</td>
-          <td>${safeText(emptyText(item.data))}</td>
-          <td>${safeText(emptyText(item.marca))}</td>
-          <td class="max-w-[180px] truncate" title="${safeText(item.colaborador || '')}">${safeText(emptyText(item.colaborador))}</td>
+        <tr class="cl-clickable ${isSelected ? 'is-selected' : ''}" data-selection-key="${safeText(item.selection_key)}">
+          <td><span class="rq-mono">${safeText(emptyText(item.bqr))}</span><span class="rq-sub">${safeText(emptyText(item.source_system))} · ID ${safeText(emptyText(item.source_id))}</span></td>
+          <td><span class="rq-mono">${safeText(emptyText(item.part_number))}</span><span class="rq-sub">${safeText(emptyText(item.part_name))}</span></td>
+          <td class="rq-col-num">${safeText(emptyText(item.qtde))}</td>
+          <td>${safeText(emptyText(item.tipo_id))}<span class="rq-sub">${safeText(emptyText(item.data))}</span></td>
+          <td>${safeText(emptyText(item.modelo))}<span class="rq-sub">${safeText(emptyText(item.predio))}</span></td>
+          <td>${safeText(emptyText(item.marca))}<span class="rq-sub">${safeText(emptyText(item.colaborador))}</span></td>
         </tr>
       `;
     }).join('');
@@ -171,7 +150,7 @@
     if (q) url.searchParams.set('q', q);
     if (source) url.searchParams.set('source', source);
 
-    tbody.innerHTML = '<tr><td colspan="12" class="text-center py-10 text-base-content/55">Carregando IDs...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="rq-empty"><span class="loading loading-spinner loading-sm"></span></td></tr>';
     try {
       const response = await fetch(url.toString(), { headers: { Accept: 'application/json' } });
       const payload = await response.json();
@@ -196,14 +175,14 @@
       updatePagination();
       renderPreview();
     } catch (error) {
-      tbody.innerHTML = '<tr><td colspan="12" class="text-center py-10 text-error">Falha ao carregar IDs.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="rq-empty is-error">Falha ao carregar IDs.</td></tr>';
       setFeedback(error.message || 'Falha ao carregar IDs.', 'error');
     }
   }
 
   async function exportAllEtiquetas() {
     if (!exportUrl) {
-      setFeedback('URL de exportacao nao configurada.', 'error');
+      setFeedback('URL de exportação não configurada.', 'error');
       return;
     }
 
@@ -261,7 +240,7 @@
     } finally {
       if (exportBtn) {
         exportBtn.disabled = false;
-        exportBtn.textContent = 'Baixar tudo (XLSX)';
+        exportBtn.innerHTML = '<i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i> XLSX';
       }
     }
   }
@@ -328,7 +307,7 @@
 
   function printNow() {
     if (!currentPdfUrl || !docViewer) {
-      setFeedback('Carregue a visualizacao do arquivo antes de imprimir.', 'error');
+      setFeedback('Carregue a visualização do arquivo antes de imprimir.', 'error');
       return;
     }
 
@@ -337,7 +316,7 @@
       if (cleaned) return;
       cleaned = true;
       hidePrintCard();
-      setFeedback('Impressao enviada. PDF de preview removido.', 'info');
+      setFeedback('Impressão enviada. PDF de preview removido.', 'info');
     };
 
     try {

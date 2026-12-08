@@ -2,7 +2,7 @@
 {% block title %}{{ page_title }} | FQE{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/fqe/campanhas.css', v='20261123a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/fqe/campanhas.css', v='20261205a') }}">
 <main id="fqe-campanhas" class="fc-page mx-auto w-full max-w-[1440px] space-y-4 px-3 py-5 sm:px-5 lg:px-7"
       data-page="historico"
       data-list-url="{{ url_for('main.fqe_campanhas_lista') }}"
@@ -34,13 +34,13 @@
       <button type="button" class="btn btn-ghost btn-sm gap-2" data-back="campanhas"><i class="bi bi-arrow-left" aria-hidden="true"></i>Trocar campanha</button>
     </div>
 
-    <div class="fc-kpis" aria-label="Indicadores da campanha">
-      <div class="fc-kpi" data-tone="info"><span>VINs na campanha</span><strong data-kpi="total">0</strong></div>
-      <div class="fc-kpi"><span>Verificados</span><strong data-kpi="verificados">0</strong></div>
-      <div class="fc-kpi" data-tone="warning"><span>Pendentes</span><strong data-kpi="pendentes">0</strong></div>
-      <div class="fc-kpi" data-tone="error"><span>Com problema</span><strong data-kpi="com_problema">0</strong></div>
-      <div class="fc-kpi" data-tone="success"><span>Sem problema</span><strong data-kpi="sem_problema">0</strong></div>
-      <div class="fc-kpi" data-tone="error"><span>Incidência (verificados)</span><strong data-kpi="incidencia">0%</strong></div>
+    <div class="qk-grid" aria-label="Indicadores da campanha">
+      <article class="qk" data-tone="info"><span class="qk-label">VINs na campanha</span><strong class="qk-value" data-kpi="total">0</strong></article>
+      <article class="qk"><span class="qk-label">Verificados</span><strong class="qk-value" data-kpi="verificados">0</strong></article>
+      <article class="qk" data-tone="warning"><span class="qk-label">Pendentes</span><strong class="qk-value" data-kpi="pendentes">0</strong></article>
+      <article class="qk" data-tone="error"><span class="qk-label">Com problema</span><strong class="qk-value" data-kpi="com_problema">0</strong></article>
+      <article class="qk" data-tone="success"><span class="qk-label">Sem problema</span><strong class="qk-value" data-kpi="sem_problema">0</strong></article>
+      <article class="qk" data-tone="error"><span class="qk-label">Incidência (verificados)</span><strong class="qk-value" data-kpi="incidencia">0%</strong></article>
     </div>
     <progress class="progress progress-primary w-full" value="0" max="100" data-campaign-progress aria-label="Progresso da verificação"></progress>
 
@@ -75,5 +75,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/fqe/campanhas.js') }}?v=20261123a"></script>
+<script defer src="{{ url_for('static', filename='js/fqe/campanhas.js') }}?v=20261207q"></script>
 {% endblock %}

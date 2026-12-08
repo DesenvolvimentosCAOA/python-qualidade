@@ -100,19 +100,6 @@
   .rq-toolbar.is-wide, .rq-toolbar.is-compact, .rq-more, .rd-sections, .rd-kv, .rd-form fieldset, .rr-facts { grid-template-columns: 1fr; }
 }
 
-/* Indicadores compactos (Report Diário, Enviadas, Coleta) */
-.rq-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .55rem; }
-.rq-kpi { --kpi-tone: var(--rq-line); min-width: 0; padding: .6rem .75rem; border: 1px solid var(--rq-line); border-radius: var(--rq-radius); background: var(--rq-surface); box-shadow: inset 0 3px 0 var(--kpi-tone); }
-.rq-kpi > span { display: block; color: var(--rq-muted); font-size: .7rem; font-weight: 650; }
-.rq-kpi strong { display: block; margin-top: .2rem; font-size: 1.3rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.rq-kpi small { display: block; color: var(--rq-muted); font-size: .68rem; }
-.rq-kpi.tone-success { --kpi-tone: oklch(var(--su)); }
-.rq-kpi.tone-error { --kpi-tone: oklch(var(--er)); }
-.rq-kpi.tone-warning { --kpi-tone: oklch(var(--wa)); }
-.rq-kpi.tone-secondary { --kpi-tone: oklch(var(--s)); }
-.rq-kpi.tone-info { --kpi-tone: oklch(var(--in)); }
 .rq-toolbar.hidden { display: none; }
-@media (max-width: 1023px) { .rq-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 639px) { .rq-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .rq-pend-card { display: flex; flex-direction: column; gap: .6rem; padding: .85rem .95rem; border: 1px solid oklch(var(--wa) / .55); border-radius: var(--rq-radius); background: oklch(var(--wa) / .1); }
 .rq-pend-card.hidden { display: none; }

@@ -4,7 +4,7 @@
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/reclamacoes/fila.css', v='20261014a') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/registros_relatorios.css', v='20261019a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/registros_relatorios.css', v='20261205a') }}">
 <div
   id="{{ enviadas_root_id or 'sqe-enviadas-root' }}"
   class="rq"
@@ -193,5 +193,6 @@
 
 {% block scripts %}
 <script defer src="{{ url_for('static', filename='js/evidence_media.js') }}?v=20260921"></script>
-<script defer src="{{ url_for('static', filename='js/sqe/reclamacao/enviadas.js') }}?v=20261019a"></script>
+<script src="{{ url_for('static', filename='js/common/evidencias.js', v='20261207a') }}"></script>
+<script defer src="{{ url_for('static', filename='js/sqe/reclamacao/enviadas.js') }}?v=20261207q"></script>
 {% endblock %}

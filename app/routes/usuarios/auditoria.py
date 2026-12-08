@@ -10,17 +10,19 @@ from app import audit_log, nav
 from app.routes import bp, login_required
 from app.timezone_utils import brasilia_now
 from .bd_usuarios import list_all_users
+from app.services.usuarios import auditoria as _servico
+from app.services.usuarios.auditoria import (
+    _enrich,
+    _page_label,
+)
+from app.common.excel import XLSX_MIMETYPE
 
 EXPORT_LIMIT = 100_000
 _DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 
 
 def _names() -> dict:
-    try:
-        return {f"{int(u['Matricula']):07d}": (u.get('Nome') or '').strip() for u in list_all_users()
-                if str(u.get('Matricula') or '').isdigit()}
-    except Exception:
-        return {}
+    return _servico._names(list_all_users=list_all_users)
 
 
 def _filters(names: dict) -> dict:
@@ -41,35 +43,6 @@ def _filters(names: dict) -> dict:
         if pessoa.isdigit():
             f['matriculas'].append(audit_log.normalize_username(pessoa))
     return f
-
-
-def _page_label(endpoint: str) -> str:
-    rule = nav.ENDPOINT_ACCESS.get(endpoint or '')
-    if rule:
-        return f"{nav.SYSTEM_TITLES.get(rule['sistema'], rule['sistema'])} › {rule['pagina']}"
-    return {'main.login': 'Login', 'main.logout': 'Logout', 'main.usuarios_registro': 'Registro público',
-            'main.user_perfil_change_password': 'Perfil › Troca de senha',
-            'main.reset_password': 'Redefinição de senha'}.get(endpoint or '', endpoint or '')
-
-
-def _enrich(item: dict, names: dict) -> dict:
-    data = item['ts_local']
-    return {
-        'id': item['id'],
-        'data_hora': f'{data[8:10]}/{data[5:7]}/{data[0:4]} {data[11:19]}',
-        'matricula': item['matricula'],
-        'nome': names.get(item['matricula'], ''),
-        'categoria': item['categoria'],
-        'categoria_label': audit_log.CATEGORIAS.get(item['categoria'], item['categoria']),
-        'resultado': item['resultado'],
-        'pagina': _page_label(item['endpoint']),
-        'metodo': item['metodo'],
-        'caminho': item['caminho'],
-        'consulta': item['consulta'],
-        'status': item['status'],
-        'detalhe': item['detalhe'],
-        'ip': item['ip'],
-    }
 
 
 @bp.route('/usuarios/auditoria')
@@ -129,4 +102,4 @@ def usuarios_auditoria_export():
     out.seek(0)
     filename = f"auditoria_qapp_{brasilia_now().strftime('%Y%m%d_%H%M')}.xlsx"
     return send_file(out, as_attachment=True, download_name=filename,
-                     mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+                     mimetype=XLSX_MIMETYPE)

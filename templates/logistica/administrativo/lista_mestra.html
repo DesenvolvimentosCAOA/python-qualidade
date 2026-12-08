@@ -27,15 +27,12 @@
   <script id="log-lista-mestra-table-fields" type="application/json">{{ table_fields | default([]) | tojson }}</script>
   <script id="log-lista-mestra-brands" type="application/json">{{ brands | tojson }}</script>
 
-  <header class="lm-page-header navbar min-h-0 gap-4 rounded-box border border-base-300 bg-base-100 px-4 py-3 shadow-sm lg:px-5">
-    <div class="flex min-w-0 flex-1 items-center gap-3">
-      <div class="lm-page-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-box bg-primary/10 text-primary">
-        <i class="bi {{ 'bi-arrow-repeat' if kind == 'reposicao' else 'bi-lightbulb' }} text-xl" aria-hidden="true"></i>
-      </div>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi {{ 'bi-arrow-repeat' if kind == 'reposicao' else 'bi-lightbulb' }} text-xl" aria-hidden="true"></i></span>
       <div class="min-w-0">
-        <p class="lm-page-eyebrow text-xs font-bold uppercase tracking-wider text-base-content/55">{{ section_label or 'Logística · Administrativo' }}</p>
-        <h1 class="lm-page-title truncate text-2xl font-black leading-tight">{{ page_title }}</h1>
-        <p class="lm-page-description mt-0.5 text-sm text-base-content/60">{{ brand_description or 'Gestão por marca para Chery e Changan.' }}</p>
+        <p class="rq-eyebrow">{{ section_label or 'Logística · Administrativo' }}</p>
+        <h1>{{ page_title }}</h1>
       </div>
     </div>
     <div class="lm-header-actions flex w-full flex-wrap items-center justify-end gap-2 lg:w-auto">

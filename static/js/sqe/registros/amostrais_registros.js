@@ -131,7 +131,7 @@
         td.className = 'whitespace-nowrap';
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'btn btn-ghost btn-sm btn-square text-error';
+        btn.className = 'so-admin btn btn-ghost btn-sm btn-square text-error';
         btn.title = 'Excluir registro';
         btn.setAttribute('aria-label', `Excluir registro ${r.seq || r.id}`);
         btn.innerHTML = '<i class="bi bi-trash" aria-hidden="true"></i>';
@@ -281,7 +281,7 @@
 
   async function handleDelete(id) {
     if (!isAdmin || !id) return;
-    const confirmed = window.confirm('Deseja excluir este registro?');
+    const confirmed = await window.confirmDialog('Deseja excluir este registro?');
     if (!confirmed) return;
     const loading = document.getElementById('reg-loading');
     const errorBox = document.getElementById('reg-error');

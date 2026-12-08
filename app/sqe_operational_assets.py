@@ -7,12 +7,14 @@ import unicodedata
 import uuid
 from typing import Iterable
 
+from app import paths
 from app.db_sqlite import get_conn, init_sqe
+from app.schema import schema_sqe as _schema_sqe
 from app.timezone_utils import brasilia_isoformat
 
 
-ASSET_TABLE = 'sqe_operational_assets'
-DEFAULT_ASSET_STORAGE_ROOT = r'D:\Arquivo\Registro de Atividades'
+ASSET_TABLE = _schema_sqe.OPERATIONAL_ASSET_TABLE
+DEFAULT_ASSET_STORAGE_ROOT = paths.OPERATIONAL_ASSET_DIR
 LEGACY_ASSET_STORAGE_ROOT = os.path.abspath(
     os.path.join(os.path.dirname(__file__), '..', 'instance', 'sqe', 'atividades_operacionais')
 )
@@ -37,34 +39,8 @@ def normalize_operational_asset_kind(kind: object) -> str:
 
 
 def ensure_operational_asset_schema() -> None:
-    init_sqe()
-    try:
-        os.makedirs(ASSET_STORAGE_ROOT, exist_ok=True)
-    except OSError:
-        pass
-    conn = get_conn('sqe')
-    try:
-        cur = conn.cursor()
-        cur.execute(
-            f'''
-            CREATE TABLE IF NOT EXISTS {ASSET_TABLE} (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                kind TEXT NOT NULL,
-                title TEXT NOT NULL DEFAULT '',
-                original_name TEXT NOT NULL DEFAULT '',
-                stored_name TEXT NOT NULL DEFAULT '',
-                relative_path TEXT NOT NULL DEFAULT '',
-                mime_type TEXT NOT NULL DEFAULT '',
-                created_at TEXT NOT NULL DEFAULT '',
-                created_by TEXT NOT NULL DEFAULT ''
-            )
-            '''
-        )
-        cur.execute(f'CREATE INDEX IF NOT EXISTS idx_{ASSET_TABLE}_kind ON {ASSET_TABLE}(kind)')
-        cur.execute(f'CREATE INDEX IF NOT EXISTS idx_{ASSET_TABLE}_title ON {ASSET_TABLE}(title)')
-        conn.commit()
-    finally:
-        conn.close()
+    # DDL em app/schema/schema_sqe.py
+    _schema_sqe.ensure_operational_assets(connect=lambda: get_conn('sqe'), storage_root=ASSET_STORAGE_ROOT)
 
 
 def _row_to_asset(row) -> dict:

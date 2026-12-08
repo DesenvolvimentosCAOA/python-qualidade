@@ -138,7 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
         onclick: (event) => { event.stopPropagation(); openPhoto(item); } }, h('i', { class: 'bi bi-camera', 'aria-hidden': 'true' })),
       canManage ? h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', title: 'Editar nome', 'aria-label': `Editar nome de ${dash(item.sub_number)}`,
         onclick: (event) => { event.stopPropagation(); openEdit(item); } }, h('i', { class: 'bi bi-pencil', 'aria-hidden': 'true' })) : null,
-      canManage ? h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square text-error', title: 'Excluir do cadastro (somente com estoque 0)', 'aria-label': `Excluir ${dash(item.sub_number)} do cadastro`,
+      canManage ? h('button', { type: 'button', class: 'so-admin btn btn-ghost btn-xs btn-square text-error', title: 'Excluir do cadastro (somente com estoque 0)', 'aria-label': `Excluir ${dash(item.sub_number)} do cadastro`,
         onclick: (event) => { event.stopPropagation(); openDelete(item); } }, h('i', { class: 'bi bi-trash3', 'aria-hidden': 'true' })) : null,
     ]);
   }

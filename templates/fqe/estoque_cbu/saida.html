@@ -11,9 +11,17 @@
   data-history-url="{{ url_for('main.fqe_estoque_cbu_movimentacoes') }}"
   data-save-url="{{ url_for('main.fqe_estoque_cbu_saida_salvar') }}"
 >
-  <header class="navbar min-h-0 flex-wrap gap-4 rounded-lg border border-base-300 bg-base-100 px-4 py-3 shadow-sm">
-    <div class="flex min-w-0 flex-1 items-center gap-3"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-warning/15 text-warning-content"><i class="bi bi-arrow-left-right text-xl"></i></span><div><p class="text-xs font-bold uppercase tracking-wider text-base-content/55">FQE · Estoque CBU</p><h1 class="text-2xl font-black">Movimentações CBU</h1><p class="text-sm text-base-content/60">Consulte o histórico ou registre uma saída em lote.</p></div></div>
-    <a href="{{ url_for('main.fqe_estoque_cbu') }}" class="btn btn-outline btn-sm gap-2"><i class="bi bi-arrow-left"></i>Voltar ao estoque</a>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-arrow-left-right"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">FQE · Estoque CBU</p>
+        <h1>Movimentações CBU</h1>
+      </div>
+    </div>
+    <div class="rq-head-actions">
+      <a href="{{ url_for('main.fqe_estoque_cbu') }}" class="btn btn-outline btn-sm gap-2"><i class="bi bi-arrow-left"></i>Voltar ao estoque</a>
+    </div>
   </header>
 
   <div id="cbu-exit-feedback" class="alert hidden"></div>
@@ -52,4 +60,4 @@
 </main>
 {% endblock %}
 
-{% block scripts %}<script defer src="{{ url_for('static', filename='js/fqe/estoque_cbu.js') }}?v=20260731a"></script>{% endblock %}
+{% block scripts %}<script defer src="{{ url_for('static', filename='js/fqe/estoque_cbu.js') }}?v=20261207q"></script>{% endblock %}

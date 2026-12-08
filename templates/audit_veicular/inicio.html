@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Auditoria{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261205a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/audit_veicular.css', v='20261207k') }}">
+<div id="aud-inicio" class="ust" data-api="{{ url_for('main.auditoria_api_inicio') }}" data-nome="{{ nome }}"
+  data-veiculo-url="{{ url_for('main.auditoria_veiculo', veiculo_id=0) }}" data-acoes-url="{{ url_for('main.auditoria_acoes') }}"
+  data-auditorias-url="{{ url_for('main.auditoria_auditorias') }}" data-analises-url="{{ url_for('main.auditoria_analises') }}">
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-clipboard-check"></i></span>
+      <div class="min-w-0"><p class="rq-eyebrow">Auditoria</p><h1>Início</h1></div>
+    </div>
+    <div class="rq-head-actions">{% include 'audit_veicular/_idioma.html' %}</div>
+  </header>
+
+  <div class="aud-painel">
+    <section class="aud-hero" aria-label="Resumo do dia">
+      <div class="aud-hero-topo">
+        <div class="aud-hero-titulo">
+          <div class="aud-hero-chips"><b data-mes>—</b><span data-saudacao></span></div>
+          <div class="aud-hero-marca">Audit Final</div>
+          <div class="aud-hero-sub">Auditoria final dos veículos CAOA Changan e CAOA Chery</div>
+        </div>
+        <a class="aud-meta-ano" href="{{ url_for('main.auditoria_analises') }}" data-meta aria-label="Meta do ano"></a>
+      </div>
+      <div class="aud-hero-carros">
+        <img src="{{ url_for('static', filename='img/audit/inicio/unit.webp') }}" alt="Changan UNI-T" width="709" height="406">
+        <img src="{{ url_for('static', filename='img/audit/inicio/tiggo5.webp') }}" alt="Tiggo 5" width="686" height="415">
+      </div>
+      <div class="aud-hero-base">
+        <div><b data-hero-abertas>—</b><span data-hero-resumo></span></div>
+        <a class="btn btn-sm btn-primary gap-2" href="{{ url_for('main.auditoria_auditorias') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Lançar</a>
+      </div>
+    </section>
+    <aside class="aud-bloco aud-lado" aria-label="Indicadores">
+      <h2>Indicadores</h2>
+      <div class="aud-tiles" data-tiles></div>
+      <div class="aud-linhas" data-linhas></div>
+    </aside>
+  </div>
+
+  <div class="aud-trio">
+    <section class="aud-bloco"><h2>Auditorias abertas</h2><div class="aud-lista" data-abertas></div></section>
+    <section class="aud-bloco"><h2>Precisa de atenção</h2><div class="aud-lista" data-atencao></div></section>
+  </div>
+  <section class="aud-bloco" data-minhas-caixa hidden><h2>Ações do meu setor/estação</h2><div class="aud-lista" data-minhas></div></section>
+  <div class="aud-pares">
+    <section class="aud-bloco"><h2 data-t-mes>Auditorias por mês</h2><div data-g-mes></div></section>
+    <section class="aud-bloco"><h2>Score das últimas auditorias</h2><div data-g-score></div></section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/audit_veicular/idiomas.js', v='20261207h') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/i18n.js', v='20261207b') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/comum.js', v='20261207q') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/graficos.js', v='20261207a') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/inicio.js', v='20261207b') }}"></script>
+{% endblock %}

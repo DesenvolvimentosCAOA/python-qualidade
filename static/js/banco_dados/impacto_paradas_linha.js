@@ -174,11 +174,7 @@
   }
 
   function notify(kind, message) {
-    if (typeof window.showToast === 'function') {
-      window.showToast(kind, message);
-      return;
-    }
-    window.alert(message);
+    window.showToast(kind, message);
   }
 
   function field(column) {
@@ -810,7 +806,7 @@
 
   async function deleteCurrent() {
     if (!state.editingId || !urls.deleteTemplate) return;
-    const confirmed = window.confirm(`Excluir a parada #${state.editingId}?`);
+    const confirmed = await window.confirmDialog(`Excluir a parada #${state.editingId}?`);
     if (!confirmed) return;
     els.delete.disabled = true;
     try {

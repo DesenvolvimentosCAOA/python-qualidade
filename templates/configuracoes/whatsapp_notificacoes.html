@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}WhatsApp - Notificações e Contatos{% endblock %}
+{% block content %}
+<div class="ust" id="wa-notificacoes"
+     data-api="{{ url_for('main.configuracoes_api_wa_notificacoes') }}"
+     data-telefone="{{ url_for('main.configuracoes_api_wa_telefone') }}">
+  {% set titulo = 'Notificações e Contatos' %}{% set icone = 'bi-bell' %}
+  {% include 'configuracoes/_wa_cabecalho.html' %}
+
+  <section class="ust-panel" aria-label="Notificações">
+    <h2 class="wa-painel-titulo"><span>Notificações</span></h2>
+    <div class="ust-table-wrap" style="min-height:0">
+      <table class="table table-sm ust-table wa-tabela">
+        <thead><tr><th>Ativa</th><th>Notificação</th><th>Descrição</th><th>Destinatários</th><th>Usuários</th></tr></thead>
+        <tbody data-notificacoes><tr><td colspan="5" class="ust-muted">Carregando…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ust-panel" aria-label="Contatos">
+    <h2 class="wa-painel-titulo">
+      <span>Telefones dos usuários</span>
+      <label class="input input-bordered input-xs flex items-center gap-2 w-64 font-normal">
+        <i class="bi bi-search opacity-60" aria-hidden="true"></i>
+        <input type="search" class="grow" data-busca placeholder="Pesquisar usuário" aria-label="Pesquisar usuário">
+      </label>
+    </h2>
+    <div class="ust-table-wrap">
+      <table class="table table-sm ust-table wa-tabela">
+        <thead><tr><th>Matrícula</th><th>Nome</th><th>Setor</th><th>Cargo</th><th>WhatsApp (DDI + DDD + número)</th><th><span class="sr-only">Salvar</span></th></tr></thead>
+        <tbody data-contatos><tr><td colspan="6" class="ust-muted">Carregando…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <dialog class="modal" data-modal aria-labelledby="wa-modal-titulo">
+    <div class="modal-box max-h-[85vh] flex flex-col gap-3">
+      <h3 class="font-bold" id="wa-modal-titulo">Usuários da notificação</h3>
+      <label class="input input-bordered input-sm flex items-center gap-2">
+        <i class="bi bi-search opacity-60" aria-hidden="true"></i>
+        <input type="search" class="grow" data-modal-busca placeholder="Pesquisar" aria-label="Pesquisar usuário">
+      </label>
+      <div class="wa-lista-usuarios grow" data-modal-lista></div>
+      <div class="modal-action mt-0">
+        <button type="button" class="btn btn-sm btn-ghost" data-modal-fechar>Cancelar</button>
+        <button type="button" class="btn btn-sm btn-primary" data-modal-salvar>Aplicar</button>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">close</button></form>
+  </dialog>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/configuracoes/wa_comum.js', v='20261208a') }}"></script>
+<script src="{{ url_for('static', filename='js/configuracoes/wa_notificacoes.js', v='20261208a') }}"></script>
+{% endblock %}

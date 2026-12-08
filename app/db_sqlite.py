@@ -15,7 +15,7 @@ LEGACY_NACIONAIS_DB_PATH = os.path.join(os.path.dirname(_ROOT_DIR), 'dbfiles', '
 def _nacionais_db_path() -> str:
     """Banco de Nacionais do projeto (dbfiles/nacionais/app.db).
 
-    Enquanto ele estiver vazio (antes de scripts/migrate_nacionais_db.py --apply), continua usando o
+    Enquanto ele estiver vazio (banco ainda não migrado para dentro do projeto), continua usando o
     arquivo antigo, para nenhuma tela abrir sem dados se o serviço reiniciar antes da migração.
     QAPP_NACIONAIS_DB_PATH força um caminho (ex.: voltar ao antigo depois de migrar).
     """
@@ -44,6 +44,7 @@ _BINDS = {
     'body_shop': os.path.join(_DB_ROOT, 'body_shop', 'app.db'),
     'core': os.path.join(_DB_ROOT, 'core', 'app.db'),
     'banco_dados': os.path.join(_DB_ROOT, 'banco_dados', 'app.db'),
+    'audit_veicular': os.path.join(_DB_ROOT, 'audit_veicular', 'app.db'),   # módulo Auditoria (FAI)
     # Nacionais (Job Allotment, triagem e RNC/AQ): ver _nacionais_db_path().
     'nacionais': _nacionais_db_path(),
 }
@@ -79,7 +80,7 @@ FQE_CBU_REQUEST_COLUMNS = {
     'status_pedido': 'TEXT',
     'data_solicitacao': 'TEXT',
     'data_chegada_pedido': 'TEXT',
-    'observação': 'TEXT',
+    'observacao': 'TEXT',
 }
 FQE_CBU_STOCK_COLUMNS = {
     'id_cbu': 'TEXT PRIMARY KEY',
@@ -122,7 +123,7 @@ SALVAGE_COLUMNS = {
     'data': 'TEXT',
     'quantidade': 'INTEGER',
     'defeito': 'TEXT',
-    'status_peça': 'TEXT',
+    'status_peca': 'TEXT',
     'reparo': 'TEXT',
     'tipo_reparo': 'TEXT',
     'subcomponente': 'TEXT',
@@ -232,298 +233,25 @@ def get_schema_lock(bind: str) -> threading.RLock:
 # ----- Salvage -----
 
 def init_salvage() -> None:
-    with get_schema_lock('salvage'):
-        conn = get_conn('salvage')
-        try:
-            cur = conn.cursor()
-            column_sql = ', '.join(
-                f'"{name}" {column_type}'
-                for name, column_type in SALVAGE_COLUMNS.items()
-            )
-            for table_name in SALVAGE_TABLES:
-                existing_info = cur.execute(f'PRAGMA table_info("{table_name}")').fetchall()
-                existing_names = [str(row[1]).lower() for row in existing_info]
-                if (existing_info and 'defeito' not in existing_names
-                        and cur.execute(f'SELECT 1 FROM "{table_name}" LIMIT 1').fetchone() is None):
-                    cur.execute(f'DROP TABLE "{table_name}"')
-                cur.execute(f'CREATE TABLE IF NOT EXISTS "{table_name}" ({column_sql})')
-                existing = {
-                    str(row[1]).lower()
-                    for row in cur.execute(f'PRAGMA table_info("{table_name}")')
-                }
-                for name, column_type in SALVAGE_COLUMNS.items():
-                    if name.lower() not in existing:
-                        cur.execute(
-                            f'ALTER TABLE "{table_name}" ADD COLUMN "{name}" {column_type}'
-                        )
-                cur.execute(
-                    f'CREATE UNIQUE INDEX IF NOT EXISTS "idx_{table_name}_id_svg" '
-                    f'ON "{table_name}" ("id_svg")'
-                )
-            cur.execute(
-                'CREATE TABLE IF NOT EXISTS bd_svg_sequence '
-                '(ano INTEGER PRIMARY KEY, ultimo_numero INTEGER NOT NULL)'
-            )
-            cur.execute(
-                'CREATE TABLE IF NOT EXISTS bd_svg_reusable_ids '
-                '(ano INTEGER NOT NULL, numero INTEGER NOT NULL, liberado_em TEXT NOT NULL, '
-                'PRIMARY KEY (ano, numero))'
-            )
-            conn.commit()
-        finally:
-            conn.close()
+    # DDL em app/schema/schema_salvage.py (import tardio: o schema importa este modulo)
+    from app.schema.schema_salvage import init_salvage as _impl
+    return _impl()
 
 
 # ----- FQE (JOB) -----
 
 def init_fqe() -> None:
-    conn = get_conn('fqe')
-    try:
-        cur = conn.cursor()
-        column_sql = ', '.join(
-            f'"{column_name}" {column_type}'
-            for column_name, column_type in FQE_JOB_COLUMNS.items()
-        )
-        for table_name in FQE_JOB_TABLES:
-            cur.execute(f'CREATE TABLE IF NOT EXISTS "{table_name}" ({column_sql})')
-            cur.execute(f'PRAGMA table_info("{table_name}")')
-            existing_columns = {str(row[1] or '').strip().lower() for row in cur.fetchall()}
-            for column_name, column_type in FQE_JOB_COLUMNS.items():
-                if column_name.lower() not in existing_columns:
-                    cur.execute(
-                        f'ALTER TABLE "{table_name}" '
-                        f'ADD COLUMN "{column_name}" {column_type}'
-                    )
-        request_column_sql = ', '.join(
-            f'"{column_name}" {column_type}'
-            for column_name, column_type in FQE_CBU_REQUEST_COLUMNS.items()
-        )
-        cur.execute(f'CREATE TABLE IF NOT EXISTS solicitacao_pecas_cbu ({request_column_sql})')
-        cur.execute('PRAGMA table_info("solicitacao_pecas_cbu")')
-        existing_request_columns = {str(row[1] or '').strip().lower() for row in cur.fetchall()}
-        for column_name, column_type in FQE_CBU_REQUEST_COLUMNS.items():
-            if column_name.lower() not in existing_request_columns:
-                cur.execute(
-                    f'ALTER TABLE "solicitacao_pecas_cbu" '
-                    f'ADD COLUMN "{column_name}" {column_type}'
-                )
-        # Complete legacy requests that were saved before the CBU model existed.
-        # Versions are normalized so historical labels with spaces, hyphens or
-        # underscores receive the same model as new requests.
-        normalized_version = (
-            "UPPER(REPLACE(REPLACE(REPLACE(TRIM(COALESCE(versao, '')), ' ', ''), '_', ''), '-', ''))"
-        )
-        cur.execute(
-            f'''
-            UPDATE solicitacao_pecas_cbu
-               SET model_cbu = CASE {normalized_version}
-                   WHEN 'T18FL4PHEV' THEN 'Tiggo 8 PHEV'
-                   WHEN 'T1E24LPHEV' THEN 'Tiggo 7 PHEV'
-                   WHEN 'M1D' THEN 'M1D'
-                   ELSE model_cbu
-               END
-             WHERE {normalized_version} IN ('T18FL4PHEV', 'T1E24LPHEV', 'M1D')
-               AND TRIM(COALESCE(model_cbu, '')) IN ('', '-')
-            '''
-        )
-        cur.execute(
-            '''
-            CREATE INDEX IF NOT EXISTS idx_solicitacao_pecas_cbu_versao
-            ON solicitacao_pecas_cbu (versao)
-            '''
-        )
-        cur.execute(
-            '''
-            CREATE INDEX IF NOT EXISTS idx_solicitacao_pecas_cbu_vin
-            ON solicitacao_pecas_cbu (vin_cbu)
-            '''
-        )
-
-        stock_column_sql = ', '.join(
-            f'"{column_name}" {column_type}'
-            for column_name, column_type in FQE_CBU_STOCK_COLUMNS.items()
-        )
-        cur.execute(f'CREATE TABLE IF NOT EXISTS bd_estoque_cbus ({stock_column_sql})')
-        cur.execute('PRAGMA table_info("bd_estoque_cbus")')
-        existing_stock_columns = {str(row[1] or '').strip().lower() for row in cur.fetchall()}
-        for column_name, column_type in FQE_CBU_STOCK_COLUMNS.items():
-            if column_name.lower() not in existing_stock_columns:
-                safe_type = column_type.replace(' PRIMARY KEY', '').replace(' NOT NULL', '')
-                cur.execute(
-                    'ALTER TABLE "bd_estoque_cbus" '
-                    f'ADD COLUMN "{column_name}" {safe_type}'
-                )
-
-        movement_column_sql = ', '.join(
-            f'"{column_name}" {column_type}'
-            for column_name, column_type in FQE_CBU_MOVEMENT_COLUMNS.items()
-        )
-        cur.execute(
-            'CREATE TABLE IF NOT EXISTS bd_estoque_cbus_movimentacoes '
-            f'(movimento_id INTEGER PRIMARY KEY AUTOINCREMENT, {movement_column_sql})'
-        )
-        cur.execute('PRAGMA table_info("bd_estoque_cbus_movimentacoes")')
-        existing_movement_columns = {str(row[1] or '').strip().lower() for row in cur.fetchall()}
-        for column_name, column_type in FQE_CBU_MOVEMENT_COLUMNS.items():
-            if column_name.lower() not in existing_movement_columns:
-                safe_type = column_type.replace(' PRIMARY KEY', '').replace(' NOT NULL', '')
-                cur.execute(
-                    'ALTER TABLE "bd_estoque_cbus_movimentacoes" '
-                    f'ADD COLUMN "{column_name}" {safe_type}'
-                )
-
-        location_column_sql = ', '.join(
-            f'"{column_name}" {column_type}'
-            for column_name, column_type in FQE_CBU_LOCATION_COLUMNS.items()
-        )
-        cur.execute(
-            'CREATE TABLE IF NOT EXISTS bd_estoque_cbus_enderecos '
-            f'(localizacao_id INTEGER PRIMARY KEY AUTOINCREMENT, {location_column_sql})'
-        )
-        cur.execute('PRAGMA table_info("bd_estoque_cbus_enderecos")')
-        existing_location_columns = {str(row[1] or '').strip().lower() for row in cur.fetchall()}
-        for column_name, column_type in FQE_CBU_LOCATION_COLUMNS.items():
-            if column_name.lower() not in existing_location_columns:
-                safe_type = column_type.replace(' PRIMARY KEY', '').replace(' NOT NULL', '')
-                cur.execute(
-                    'ALTER TABLE "bd_estoque_cbus_enderecos" '
-                    f'ADD COLUMN "{column_name}" {safe_type}'
-                )
-        cur.execute(
-            'CREATE UNIQUE INDEX IF NOT EXISTS idx_bd_estoque_cbus_id '
-            'ON bd_estoque_cbus (id_cbu)'
-        )
-        cur.execute(
-            'CREATE INDEX IF NOT EXISTS idx_bd_estoque_cbus_part_number '
-            'ON bd_estoque_cbus (part_number)'
-        )
-        cur.execute(
-            'CREATE INDEX IF NOT EXISTS idx_bd_estoque_cbus_mov_id '
-            'ON bd_estoque_cbus_movimentacoes (id_cbu, movimento_id)'
-        )
-        cur.execute(
-            'CREATE UNIQUE INDEX IF NOT EXISTS idx_bd_estoque_cbus_endereco '
-            'ON bd_estoque_cbus_enderecos (id_cbu, endereco COLLATE NOCASE)'
-        )
-        cur.execute(
-            'CREATE INDEX IF NOT EXISTS idx_bd_estoque_cbus_endereco_busca '
-            'ON bd_estoque_cbus_enderecos (endereco COLLATE NOCASE)'
-        )
-        cur.execute(
-            '''
-            INSERT INTO bd_estoque_cbus_enderecos
-                (id_cbu, endereco, quantidade, atualizado_em)
-            SELECT s.id_cbu, UPPER(TRIM(COALESCE(s.endereco, ''))),
-                   COALESCE(s.qtd, 0), datetime('now', 'localtime')
-              FROM bd_estoque_cbus s
-             WHERE COALESCE(s.qtd, 0) > 0
-               AND NOT EXISTS (
-                   SELECT 1
-                     FROM bd_estoque_cbus_enderecos l
-                    WHERE l.id_cbu = s.id_cbu
-               )
-            '''
-        )
-        conn.commit()
-    finally:
-        conn.close()
+    # DDL em app/schema/schema_fqe.py (import tardio: o schema importa este modulo)
+    from app.schema.schema_fqe import init_fqe as _impl
+    return _impl()
 
 
 # ----- Core (users) -----
 
 def init_core():
-    conn = get_conn('core')
-    cur = conn.cursor()
-    cur.execute(
-        """
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE NOT NULL,
-            password_hash TEXT NOT NULL
-        )
-        """
-    )
-    # Password reset tokens table
-    cur.execute(
-        """
-        CREATE TABLE IF NOT EXISTS password_resets (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            token TEXT UNIQUE NOT NULL,
-            expires_at TEXT NOT NULL,
-            used_at TEXT,
-            created_at TEXT DEFAULT (datetime('now')),
-            FOREIGN KEY(user_id) REFERENCES users(id)
-        )
-        """
-    )
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_password_resets_user_id ON password_resets(user_id)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_password_resets_token ON password_resets(token)")
-    cur.execute(
-        """
-        CREATE TABLE IF NOT EXISTS password_reset_requests (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            protocol_code TEXT UNIQUE,
-            requester_user_id INTEGER NOT NULL,
-            requester_username TEXT NOT NULL,
-            requester_name TEXT,
-            requester_setor TEXT,
-            requester_nivel TEXT,
-            request_reason TEXT,
-            status TEXT NOT NULL DEFAULT 'PENDENTE',
-            decision_type TEXT,
-            decision_notes TEXT,
-            decided_by_user_id INTEGER,
-            decided_by_username TEXT,
-            requested_at TEXT DEFAULT (datetime('now')),
-            decided_at TEXT,
-            reset_token TEXT,
-            reset_expires_at TEXT,
-            reset_used_at TEXT,
-            FOREIGN KEY(requester_user_id) REFERENCES users(id)
-        )
-        """
-    )
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_password_reset_requests_status ON password_reset_requests(status)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_password_reset_requests_requester ON password_reset_requests(requester_user_id)")
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_password_reset_requests_token ON password_reset_requests(reset_token)")
-    cur.execute("PRAGMA table_info(password_reset_requests)")
-    existing_request_cols = {row[1] for row in cur.fetchall()}
-    request_columns = {
-        'protocol_code': 'TEXT',
-        'requester_name': 'TEXT',
-        'requester_setor': 'TEXT',
-        'requester_nivel': 'TEXT',
-        'request_reason': 'TEXT',
-        'status': 'TEXT',
-        'decision_type': 'TEXT',
-        'decision_notes': 'TEXT',
-        'decided_by_user_id': 'INTEGER',
-        'decided_by_username': 'TEXT',
-        'requested_at': 'TEXT',
-        'decided_at': 'TEXT',
-        'reset_token': 'TEXT',
-        'reset_expires_at': 'TEXT',
-        'reset_used_at': 'TEXT',
-    }
-    for column_name, column_def in request_columns.items():
-        if column_name not in existing_request_cols:
-            cur.execute(f"ALTER TABLE password_reset_requests ADD COLUMN {column_name} {column_def}")
-    # Bootstrap is explicit; never recreate accounts with a public password.
-    from .auth_security import migrate_credentials, password_error
-    bootstrap_password = os.environ.get('QAPP_BOOTSTRAP_ADMIN_PASSWORD')
-    cur.execute("SELECT id FROM users WHERE username = ?", ('0000000',))
-    if cur.fetchone() is None and bootstrap_password:
-        if password_error(bootstrap_password):
-            conn.close()
-            raise RuntimeError('QAPP_BOOTSTRAP_ADMIN_PASSWORD deve ter pelo menos 12 caracteres.')
-        cur.execute(
-            "INSERT INTO users (username, password_hash) VALUES (?, ?)",
-            ('0000000', generate_password_hash(bootstrap_password)),
-        )
-    migrate_credentials(conn)
-    conn.commit()
-    conn.close()
+    # DDL em app/schema/schema_core.py (import tardio: o schema importa este modulo)
+    from app.schema.schema_core import init_core as _impl
+    return _impl()
 
 
 def get_user_by_username(username: str):
@@ -613,7 +341,7 @@ def create_password_reset_request(
     username: str,
     requester_name: str = '',
     requester_setor: str = '',
-    requester_nivel: str = '',
+    requester_cargo: str = '',
     reason: str = '',
 ):
     existing = get_open_password_reset_request_for_user(user_id)
@@ -631,13 +359,13 @@ def create_password_reset_request(
                 requester_username,
                 requester_name,
                 requester_setor,
-                requester_nivel,
+                requester_cargo,
                 request_reason,
                 requested_at,
                 status
             ) VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDENTE')
             """,
-            (user_id, username, requester_name, requester_setor, requester_nivel, reason, requested_at)
+            (user_id, username, requester_name, requester_setor, requester_cargo, reason, requested_at)
         )
         request_id = cur.lastrowid
         protocol_code = f"RST-{brasilia_now():%Y%m%d}-{int(request_id):05d}"
@@ -799,101 +527,23 @@ def mark_password_reset_request_token_used(token: str) -> None:
 # ----- SQE (reclamacoes) -----
 
 def init_sqe():
-    conn = get_conn('sqe')
-    cur = conn.cursor()
-    cur.execute(
-        """
-        CREATE TABLE IF NOT EXISTS reclamacoes (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            external_id TEXT NOT NULL,
-            title TEXT NOT NULL,
-            description TEXT,
-            system TEXT NOT NULL,
-            created_at TEXT DEFAULT (datetime('now'))
-        )
-        """
-    )
-    # Takt time registry (SQE > Registros)
-    cur.execute(
-        """
-        CREATE TABLE IF NOT EXISTS registros_takttime (
-            code TEXT PRIMARY KEY,
-            tipo TEXT,
-            item TEXT,
-            conteudo TEXT,
-            atividade TEXT,
-            atividade_eng TEXT,
-            tempo TEXT
-        )
-        """
-    )
-    conn.commit()
-    conn.close()
+    # DDL em app/schema/schema_sqe.py (import tardio: o schema importa este modulo)
+    from app.schema.schema_sqe import init_sqe as _impl
+    return _impl()
 
 
 def _alter_column_type(column_type: str) -> str:
-    # ALTER TABLE ADD COLUMN não aceita PRIMARY KEY nem NOT NULL sem DEFAULT.
-    normalized = column_type.upper()
-    if 'PRIMARY KEY' in normalized:
-        return normalized.split()[0]
-    if 'NOT NULL' in normalized and 'DEFAULT' not in normalized:
-        return normalized.replace('NOT NULL', '').strip()
-    return column_type
+    from app.schema.schema_sqe import _alter_column_type as _impl
+    return _impl(column_type)
 
 
 def init_sqe_rotas() -> None:
-    with get_schema_lock('sqe'):
-        conn = get_conn('sqe')
-        try:
-            cur = conn.cursor()
-            for table_name, columns in (
-                (SQE_ROTAS_REGISTRO_TABLE, SQE_ROTAS_REGISTRO_COLUMNS),
-                (SQE_ROTAS_ATIVIDADES_TABLE, SQE_ROTAS_ATIVIDADES_COLUMNS),
-            ):
-                column_sql = ', '.join(
-                    f'"{name}" {column_type}' for name, column_type in columns.items()
-                )
-                cur.execute(f'CREATE TABLE IF NOT EXISTS "{table_name}" ({column_sql})')
-                existing = {
-                    str(row[1]).lower()
-                    for row in cur.execute(f'PRAGMA table_info("{table_name}")')
-                }
-                for name, column_type in columns.items():
-                    if name.lower() not in existing:
-                        cur.execute(
-                            f'ALTER TABLE "{table_name}" ADD COLUMN "{name}" '
-                            f'{_alter_column_type(column_type)}'
-                        )
-            cur.execute(
-                f'CREATE INDEX IF NOT EXISTS "idx_{SQE_ROTAS_ATIVIDADES_TABLE}_id_rota" '
-                f'ON "{SQE_ROTAS_ATIVIDADES_TABLE}" ("id_rota")'
-            )
-            cur.execute(
-                f'CREATE INDEX IF NOT EXISTS "idx_{SQE_ROTAS_ATIVIDADES_TABLE}_data" '
-                f'ON "{SQE_ROTAS_ATIVIDADES_TABLE}" ("data")'
-            )
-            cur.execute(
-                f'CREATE INDEX IF NOT EXISTS "idx_{SQE_ROTAS_ATIVIDADES_TABLE}_usuario_fim" '
-                f'ON "{SQE_ROTAS_ATIVIDADES_TABLE}" ("usuario", "data_fim")'
-            )
-            conn.commit()
-        finally:
-            conn.close()
+    # DDL em app/schema/schema_sqe.py (import tardio: o schema importa este modulo)
+    from app.schema.schema_sqe import init_sqe_rotas as _impl
+    return _impl()
 
 
 def init_sqe_atendimento_linha() -> None:
-    with get_schema_lock('sqe'):
-        conn = get_conn('sqe')
-        try:
-            cur = conn.cursor()
-            table_name, columns = SQE_ATENDIMENTO_LINHA_TABLE, SQE_ATENDIMENTO_LINHA_COLUMNS
-            column_sql = ', '.join(f'"{name}" {column_type}' for name, column_type in columns.items())
-            cur.execute(f'CREATE TABLE IF NOT EXISTS "{table_name}" ({column_sql})')
-            existing = {str(row[1]).lower() for row in cur.execute(f'PRAGMA table_info("{table_name}")')}
-            for name, column_type in columns.items():
-                if name.lower() not in existing:
-                    cur.execute(f'ALTER TABLE "{table_name}" ADD COLUMN "{name}" {_alter_column_type(column_type)}')
-            cur.execute(f'CREATE INDEX IF NOT EXISTS "idx_{table_name}_data" ON "{table_name}" ("data")')
-            conn.commit()
-        finally:
-            conn.close()
+    # DDL em app/schema/schema_sqe.py (import tardio: o schema importa este modulo)
+    from app.schema.schema_sqe import init_sqe_atendimento_linha as _impl
+    return _impl()

@@ -1,4 +1,4 @@
-"""Version application code without touching databases, media or secrets."""
+"""Versão de aplicativo sem dependência de BD's/Evidências"""
 import argparse
 from datetime import datetime, timezone
 import json
@@ -29,6 +29,8 @@ def package(source, destination):
         relative = path.relative_to(source)
         if any(part.lower() in ('secrets', '.env') for part in relative.parts):
             raise ValueError('Secret files must not be included in code releases')
+        if path.name.lower().endswith(('.private.json', '.key', '.pem', '.pfx', '.p12')) or path.name.lower().startswith('.env'):
+            continue  # segredos app não entram em release
         target = folder / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         before = digest(path)

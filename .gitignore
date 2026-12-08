@@ -1,5 +1,96 @@
-node_modules/
-.venv/
+# QAPP - o que NAO sobe para o GitHub.
+# Tudo o que o app precisa para rodar apos uma migracao (codigo, templates, static, scripts, config de perfis,
+# modelos de planilha, requirements/package, docs que descrevem o app) continua versionado. Dados, segredos, artefatos,
+# testes e ferramentas de desenvolvimento/IA ficam fora.
 
-dbfiles/banco_dados/app.db
-dbfiles/banco_dados/backup_impacto_master_before_dedupe_20260928_063312.db
+# ---- Bancos e dados de negocio (copiar por backup; o app recria o schema vazio no 1o inicio) ----
+/dbfiles/
+/instance/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# ---- Segredos e certificados (nunca versionar) ----
+.env
+.env.*
+!.env.example
+*.private.json
+service-inventory*.json
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+*.cer
+/config/email.private.json
+
+# ---- Logs e artefatos de operacao (releases, deploys, homologacao, backups) ----
+/logs/
+/artifacts/
+/.tmp/
+*.log
+*.jsonl
+*.flag
+/backup*/
+/release*/
+/Backup_QAPP/
+
+# ---- Ambientes e dependencias (recriar com requirements.txt / package-lock.json) ----
+.venv/
+.venv-*/
+venv/
+env/
+/node_modules/
+/whatsapp/node_modules/
+# wheelhouse e instalacao offline: gerar com scripts/offline_deps/prepare_wheelhouse.ps1
+/wheelhouse/
+
+# ---- Cache e compilados ----
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---- Pacotes e copias ----
+*.rar
+*.zip
+*.7z
+*.bak
+*.orig
+*.tmp
+*.swp
+
+# ---- Editor e ferramentas locais ----
+.vscode/*
+!.vscode/tasks.json
+.idea/
+.claude/settings.local.json
+.claude/*.local.*
+.superpowers/
+Thumbs.db
+desktop.ini
+~$*
+
+# ---- Fora do app: testes e apoio ao desenvolvimento (continuam no disco, so nao vao para o repositorio) ----
+/tests/
+/modelo_nova_tela/
+/scripts/db_test_isolation.py
+/scripts/preview_system_ui.py
+
+# ---- Arquivos do Claude / IA ----
+/.claude/
+/.superpowers/
+/CLAUDE.md
+/memory/
+/docs/legado/
+
+# ---- Documentos que nao descrevem o codigo (apresentacao e treinamento) ----
+/docs/*.pptx
+/docs/treinamento/

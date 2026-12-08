@@ -9,39 +9,27 @@
   data-list-url="{{ url_for('main.bd_controle_sistema_data') }}"
   data-update-url="{{ url_for('main.bd_controle_sistema_update') }}"
 >
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-5 xl:flex-row xl:items-end xl:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-        <span class="material-icons text-2xl">display_settings</span>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">display_settings</span></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Banco de Dados · Sistema</p>
-        <h1 class="page-title m-0 mt-1">Controle-Sistema</h1>
-        <p class="mt-1 text-sm text-base-content/65">Defina o que cada página do QAPP apresenta durante manutenções ou indisponibilidades.</p>
+        <p class="rq-eyebrow">Banco de Dados · Sistema</p>
+        <h1>Controle-Sistema</h1>
       </div>
     </div>
-    <button id="control-refresh" type="button" class="btn btn-outline">
+    <div class="rq-head-actions">
+      <button id="control-refresh" type="button" class="btn btn-outline">
       <span class="material-icons text-lg">refresh</span>
       Atualizar
     </button>
+    </div>
   </header>
 
-  <section class="grid overflow-hidden rounded-lg border border-base-300 bg-base-100 sm:grid-cols-3" aria-label="Resumo do controle">
-    <div class="border-b border-base-300 px-5 py-4 sm:border-b-0 sm:border-r">
-      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Páginas catalogadas</p>
-      <p id="control-total" class="mt-1 text-2xl font-black tabular-nums">0</p>
-      <p class="text-xs text-base-content/55">Rotas navegáveis do QAPP</p>
-    </div>
-    <div class="border-b border-base-300 px-5 py-4 sm:border-b-0 sm:border-r">
-      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">HTML original</p>
-      <p id="control-original" class="mt-1 text-2xl font-black tabular-nums text-success">0</p>
-      <p class="text-xs text-base-content/55">Páginas operando normalmente</p>
-    </div>
-    <div class="px-5 py-4">
-      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Exibição controlada</p>
-      <p id="control-restricted" class="mt-1 text-2xl font-black tabular-nums text-warning">0</p>
-      <p class="text-xs text-base-content/55">Avisos ativos neste momento</p>
-    </div>
+{% from 'partials/_kpi.html' import kpi %}
+  <section class="qk-grid" aria-label="Resumo do controle">
+    {{ kpi('Páginas catalogadas', value_id='control-total', value='0', tone='primary', icon='bi-journal-text', hint='rotas navegáveis do QAPP') }}
+    {{ kpi('HTML original', value_id='control-original', value='0', tone='success', icon='bi-check-circle', hint='páginas operando normalmente') }}
+    {{ kpi('Exibição controlada', value_id='control-restricted', value='0', tone='warning', icon='bi-shield-exclamation', hint='avisos ativos neste momento') }}
   </section>
 
   <div id="control-feedback" class="hidden alert" role="status"></div>
@@ -109,5 +97,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/banco_dados/controle_sistema.js', v='20260803-1') }}"></script>
+<script defer src="{{ url_for('static', filename='js/banco_dados/controle_sistema.js', v='20261207q') }}"></script>
 {% endblock %}

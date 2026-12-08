@@ -1,7 +1,6 @@
 param([string]$Config = (Join-Path $PSScriptRoot 'backup_qapp_config.json'))
 $ErrorActionPreference = 'Stop'
-# BLOQUEIO (27/11/2026, a pedido do usuario): backup QAPP desativado.
-# Para reativar, mude para $false aqui e BACKUP_BLOCKED = False em backup_qapp.py.
+# Desativado para reativar:$BackupBlocked = $false aqui; BACKUP_BLOCKED = False - backup_qapp.py.
 $BackupBlocked = $true
 if ($BackupBlocked) { Write-Output 'Backup QAPP bloqueado: nenhuma copia foi feita.'; exit 0 }
 $root = Split-Path -Parent $PSScriptRoot

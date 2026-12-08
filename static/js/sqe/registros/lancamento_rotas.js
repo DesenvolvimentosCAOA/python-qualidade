@@ -17,9 +17,7 @@
   const SECTIONS = { list: els.rotasSection, detail: els.detailSection, andamento: els.andamentoSection };
   const state = { routes: [], inProgress: [], clockOffset: 0, selected: null, finishing: null, loading: null, timer: null };
 
-  const escapeHtml = (value) => String(value ?? '')
-    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;').replaceAll("'", '&#039;');
+  const escapeHtml = window.QAPP.esc;
   const normalize = (value) => String(value || '').trim().toLocaleUpperCase('pt-BR');
   const toast = (kind, message) => {
     if (typeof window.showToast === 'function') window.showToast(kind, message, kind === 'error' ? 6000 : 3500);

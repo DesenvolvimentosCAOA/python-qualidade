@@ -369,9 +369,15 @@
 
   <div class="nc-layout">
     <section class="nc-panel">
-      <p class="nc-eyebrow">Banco de Dados</p>
-      <h1 class="nc-title">Cadastro NC</h1>
-      <p class="nc-copy">Peças NC.</p>
+      <header class="rq-head">
+        <div class="rq-head-title">
+          <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-database"></i></span>
+          <div class="min-w-0">
+            <p class="rq-eyebrow">Banco de Dados</p>
+            <h1>Cadastro NC</h1>
+          </div>
+        </div>
+      </header>
     </section>
 
     <section id="nc-screen-menu" class="nc-screen nc-panel">
@@ -608,5 +614,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/banco_dados/cadastro_nc.js') }}?v=20260723-version-status"></script>
+<script defer src="{{ url_for('static', filename='js/banco_dados/cadastro_nc.js') }}?v=20261207q"></script>
 {% endblock %}

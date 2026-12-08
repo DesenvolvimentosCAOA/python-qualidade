@@ -56,11 +56,7 @@
   };
 
   function showToast(kind, message) {
-    if (typeof window.showToast === 'function') {
-      window.showToast(kind, message);
-      return;
-    }
-    window.alert(message);
+    window.showToast(kind, message);
   }
 
   function setFeedback(kind, message) {
@@ -87,14 +83,7 @@
     els.editFeedback.textContent = message;
   }
 
-  function escapeHtml(value) {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   function formatNumber(value) {
     return new Intl.NumberFormat('pt-BR').format(Number(value || 0));
@@ -498,7 +487,7 @@
 
   async function deleteRow(rowId) {
     if (!state.activeSystem || !state.activeTable) return;
-    const confirmed = window.confirm(`Excluir a linha ${rowId} da tabela ${state.activeTable}?`);
+    const confirmed = await window.confirmDialog(`Excluir a linha ${rowId} da tabela ${state.activeTable}?`);
     if (!confirmed) return;
     try {
       await requestJson(buildUrl(root.dataset.deleteUrlTemplate, state.activeSystem, state.activeTable, Number(rowId)), {
@@ -516,7 +505,7 @@
   async function deleteSelectedRows() {
     if (!state.activeSystem || !state.activeTable || !state.selectedRowIds.size) return;
     const rowIds = Array.from(state.selectedRowIds.values());
-    const confirmed = window.confirm(`Excluir ${rowIds.length} linha(s) selecionada(s) de ${state.activeTable}?`);
+    const confirmed = await window.confirmDialog(`Excluir ${rowIds.length} linha(s) selecionada(s) de ${state.activeTable}?`);
     if (!confirmed) return;
     try {
       const payload = await requestJson(buildUrl(root.dataset.bulkDeleteUrlTemplate, state.activeSystem, state.activeTable), {
@@ -534,7 +523,7 @@
 
   async function clearTableFromCard(system, table) {
     if (!canManageTools || !root.dataset.clearUrlTemplate) return;
-    const confirmed = window.confirm(
+    const confirmed = await window.confirmDialog(
       `Limpar TODA a tabela ${table} do sistema ${system}? Esta ação remove todas as linhas e não pode ser desfeita.`,
     );
     if (!confirmed) return;

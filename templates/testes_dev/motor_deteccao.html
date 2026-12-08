@@ -3,7 +3,7 @@
 {% block title %}Testes DEV - Motor de Detecção{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/testes_dev/motor_deteccao.css') }}?v=20261028-v2">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/testes_dev/motor_deteccao.css') }}?v=20261205a">
 
 <main id="md-root" class="md-page space-y-4"
   data-resumo-url="{{ url_for('main.testes_dev_motor_deteccao_resumo') }}"
@@ -11,20 +11,19 @@
   data-buscar-url="{{ url_for('main.testes_dev_motor_deteccao_buscar') }}"
   data-analisar-url="{{ url_for('main.testes_dev_motor_deteccao_analisar') }}"
   data-feedback-url="{{ url_for('main.testes_dev_motor_deteccao_feedback') }}">
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-        <i class="bi bi-radar text-2xl" aria-hidden="true"></i>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-radar"></i></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Testes DEV · Qualidade</p>
-        <h1 class="page-title m-0 mt-1">Motor de Detecção</h1>
-        <p class="mt-1 text-sm text-base-content/60">Encontra reincidências e anomalias cruzando BQRs do SQE, Impacto Manufatura e Paradas de Linha.</p>
+        <p class="rq-eyebrow">Testes DEV · Qualidade</p>
+        <h1>Motor de Detecção</h1>
       </div>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="rq-head-actions">
+      <div class="flex flex-wrap items-center gap-2">
       <span id="md-base" class="badge badge-ghost h-auto py-1 text-xs">Carregando base...</span>
       <button id="md-refresh" type="button" class="btn btn-outline btn-sm gap-1"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar</button>
+    </div>
     </div>
   </header>
 
@@ -78,13 +77,14 @@
       </label>
     </div>
 
-    <dl class="md-panel grid grid-cols-2 divide-base-300 sm:grid-cols-5 sm:divide-x">
-      <div class="md-kpi"><dt>Ocorrências na janela</dt><dd id="md-k-ocorr">—</dd></div>
-      <div class="md-kpi"><dt>PNs em alerta</dt><dd id="md-k-pns">—</dd></div>
-      <div class="md-kpi"><dt>Nível alto</dt><dd id="md-k-alta" class="text-error">—</dd></div>
-      <div class="md-kpi"><dt>Nível médio</dt><dd id="md-k-media" class="text-warning">—</dd></div>
-      <div class="md-kpi"><dt>Nível baixo</dt><dd id="md-k-baixa">—</dd></div>
-    </dl>
+    {% from 'partials/_kpi.html' import kpi %}
+    <section class="qk-grid" aria-label="Resumo da janela">
+      {{ kpi('Ocorrências na janela', value_id='md-k-ocorr', tone='primary', icon='bi-activity') }}
+      {{ kpi('PNs em alerta', value_id='md-k-pns', tone='info', icon='bi-exclamation-triangle') }}
+      {{ kpi('Nível alto', value_id='md-k-alta', tone='error') }}
+      {{ kpi('Nível médio', value_id='md-k-media', tone='warning') }}
+      {{ kpi('Nível baixo', value_id='md-k-baixa', tone='success') }}
+    </section>
 
     <article class="md-panel overflow-hidden">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-3 py-2">
@@ -177,5 +177,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/testes_dev/motor_deteccao.js') }}?v=20261028-v2b"></script>
+  <script src="{{ url_for('static', filename='js/testes_dev/motor_deteccao.js') }}?v=20261207q"></script>
 {% endblock %}

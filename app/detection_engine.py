@@ -205,10 +205,10 @@ def _load_manufacturing(conn) -> list[Occurrence]:
     if _table_exists(conn, 'BD_Impacto_Master'):
         cols = _columns(conn, 'BD_Impacto_Master')
         pick = lambda col: f'"{col}"' if col in cols else "''"  # noqa: E731
-        name_expr = f'COALESCE(NULLIF({pick("Part Name")}, \'\'), {pick("Peça")})'
+        name_expr = f'COALESCE(NULLIF({pick("part_name")}, \'\'), {pick("peca")})'
         rows = conn.execute(
-            f'''SELECT rowid, {pick('BQR')}, {pick('Data')}, {pick('Part Number')}, {name_expr}, {pick('Problema')},
-                       {pick('Versão')}, {pick('Modelo')}, {pick('Estação')}, {pick('Origem')}
+            f'''SELECT rowid, {pick('BQR')}, {pick('Data')}, {pick('part_number')}, {name_expr}, {pick('Problema')},
+                       {pick('versao')}, {pick('Modelo')}, {pick('estacao')}, {pick('Origem')}
                   FROM "BD_Impacto_Master"'''
         ).fetchall()
         for rid, bqr, data, pn, name, problema, versao, modelo, estacao, origem in (tuple(r) for r in rows):
@@ -241,8 +241,8 @@ def _load_improvements(conn) -> dict[str, dict]:
         cols = _columns(conn, table)
         pick = lambda col: f'"{col}"' if col in cols else "''"  # noqa: E731
         rows = conn.execute(
-            f'''SELECT {pick('BQR')}, {pick('Causa Raiz')}, {pick('Acoes Contencao')}, {pick('Acoes Definitivas')},
-                       {pick('Status Melhoria')}, {pick('Data Email')}, {pick('BreakPoint')}
+            f'''SELECT {pick('BQR')}, {pick('causa_raiz')}, {pick('acoes_contencao')}, {pick('acoes_definitivas')},
+                       {pick('status_melhoria')}, {pick('data_email')}, {pick('BreakPoint')}
                   FROM "{table}"'''
         ).fetchall()
         for bqr, causa, contencao, definitivas, status, data_email, breakpoint in (tuple(r) for r in rows):

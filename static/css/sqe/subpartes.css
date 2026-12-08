@@ -53,10 +53,6 @@ body[data-current-system] .sp-page table.sp-table thead th { background: oklch(v
   background: oklch(var(--b2) / .6);
 }
 .sp-qty { font-variant-numeric: tabular-nums; font-weight: 800; }
-.sp-stat { padding: .75rem 1rem; min-width: 0; }
-.sp-stat + .sp-stat { border-left: 1px solid oklch(var(--b3)); }
-.sp-stat-label { font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: oklch(var(--bc) / .55); }
-.sp-stat-value { font-size: 1.35rem; font-weight: 900; font-variant-numeric: tabular-nums; }
 
 /* Seleção progressiva (Cadastro). */
 .sp-tile {
@@ -100,11 +96,6 @@ body[data-current-system] .sp-page table.sp-table thead th { background: oklch(v
 .sp-modal-box { display: flex; flex-direction: column; max-height: min(90vh, 860px); padding: 0; }
 .sp-modal-body { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
 
-@media (max-width: 640px) {
-  .sp-stat { padding: .6rem .7rem; }
-  .sp-stat-label { font-size: .6rem; }
-  .sp-stat-value { font-size: 1.1rem; }
-}
 /* Celular/tablet: o resumo da seleção mostra só etapas feitas e a atual, para a etapa aparecer logo. */
 @media (max-width: 1023px) {
   .sp-step[data-state='pending'] { display: none; }

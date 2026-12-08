@@ -11,19 +11,17 @@
   data-export-url="{{ url_for('main.financeiro_dados_totvs_export', table_key='__TABLE__') }}"
   data-can-import="{{ 'true' if can_import else 'false' }}"
 >
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-5 xl:flex-row xl:items-end xl:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-        <span class="material-icons text-2xl">storage</span>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">storage</span></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Financeiro · Dados</p>
-        <h1 class="page-title m-0 mt-1">Dados Totvs</h1>
-        <p id="totvs-current-table" class="mt-1 text-sm font-semibold text-base-content/65">SB1 · Cadastro de Produtos</p>
+        <p class="rq-eyebrow">Financeiro · Dados</p>
+        <h1>Dados Totvs</h1>
+        <div class="rq-sub"><p id="totvs-current-table" class="mt-1 text-sm font-semibold text-base-content/65">SB1 · Cadastro de Produtos</p></div>
       </div>
     </div>
-
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="rq-head-actions">
+      <div class="flex flex-wrap items-center gap-2">
       {% if can_import %}
       <button id="totvs-import-open" type="button" class="btn btn-primary">
         <span class="material-icons text-lg">upload_file</span>
@@ -38,6 +36,7 @@
         <span class="material-icons">refresh</span>
       </button>
     </div>
+    </div>
   </header>
 
   <div role="tablist" class="tabs tabs-boxed w-fit" aria-label="Tabelas TOTVS">
@@ -51,22 +50,19 @@
     </button>
   </div>
 
-  <section class="grid overflow-hidden rounded-lg border border-base-300 bg-base-100 sm:grid-cols-3" aria-label="Resumo da tabela">
-    <div class="border-b border-base-300 px-5 py-4 sm:border-b-0 sm:border-r">
-      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Tabela</p>
-      <p id="totvs-table-name" class="mt-1 font-black">bd_pecas_sb1</p>
-      <p class="text-xs text-base-content/55">Base financeira TOTVS</p>
-    </div>
-    <div class="border-b border-base-300 px-5 py-4 sm:border-b-0 sm:border-r">
-      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Registros</p>
-      <p id="totvs-total" class="mt-1 text-2xl font-black tabular-nums">0</p>
-      <p class="text-xs text-base-content/55">Resultado da consulta</p>
-    </div>
-    <div class="px-5 py-4">
-      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Sincronização</p>
-      <p class="mt-1 font-black text-success">Incremental</p>
-      <p class="text-xs text-base-content/55">Inclusão e atualização por produto</p>
-    </div>
+{% from 'partials/_kpi.html' import kpi %}
+  <section class="qk-grid" aria-label="Resumo da tabela">
+    <article class="qk" data-tone="secondary">
+      <span class="qk-label"><i class="bi bi-table" aria-hidden="true"></i>Tabela</span>
+      <strong class="qk-value is-text" id="totvs-table-name">bd_pecas_sb1</strong>
+      <small class="qk-hint">base financeira TOTVS</small>
+    </article>
+    {{ kpi('Registros', value_id='totvs-total', value='0', tone='primary', icon='bi-list-check', hint='resultado da consulta') }}
+    <article class="qk" data-tone="success">
+      <span class="qk-label"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>Sincronização</span>
+      <strong class="qk-value is-text">Incremental</strong>
+      <small class="qk-hint">inclusão e atualização por produto</small>
+    </article>
   </section>
 
   <div id="totvs-feedback" class="hidden alert" role="status"></div>
@@ -156,5 +152,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/financeiro/dados_totvs.js', v='20260804-1') }}"></script>
+<script defer src="{{ url_for('static', filename='js/financeiro/dados_totvs.js', v='20261207q') }}"></script>
 {% endblock %}

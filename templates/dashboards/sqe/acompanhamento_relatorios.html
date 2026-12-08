@@ -6,10 +6,6 @@
 #relatorios-dashboard-root .report-panel { min-width:0; padding:14px 4px; border-top:1px solid hsl(var(--bc)/.12); }
 #relatorios-dashboard-root .report-panel h3 { font-size:14px; }
 #relatorios-dashboard-root .report-chart { position:relative; height:260px; min-width:0; }
-#relatorios-dashboard-root .report-kpis { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; }
-#relatorios-dashboard-root .report-kpi { min-width:0; padding:12px; border:1px solid color-mix(in srgb,var(--kpi-accent) 23%,transparent); border-radius:6px; background:color-mix(in srgb,var(--kpi-accent) 7%,hsl(var(--b1))); }
-#relatorios-dashboard-root .report-kpi p { letter-spacing:0; overflow-wrap:anywhere; }
-#relatorios-dashboard-root .report-kpi-icon { font-size:18px; color:var(--kpi-accent); }
 #relatorios-dashboard-root .report-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
 #relatorios-dashboard-root .report-wide { grid-column:span 2; min-width:0; }
 #relatorios-dashboard-root .report-filters { padding:12px 0; border-block:1px solid hsl(var(--bc)/.1); }
@@ -21,25 +17,34 @@
 #relatorios-dashboard-root td:nth-child(5) { min-width:150px; white-space:nowrap; }
 #relatorios-dashboard-root td:nth-child(6) { min-width:220px; max-width:280px; white-space:normal; overflow-wrap:anywhere; }
 #relatorios-dashboard-root .status-pill { display:inline-flex; padding:3px 7px; border-radius:4px; font-size:10px; font-weight:600; white-space:nowrap; }
-#relatorios-dashboard-root .is-good { background:#dcfce7; color:#166534; }
-#relatorios-dashboard-root .is-waiting,#relatorios-dashboard-root .is-orange { background:#fef3c7; color:#92400e; }
-#relatorios-dashboard-root .is-bad { background:#fee2e2; color:#991b1b; }
-#relatorios-dashboard-root .is-blue { background:#dbeafe; color:#1d4ed8; }
-#relatorios-dashboard-root .is-neutral,#relatorios-dashboard-root .is-gray { background:#e5e7eb; color:#374151; }
+#relatorios-dashboard-root .is-good { background:var(--qapp-success-soft); color:var(--qapp-success-ink); }
+#relatorios-dashboard-root .is-waiting,#relatorios-dashboard-root .is-orange { background:var(--qapp-warning-soft); color:var(--qapp-warning-ink); }
+#relatorios-dashboard-root .is-bad { background:var(--qapp-danger-soft); color:var(--qapp-danger-ink); }
+#relatorios-dashboard-root .is-blue { background:var(--qapp-info-soft); color:var(--qapp-accent); }
+#relatorios-dashboard-root .is-neutral,#relatorios-dashboard-root .is-gray { background:var(--qapp-surface-3); color:var(--qapp-text); }
 #relatorios-dashboard-root .relatorios-empty { padding:32px; text-align:center; }
 #relatorios-loading { display:none; }
 #relatorios-dashboard-root.is-loading #relatorios-loading { display:flex; }
 .report-chart-empty { position:absolute; inset:0; display:grid; place-items:center; opacity:.6; font-size:12px; }
-@media(max-width:1100px) { #relatorios-dashboard-root .report-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } #relatorios-dashboard-root .report-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:640px) { #relatorios-dashboard-root .report-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } #relatorios-dashboard-root .report-grid { grid-template-columns:minmax(0,1fr); } #relatorios-dashboard-root .report-wide { grid-column:auto; } }
+@media(max-width:1100px) { #relatorios-dashboard-root .report-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:640px) { #relatorios-dashboard-root .report-grid { grid-template-columns:minmax(0,1fr); } #relatorios-dashboard-root .report-wide { grid-column:auto; } }
 </style>
 <div id="relatorios-dashboard-root" class="relative w-full space-y-3 pb-8" data-data-url="{{ url_for('main.sq_dashboards_acompanhamento_relatorios_data') }}">
-<header class="flex flex-wrap items-center justify-between gap-3">
-  <div><p class="text-xs text-base-content/50">SQE / Relat&oacute;rios</p><h1 class="text-xl font-bold">Acompanhamento de relat&oacute;rios</h1><p id="relatorios-generated-at" class="mt-1 text-xs text-base-content/50" aria-live="polite">Carregando indicadores...</p></div>
-  <div class="flex flex-wrap items-center gap-2"><span id="relatorios-active-count" class="badge badge-ghost badge-sm">0 filtros ativos</span>
+<header class="rq-head">
+  <div class="rq-head-title">
+    <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-bar-chart-line"></i></span>
+    <div class="min-w-0">
+      <p class="rq-eyebrow">SQE / Relat&oacute;rios</p>
+      <h1>Acompanhamento de relat&oacute;rios</h1>
+      <div class="rq-sub"><p id="relatorios-generated-at" class="mt-1 text-xs text-base-content/50" aria-live="polite">Carregando indicadores...</p></div>
+    </div>
+  </div>
+  <div class="rq-head-actions">
+    <div class="flex flex-wrap items-center gap-2"><span id="relatorios-active-count" class="badge badge-ghost badge-sm">0 filtros ativos</span>
   <button id="relatorios-filter-toggle" type="button" class="btn btn-sm btn-outline" aria-controls="relatorios-filter-panel" aria-expanded="true"><span class="material-icons text-base">filter_list</span><span id="relatorios-filter-toggle-label">Filtros</span></button>
   <button id="relatorios-clear" type="button" class="btn btn-sm btn-ghost btn-square" title="Limpar filtros" aria-label="Limpar filtros"><span class="material-icons text-base">filter_alt_off</span></button>
   <button id="relatorios-refresh" type="button" class="btn btn-sm btn-outline btn-square" title="Atualizar indicadores" aria-label="Atualizar indicadores"><span class="material-icons text-base">refresh</span></button></div>
+  </div>
 </header>
 <div id="relatorios-error" hidden class="alert alert-error" role="alert"></div>
 <div id="relatorios-loading" class="items-center gap-2 text-xs text-info" role="status"><span class="loading loading-spinner loading-xs"></span>Atualizando indicadores...</div>
@@ -57,12 +62,12 @@
   </section>
 
 
-<section class="report-kpis" aria-label="Indicadores da carteira"><article class="report-kpi" style="--kpi-accent:#2563eb"><div class="flex items-start justify-between"><div><p class="text-[11px] font-bold uppercase tracking-[.12em] text-base-content/50">BQRs na master</p><p id="card-ids" class="mt-2 text-2xl font-black">0</p><p class="mt-1 text-xs text-base-content/55"><span id="card-changan">0</span> Changan &middot; <span id="card-chery">0</span> Chery</p></div><span class="report-kpi-icon material-icons">description</span></div></article>
-<article class="report-kpi" style="--kpi-accent:#16a34a"><div class="flex items-start justify-between"><div><p class="text-[11px] font-bold uppercase tracking-[.12em] text-base-content/50">Pe&ccedil;as solicitadas</p><p id="card-pecas" class="mt-2 text-2xl font-black">0</p><p class="mt-1 text-xs text-base-content/55">Soma da quantidade da master</p></div><span class="report-kpi-icon material-icons">inventory_2</span></div></article>
-<article class="report-kpi" style="--kpi-accent:#ea580c"><div class="flex items-start justify-between"><div><p class="text-[11px] font-bold uppercase tracking-[.12em] text-base-content/50">Pendentes de emissao</p><p id="card-submit" class="mt-2 text-2xl font-black">0</p><p class="mt-1 text-xs text-base-content/55"><span id="card-pending">0</span> aguardando fornecedor</p></div><span class="report-kpi-icon material-icons">outbox</span></div></article>
-<article class="report-kpi" style="--kpi-accent:#2563eb"><div class="flex items-start justify-between"><div><p class="text-[11px] font-bold uppercase tracking-[.12em] text-base-content/50">Relatorios enviados</p><p id="card-sent" class="mt-2 text-2xl font-black">0</p><p class="mt-1 text-xs text-base-content/55"><span id="card-generated">0</span> gerados ou enviados</p></div><span class="report-kpi-icon material-icons">send</span></div></article>
-<article class="report-kpi" style="--kpi-accent:#7c3aed"><div class="flex items-start justify-between"><div><p class="text-[11px] font-bold uppercase tracking-[.12em] text-base-content/50">Taxa de geracao</p><p id="card-rate" class="mt-2 text-2xl font-black">0%</p><p class="mt-1 text-xs text-base-content/55">BQRs gerados sobre a master</p></div><span class="report-kpi-icon material-icons">percent</span></div></article>
-<article class="report-kpi" style="--kpi-accent:#0891b2"><div class="flex items-start justify-between"><div><p class="text-[11px] font-bold uppercase tracking-[.12em] text-base-content/50">Pe&ccedil;as em 7 dias</p><p id="card-semana" class="mt-2 text-2xl font-black">0</p><p class="mt-1 text-xs text-base-content/55">At&eacute; a data base selecionada</p></div><span class="report-kpi-icon material-icons">date_range</span></div></article></section>
+<section class="qk-grid" aria-label="Indicadores da carteira"><article class="qk" data-tone="primary"><span class="qk-label"><span class="material-icons" aria-hidden="true">description</span>BQRs na master</span><strong class="qk-value" id="card-ids">0</strong><small class="qk-hint"><span id="card-changan">0</span> Changan &middot; <span id="card-chery">0</span> Chery</small></article>
+<article class="qk" data-tone="success"><span class="qk-label"><span class="material-icons" aria-hidden="true">inventory_2</span>Pe&ccedil;as solicitadas</span><strong class="qk-value" id="card-pecas">0</strong><small class="qk-hint">Soma da quantidade da master</small></article>
+<article class="qk" data-tone="warning"><span class="qk-label"><span class="material-icons" aria-hidden="true">outbox</span>Pendentes de emissao</span><strong class="qk-value" id="card-submit">0</strong><small class="qk-hint"><span id="card-pending">0</span> aguardando fornecedor</small></article>
+<article class="qk" data-tone="primary"><span class="qk-label"><span class="material-icons" aria-hidden="true">send</span>Relatorios enviados</span><strong class="qk-value" id="card-sent">0</strong><small class="qk-hint"><span id="card-generated">0</span> gerados ou enviados</small></article>
+<article class="qk" data-tone="secondary"><span class="qk-label"><span class="material-icons" aria-hidden="true">percent</span>Taxa de geracao</span><strong class="qk-value" id="card-rate">0%</strong><small class="qk-hint">BQRs gerados sobre a master</small></article>
+<article class="qk" data-tone="info"><span class="qk-label"><span class="material-icons" aria-hidden="true">date_range</span>Pe&ccedil;as em 7 dias</span><strong class="qk-value" id="card-semana">0</strong><small class="qk-hint">At&eacute; a data base selecionada</small></article></section>
 <section class="report-grid" aria-label="Analise gerencial">
 <div class="report-wide"><article class="report-panel"><div class="flex items-center justify-between gap-3"><div><h3 class="font-bold">Taxa de aprovacao do fornecedor por mes</h3><p class="text-xs text-base-content/55">Agreed sobre BQRs enviados no mes</p></div><span class="badge badge-success badge-sm">%</span></div><div class="report-chart mt-3"><canvas id="chart-supplier-approval-rate"></canvas></div></article></div><article class="report-panel"><h3 class="font-bold">Status de emissao</h3><p class="text-xs text-base-content/55">BQRs distintos por etapa do relatorio</p><div class="report-chart mt-3"><canvas id="chart-report-status"></canvas></div></article><article class="report-panel"><h3 class="font-bold">Status DMS</h3><p class="text-xs text-base-content/55">Situacao atual dos BQRs da master</p><div class="report-chart mt-3"><canvas id="chart-approval"></canvas></div></article>
 <article class="report-panel"><h3 class="font-bold">BQRs por marca</h3><p class="text-xs text-base-content/55">Contagem distinta na lista mestra atual</p><div class="report-chart mt-3"><canvas id="chart-emissions"></canvas></div></article><article class="report-panel"><h3 class="font-bold">Pecas por marca</h3><p class="text-xs text-base-content/55">Soma da quantidade na lista mestra atual</p><div class="report-chart mt-3"><canvas id="chart-claimed"></canvas></div></article><div class="report-wide"><article class="report-panel"><h3 class="font-bold">Principais modos de falha</h3><p class="text-xs text-base-content/55">Somente BQRs presentes na master</p><div class="report-chart mt-3"><canvas id="chart-failures"></canvas></div></article></div>
@@ -75,6 +80,6 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script defer src="{{ url_for('static', filename='js/dashboards/sqe/acompanhamento_relatorios.js') }}?v=20260928-managerial"></script>
+<script src="{{ url_for('static', filename='vendor/chartjs/4.4.1/chart.umd.min.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/dashboards/sqe/acompanhamento_relatorios.js') }}?v=20261207q"></script>
 {% endblock %}

@@ -28,8 +28,7 @@
   const EVENTOS = { ajuste: 'Ajuste', ajuste_removido: 'Ajuste removido', validado: 'Validado', reaberto: 'Reaberto',
     comando_gerado: 'Comando gerado', manifesto_recusado: 'Manifesto recusado', publicado: 'Publicado' };
 
-  const esc = (value) => String(value == null ? '' : value)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const esc = window.QAPP.esc;
   const num = (value, max = 3) => (value == null || value === '') ? '<span class="pf-muted">—</span>'
     : Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: max });
   const int = (value) => value ? Number(value).toLocaleString('pt-BR') : '<span class="pf-muted">0</span>';

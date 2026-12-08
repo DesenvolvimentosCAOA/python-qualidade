@@ -136,7 +136,7 @@
 
     const remove = document.createElement('button');
     remove.type = 'button';
-    remove.className = 'btn btn-ghost btn-xs btn-square text-error';
+    remove.className = 'so-admin btn btn-ghost btn-xs btn-square text-error';
     remove.title = 'Excluir registro';
     remove.setAttribute('aria-label', 'Excluir registro');
     remove.innerHTML = '<span class="material-icons text-base">delete_outline</span>';
@@ -228,8 +228,8 @@
     form.submit();
   };
 
-  const deleteRow = (rowId) => {
-    if (!window.confirm('Excluir este registro da Master?')) return;
+  const deleteRow = async (rowId) => {
+    if (!(await window.confirmDialog('Excluir este registro da Master?'))) return;
     postForm(root.dataset.deleteUrl, { rowid: rowId });
   };
 
@@ -285,21 +285,15 @@
   };
 
   refs.importForm?.addEventListener('submit', () => setSubmitting(refs.importForm, 'Importando...'));
-  refs.rebuildForm?.addEventListener('submit', (event) => {
-    if (!window.confirm('Reconstruir a Master a partir de todas as tabelas de versão?')) {
-      event.preventDefault();
-      return;
-    }
-    setSubmitting(refs.rebuildForm, 'Reconstruindo...');
+  // Confirma pela janela do sistema e só então envia (form.submit() não dispara este evento de novo).
+  const confirmarEnvio = (form, mensagem, rotulo) => form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!(await window.confirmDialog(typeof mensagem === 'function' ? mensagem() : mensagem))) return;
+    setSubmitting(form, rotulo);
+    form.submit();
   });
-  refs.clearForm?.addEventListener('submit', (event) => {
-    const table = refs.clearForm.elements.target_table_delete?.value || '';
-    if (!window.confirm(`Limpar todos os registros de ${table}? A estrutura da tabela será preservada.`)) {
-      event.preventDefault();
-      return;
-    }
-    setSubmitting(refs.clearForm, 'Limpando...');
-  });
+  confirmarEnvio(refs.rebuildForm, 'Reconstruir a Master a partir de todas as tabelas de versão?', 'Reconstruindo...');
+  confirmarEnvio(refs.clearForm, () => `Limpar todos os registros de ${refs.clearForm.elements.target_table_delete?.value || ''}? A estrutura da tabela será preservada.`, 'Limpando...');
 
   if (window.matchMedia('(max-width: 640px)').matches) {
     state.limit = 25;

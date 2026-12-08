@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
-{% set username = request.cookies.get('username', '') or (session.username or '') %}
-{% set perfil = request.cookies.get('perfil', '') or (session.perfil or '') %}
+{% set username = session.username or '' %}
+{% set perfil = session.perfil or '' %}
 {% set perfil_lower = (perfil or '')|lower %}
 {% set is_admin = username in ['0000000', 'admin'] or perfil_lower == 'administrador' %}
 
@@ -26,11 +26,19 @@
   @media(max-width:480px) { #reg-root .reg-filters { grid-template-columns:minmax(0,1fr); } }
 </style>
 <div id="reg-root" class="w-full space-y-5" data-is-admin="{{ 'true' if is_admin else 'false' }}" data-export-url="{{ url_for('main.sq_registros_amostrais_export') }}">
-  <header class="reg-header">
-    <div><p class="text-sm text-base-content/60">SQE / Registros</p><h1 class="font-bold">Registros de amostrais</h1></div>
-    <div class="flex flex-wrap items-center gap-2">
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-clipboard-check"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">SQE / Registros</p>
+        <h1>Registros de amostrais</h1>
+      </div>
+    </div>
+    <div class="rq-head-actions">
+      <div class="flex flex-wrap items-center gap-2">
       <button id="reg-reload" type="button" class="btn btn-sm btn-outline"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Atualizar</button>
       <button id="reg-export" type="button" class="btn btn-sm btn-primary"><i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i> Exportar XLSX</button>
+    </div>
     </div>
   </header>
 
@@ -146,5 +154,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/sqe/registros/amostrais_registros.js', v='20260922-export') }}"></script>
+  <script src="{{ url_for('static', filename='js/sqe/registros/amostrais_registros.js', v='20261207q') }}"></script>
 {% endblock %}

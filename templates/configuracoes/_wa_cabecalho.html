@@ -1,0 +1,19 @@
+{# Cabeçalho comum das telas Configurações › WhatsApp. Espera: titulo, icone, wa (runtime.info()) opcional. #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261205a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/configuracoes_wa.css', v='20261208b') }}">
+<header class="ust-head">
+  <div class="ust-head-title">
+    <span class="ust-head-icon" aria-hidden="true"><i class="bi {{ icone }}"></i></span>
+    <div class="min-w-0">
+      <p class="ust-muted m-0">Configurações › WhatsApp</p>
+      <h1>{{ titulo }}</h1>
+    </div>
+  </div>
+</header>
+{% if wa is defined and wa %}
+  {% if wa.producao %}
+  <p class="wa-aviso m-0"><i class="bi bi-broadcast" aria-hidden="true"></i> Ambiente de <b>produção</b>: notificações e respostas seguem as configurações abaixo.</p>
+  {% else %}
+  <p class="wa-aviso is-teste m-0"><i class="bi bi-cone-striped" aria-hidden="true"></i> Ambiente de <b>teste ({{ wa.ambiente }})</b>: notificações e respostas automáticas vão <b>somente para administradores</b> com número cadastrado.</p>
+  {% endif %}
+{% endif %}

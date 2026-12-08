@@ -18,22 +18,21 @@
   data-username="{{ session.username or '' }}"
   data-is-admin="{{ 'true' if USER_PROFILE and USER_PROFILE.is_admin else 'false' }}"
 >
-  <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-    <div>
-      <div class="flex items-center gap-2">
-        <i class="bi bi-archive text-[1.35rem] text-primary"></i>
-        <h1 class="page-title m-0">Registros de IDs</h1>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-archive"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Logística · Administrativo</p>
+        <h1>Registros de IDs</h1>
       </div>
-      <p class="text-sm text-base-content/70 mt-2 max-w-3xl">
-        Pesquise por ID, BQR, PN, colaborador, marca, modelo ou conteúdo técnico. Os filtros avançados ficam recolhidos e as ações de importação e exportação ficam em Ferramentas.
-      </p>
     </div>
-
-    <div role="tablist" class="tabs tabs-boxed bg-base-300/60 p-1 rounded-xl w-fit">
+    <div class="rq-head-actions">
+      <div role="tablist" class="tabs tabs-boxed bg-base-300/60 p-1 rounded-xl w-fit">
       <a role="tab" class="tab tab-sm tab-active" id="tab-atual" data-tab="atual">Atual</a>
       <a role="tab" class="tab tab-sm" id="tab-arquivo" data-tab="arquivo">Arquivo</a>
     </div>
-  </div>
+    </div>
+  </header>
 
   <div class="card bg-base-100 shadow border border-base-300">
     <div class="card-body space-y-5">
@@ -302,5 +301,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/logistica/administrativo/registros.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/logistica/administrativo/registros.js', v='20261207q') }}"></script>
 {% endblock %}

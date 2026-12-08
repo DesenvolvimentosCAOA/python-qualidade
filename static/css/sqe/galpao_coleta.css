@@ -1,5 +1,7 @@
-/* SQE › Galpão › Coleta. Complementa css/reclamacoes/fila.css (rq-). Cores do tema DaisyUI (oklch). */
-#sqe-galpao-coleta-root .hidden { display: none !important; }
+/* SQE › Galpão (Coleta, Endereçamento e Etiquetas). Complementa css/reclamacoes/fila.css (rq-). Cores do tema DaisyUI (oklch). */
+#sqe-galpao-coleta-root .hidden, .cl-root .hidden { display: none !important; }
+/* O selo do DaisyUI tem altura fixa: sem isto o texto quebra em duas linhas e fica cortado. */
+#sqe-galpao-coleta-root .rq-table .badge, .cl-root .rq-table .badge { flex: none; height: auto; min-height: 1.25rem; white-space: nowrap; }
 
 /* Ferramentas (administrador) */
 .cl-tools { position: relative; }
@@ -8,13 +10,14 @@
 
 /* Tela inicial: escolha do modo */
 .cl-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.cl-modes.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .cl-mode { --tone: oklch(var(--p)); position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; min-height: 9rem; padding: 1rem 1.1rem; overflow: hidden; border: 1px solid var(--rq-line); border-radius: var(--rq-radius); background: var(--rq-surface); color: oklch(var(--bc)); text-align: left; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
 .cl-mode::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--tone); }
 .cl-mode:hover { border-color: var(--tone); box-shadow: 0 10px 24px -18px var(--tone); transform: translateY(-1px); }
 .cl-mode:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
 .cl-mode-icon { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: var(--rq-radius); background: color-mix(in oklch, var(--tone) 14%, transparent); color: var(--tone); font-size: 1.2rem; }
 .cl-mode strong { font-size: 1rem; font-weight: 750; }
-.cl-mode small { color: var(--rq-muted); font-size: .76rem; line-height: 1.4; }
+.cl-mode small { padding-right: 1.5rem; color: var(--rq-muted); font-size: .76rem; line-height: 1.4; }
 .cl-mode-go { position: absolute; right: 1rem; bottom: 1rem; color: var(--rq-muted); }
 .cl-mode.tone-secondary { --tone: oklch(var(--s)); }
 .cl-mode.tone-info { --tone: oklch(var(--in)); }
@@ -31,7 +34,12 @@
 .rq-table tbody tr.cl-clickable { cursor: pointer; }
 
 .rq-toolbar.cl-toolbar-list { grid-template-columns: minmax(14rem, 3fr) minmax(9rem, 1fr) minmax(6rem, .6fr); }
-.rq-toolbar.cl-toolbar-entradas { grid-template-columns: minmax(14rem, 3fr) minmax(9rem, 1fr) minmax(6rem, .6fr) auto; }
+.rq-toolbar.cl-toolbar-entradas { grid-template-columns: minmax(11rem, 3fr) minmax(13rem, 1fr) minmax(5rem, .5fr) auto; }
+.rq-toolbar.cl-toolbar-simple { grid-template-columns: minmax(14rem, 1fr) 7rem; }
+
+/* Lista com painel lateral (etiquetas) */
+.cl-split { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: .75rem; align-items: start; }
+.cl-doc-viewer { width: 100%; height: 26rem; border: 1px solid var(--rq-line); border-radius: var(--rq-radius); }
 
 /* Confirmação */
 .cl-action { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: .75rem; align-items: start; }
@@ -53,11 +61,16 @@
   .rq-toolbar.cl-toolbar-list, .rq-toolbar.cl-toolbar-entradas { grid-template-columns: 1fr 1fr; }
   .rq-toolbar.cl-toolbar-list .rq-search, .rq-toolbar.cl-toolbar-entradas .rq-search { grid-column: 1 / -1; }
   .cl-modes { grid-template-columns: 1fr 1fr; }
-  .cl-action { grid-template-columns: 1fr; }
+  .cl-action, .cl-split { grid-template-columns: 1fr; }
+  .cl-modes.is-four { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 1024px) and (max-width: 1365px) {
+  .cl-split { grid-template-columns: 1fr; }
+  .cl-modes.is-four { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 639px) {
   .rq-toolbar.cl-toolbar-list, .rq-toolbar.cl-toolbar-entradas { grid-template-columns: 1fr; }
-  .cl-modes { grid-template-columns: 1fr; }
+  .cl-modes, .cl-modes.is-four, .rq-toolbar.cl-toolbar-simple { grid-template-columns: 1fr; }
   .cl-tools-popup { left: 0; right: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .cl-mode { transition: none; } }

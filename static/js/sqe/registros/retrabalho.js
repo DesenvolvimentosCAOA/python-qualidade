@@ -265,13 +265,13 @@
       window.URL.revokeObjectURL(url);
     } catch (err) {
       console.error(err);
-      alert(err.message || 'Erro ao exportar XLSX.');
+      window.showToast('error', err.message || 'Erro ao exportar XLSX.');
     }
   }
 
   async function handleDelete(id) {
     if (!isAdmin() || !id) return;
-    const confirmDelete = window.confirm('Deseja excluir este registro?');
+    const confirmDelete = await window.confirmDialog('Deseja excluir este registro?');
     if (!confirmDelete) return;
     try {
       const res = await fetch(`/sqe/registros/retrabalho/${id}`, { method: 'DELETE' });
@@ -280,7 +280,7 @@
       loadData();
     } catch (err) {
       console.error(err);
-      alert(err.message);
+      window.showToast('error', err.message);
     }
   }
 

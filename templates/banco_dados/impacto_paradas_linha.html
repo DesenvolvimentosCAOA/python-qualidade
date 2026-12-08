@@ -15,15 +15,16 @@
   data-improvement-bqrs-url="{{ url_for('main.bd_impacto_improvement_bqrs') }}"
 >
   <header class="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm">
-    <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.22em] text-primary/70">Banco de Dados · Impacto Manuftura</p>
-        <h1 class="page-title m-0 mt-2">Paradas de Linha</h1>
-        <p class="mt-2 max-w-3xl text-sm text-base-content/65">
-          Controle dos eventos de parada, tratativas e vínculos com BQR, BP e melhoria.
-        </p>
+    <header class="rq-head">
+      <div class="rq-head-title">
+        <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-database"></i></span>
+        <div class="min-w-0">
+          <p class="rq-eyebrow">Banco de Dados · Impacto Manuftura</p>
+          <h1>Paradas de Linha</h1>
+        </div>
       </div>
-      <div class="flex flex-wrap gap-2">
+      <div class="rq-head-actions">
+        <div class="flex flex-wrap gap-2">
         <button id="paradas-filter-toggle" type="button" class="btn btn-outline">
           <span class="material-icons text-base">filter_alt</span>
           Filtros
@@ -46,26 +47,16 @@
           Nova parada
         </button>
       </div>
-    </div>
+      </div>
+    </header>
   </header>
 
-  <section class="grid grid-cols-1 gap-3 md:grid-cols-4">
-    <article class="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm">
-      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-base-content/50">Quantidade</p>
-      <p id="paradas-quantity" class="mt-2 text-3xl font-black">0</p>
-    </article>
-    <article class="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm">
-      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-base-content/50">Quantidade Validada</p>
-      <p id="paradas-validated" class="mt-2 text-3xl font-black">0</p>
-    </article>
-    <article class="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm">
-      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-base-content/50">% Itens Tratados</p>
-      <p id="paradas-treated-percent" class="mt-2 text-3xl font-black text-success">0%</p>
-    </article>
-    <article class="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm">
-      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-base-content/50">Quantidade de Horas</p>
-      <p id="paradas-hours" class="mt-2 text-3xl font-black text-primary">000:00:00</p>
-    </article>
+{% from 'partials/_kpi.html' import kpi %}
+  <section class="qk-grid" aria-label="Indicadores de paradas">
+    {{ kpi('Quantidade', value_id='paradas-quantity', value='0', tone='primary', icon='bi-list-check') }}
+    {{ kpi('Quantidade validada', value_id='paradas-validated', value='0', tone='info', icon='bi-patch-check') }}
+    {{ kpi('% itens tratados', value_id='paradas-treated-percent', value='0%', tone='success', icon='bi-percent') }}
+    {{ kpi('Quantidade de horas', value_id='paradas-hours', value='000:00:00', tone='warning', icon='bi-stopwatch') }}
   </section>
 
   <div id="paradas-feedback" class="hidden alert"></div>
@@ -389,5 +380,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/banco_dados/impacto_paradas_linha.js') }}?v=20261119-melhoria-manual"></script>
+<script src="{{ url_for('static', filename='js/banco_dados/impacto_paradas_linha.js') }}?v=20261207q"></script>
 {% endblock %}

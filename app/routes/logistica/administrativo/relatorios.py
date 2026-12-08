@@ -1,33 +1,37 @@
 import os
-import sqlite3
-import unicodedata
-from io import BytesIO
 
 from flask import current_app, jsonify, render_template, request, send_file, session
-from openpyxl import Workbook, load_workbook
 
 from app.routes import bp, login_required
 from app.routes.logistica.reclamacoes.id import _get_conn, _resolve_evidence_target_dir, ensure_id_logistica_tables
 from app.routes.sqe.administrativo.relatorios import (
-    _fmt_date_ddmmyyyy,
     _get_part_name_eng_by_pn,
     _report_collect_grid_placements,
     _report_image_paths_by_prefix,
     _report_inject_images_into_xlsx,
     _translate_batch,
 )
-from app.timezone_utils import brasilia_date_br, brasilia_timestamp
+from app.schema import schema_logistica as _schema_logistica
+from app.services.logistica.administrativo.relatorios import (
+    _canonical_log_tipo,
+    _normalize_report_scope,
+    _translate_text_or_original,
+)
+from app import paths
+from app.services.logistica.administrativo import relatorios as _servico
+from app.services.logistica.administrativo.relatorios import (
+    REPORT_IMAGE_CELL_MAP,
+    STATUS_TABLE,
+)
+from app.common.bancos import uma_vez_por_banco
+from app.services import relatorio_status as _relatorio_status
+from app.services.logistica.administrativo import relatorio_geracao as _relatorio_geracao
+from app.web import responder
 
 
-TEMPLATE_DIR = os.path.join(os.path.dirname(__file__), '../../../../assets/xlsx')
+TEMPLATE_DIR = paths.XLSX_TEMPLATE_DIR
 TEMPLATE_FILENAME = 'Template_Logistica.xlsx'
 TEMPLATE_PATH = os.path.abspath(os.path.join(TEMPLATE_DIR, TEMPLATE_FILENAME))
-STATUS_TABLE = 'relatorios_status_logistica'
-REPORT_IMAGE_CELL_MAP = {
-    'pack_list': 'C13',
-    'embalagem': 'E13',
-    'evidencias': 'E14',
-}
 REPORT_SORT_COLUMNS = {
     'id': 'i.id',
     'bqr': 'UPPER(COALESCE(i.bqr, ""))',
@@ -44,17 +48,6 @@ REPORT_SORT_COLUMNS = {
     'part_name': 'UPPER(COALESCE(i.part_name, ""))',
     'grupo_falha': 'UPPER(COALESCE(i.grupo_falha, ""))',
 }
-
-
-def _canonical_log_tipo(value: str) -> str:
-    raw = unicodedata.normalize('NFKD', str(value or '')).encode('ascii', 'ignore').decode('ascii').strip().lower()
-    if raw in {'log i', 'logi'} or raw.startswith('melh') or raw.startswith('improv'):
-        return 'LOG I'
-    if raw in {'log c', 'logc'} or raw.startswith('repo') or raw.startswith('claim'):
-        return 'LOG C'
-    if raw.startswith('cancel'):
-        return 'CANCELADO'
-    return str(value or '').strip().upper()
 
 
 def _get_user_profile_by_username(username: str) -> dict:
@@ -81,62 +74,13 @@ def _get_logged_user_profile() -> dict:
     return _get_user_profile_by_username(session.get('username') or '')
 
 
-def _translate_text_or_original(value: str, source: str = 'auto', target: str = 'en') -> str:
-    text = str(value or '').strip()
-    if not text:
-        return ''
-    try:
-        translated = _translate_batch([text], source=source, target=target)
-        return str((translated or [text])[0] or text)
-    except Exception:
-        return text
-
-
 def _find_template_path() -> str:
-    try:
-        if os.path.isfile(TEMPLATE_PATH):
-            return TEMPLATE_PATH
-        if not os.path.isdir(TEMPLATE_DIR):
-            return ''
-        for name in os.listdir(TEMPLATE_DIR):
-            normalized = unicodedata.normalize('NFKD', name).encode('ascii', 'ignore').decode('ascii').lower().strip()
-            if normalized.startswith('template_logistica'):
-                candidate = os.path.abspath(os.path.join(TEMPLATE_DIR, name))
-                if os.path.isfile(candidate):
-                    return candidate
-        return ''
-    except Exception:
-        return ''
+    return _servico._find_template_path(TEMPLATE_DIR=TEMPLATE_DIR, TEMPLATE_PATH=TEMPLATE_PATH)
 
 
 def _ensure_relatorio_status_table() -> None:
-    marcas: list[str] = []
-    conn = _get_conn()
-    try:
-        cur = conn.cursor()
-        cur.execute(
-            f"""
-            CREATE TABLE IF NOT EXISTS {STATUS_TABLE} (
-                rid INTEGER PRIMARY KEY,
-                generated_at TEXT,
-                generated_count INTEGER NOT NULL DEFAULT 0,
-                downloaded_at TEXT,
-                downloaded_count INTEGER NOT NULL DEFAULT 0
-            )
-            """
-        )
-        conn.commit()
-    finally:
-        conn.close()
-
-
-def _normalize_report_scope(value: str) -> str:
-    raw = unicodedata.normalize('NFKD', str(value or '')).encode('ascii', 'ignore').decode('ascii').strip().lower()
-    if raw in {'enviados', 'gerados', 'sent'}:
-        return 'enviados'
-    if raw in {'pendencias', 'pendentes', 'pending'}:
-        return 'pendencias'
-    return 'todos'
+    # DDL em app/schema/schema_logistica.py
+    uma_vez_por_banco('relatorios_status_logistica', 'logistica', lambda: _schema_logistica.ensure_relatorios_status(connect=_get_conn))
 
 
 def _list_report_rows(args) -> dict:
@@ -266,11 +210,10 @@ def _list_report_rows(args) -> dict:
         },
     }
 def _report_evidence_dir(bqr: str, tipo_id: str) -> str:
-    try:
-        folder_path, _tipo_dir = _resolve_evidence_target_dir(bqr or '', tipo_id or '')
-    except Exception:
-        return ''
-    return folder_path if os.path.isdir(folder_path) else ''
+    return _servico._report_evidence_dir(
+        bqr,
+        tipo_id,
+        _resolve_evidence_target_dir=_resolve_evidence_target_dir)
 
 
 def _log_report_image_event(level: str, message: str, **context) -> None:
@@ -284,85 +227,27 @@ def _log_report_image_event(level: str, message: str, **context) -> None:
 
 
 def _collect_report_image_placements(bqr: str, tipo_id: str) -> list[dict]:
-    evidence_dir = _report_evidence_dir(bqr, tipo_id)
-    if not evidence_dir:
-        _log_report_image_event('warning', 'Relatorio da Logistica sem pasta de evidencia para o BQR', bqr=bqr, tipo_id=tipo_id)
-        return []
-
-    grouped_images = {
-        'pack_list': _report_image_paths_by_prefix(evidence_dir, ('pack',)),
-        'embalagem': _report_image_paths_by_prefix(evidence_dir, ('package',)),
-        'evidencias': _report_image_paths_by_prefix(evidence_dir, ('evidence', 'evidencia', 'evidencias', 'evd')),
-    }
-    grouped_counts = {group_key: len(paths or []) for group_key, paths in grouped_images.items()}
-    _log_report_image_event('info', 'Relatorio da Logistica encontrou imagens de evidencia', bqr=bqr, tipo_id=tipo_id, evidence_dir=evidence_dir, groups=grouped_counts)
-
-    placements: list[dict] = []
-    placements.extend(_report_collect_grid_placements(grouped_images['pack_list'], 'C13', 220, 135, 'Pack List', max_cols=2))
-    placements.extend(_report_collect_grid_placements(grouped_images['embalagem'], 'E13', 220, 135, 'Embalagem', max_cols=2))
-    placements.extend(_report_collect_grid_placements(grouped_images['evidencias'], 'E14', 220, 135, 'Evidencia', max_cols=2))
-
-    placement_prefix_map = {
-        'pack_list': 'Pack List',
-        'embalagem': 'Embalagem',
-        'evidencias': 'Evidencia',
-    }
-
-    for group_key, cell_ref in REPORT_IMAGE_CELL_MAP.items():
-        name_prefix = placement_prefix_map[group_key]
-        _log_report_image_event(
-            'info',
-            'Relatorio da Logistica preparou imagens para injecao no XLSX',
-            bqr=bqr,
-            tipo_id=tipo_id,
-            group=group_key,
-            cell=cell_ref,
-            source_count=len(grouped_images.get(group_key) or []),
-            placement_count=len([placement for placement in placements if str(placement.get('name') or '').startswith(name_prefix)]),
-        )
-    return placements
+    return _servico._collect_report_image_placements(
+        bqr,
+        tipo_id,
+        _log_report_image_event=_log_report_image_event,
+        _report_collect_grid_placements=_report_collect_grid_placements,
+        _report_evidence_dir=_report_evidence_dir,
+        _report_image_paths_by_prefix=_report_image_paths_by_prefix)
 
 
 def _mark_relatorio_generated(rid: int) -> None:
-    if not rid:
-        return
-    _ensure_relatorio_status_table()
-    conn = _get_conn()
-    try:
-        cur = conn.cursor()
-        cur.execute(
-            f"UPDATE {STATUS_TABLE} SET generated_at=?, generated_count=COALESCE(generated_count,0)+1 WHERE rid=?",
-            (brasilia_timestamp(), int(rid)),
-        )
-        if cur.rowcount == 0:
-            cur.execute(
-                f"INSERT INTO {STATUS_TABLE} (rid, generated_at, generated_count, downloaded_at, downloaded_count) VALUES (?, ?, 1, '', 0)",
-                (int(rid), brasilia_timestamp()),
-            )
-        conn.commit()
-    finally:
-        conn.close()
+    return _servico._mark_relatorio_generated(
+        rid,
+        _ensure_relatorio_status_table=_ensure_relatorio_status_table,
+        _get_conn=_get_conn)
 
 
 def _mark_relatorio_downloaded(rid: int) -> None:
-    if not rid:
-        return
-    _ensure_relatorio_status_table()
-    conn = _get_conn()
-    try:
-        cur = conn.cursor()
-        cur.execute(
-            f"UPDATE {STATUS_TABLE} SET downloaded_at=?, downloaded_count=COALESCE(downloaded_count,0)+1 WHERE rid=?",
-            (brasilia_timestamp(), int(rid)),
-        )
-        if cur.rowcount == 0:
-            cur.execute(
-                f"INSERT INTO {STATUS_TABLE} (rid, generated_at, generated_count, downloaded_at, downloaded_count) VALUES (?, '', 0, ?, 1)",
-                (int(rid), brasilia_timestamp()),
-            )
-        conn.commit()
-    finally:
-        conn.close()
+    return _servico._mark_relatorio_downloaded(
+        rid,
+        _ensure_relatorio_status_table=_ensure_relatorio_status_table,
+        _get_conn=_get_conn)
 
 
 @bp.route('/logistica/administrativo/relatorios')
@@ -384,48 +269,9 @@ def log_relatorios_data():
 @bp.get('/logistica/administrativo/relatorios/status')
 @login_required
 def log_relatorios_status():
-    try:
-        _ensure_relatorio_status_table()
-        raw_ids = (request.args.get('ids') or '').strip()
-        if not raw_ids:
-            return jsonify({'ok': True, 'statuses': {}})
-
-        ids = []
-        seen = set()
-        for part in raw_ids.split(','):
-            token = (part or '').strip()
-            if not token.isdigit():
-                continue
-            rid = int(token)
-            if rid > 0 and rid not in seen:
-                ids.append(rid)
-                seen.add(rid)
-        if not ids:
-            return jsonify({'ok': True, 'statuses': {}})
-
-        placeholders = ','.join(['?'] * len(ids))
-        conn = _get_conn()
-        try:
-            cur = conn.cursor()
-            cur.execute(
-                f"SELECT rid, generated_at, generated_count, downloaded_at, downloaded_count FROM {STATUS_TABLE} WHERE rid IN ({placeholders})",
-                ids,
-            )
-            rows = cur.fetchall()
-        finally:
-            conn.close()
-
-        statuses = {str(rid): {'generated': False, 'downloaded': False, 'generated_at': '', 'downloaded_at': ''} for rid in ids}
-        for row in rows:
-            statuses[str(row['rid'])] = {
-                'generated': int(row['generated_count'] or 0) > 0,
-                'downloaded': int(row['downloaded_count'] or 0) > 0,
-                'generated_at': row['generated_at'] or '',
-                'downloaded_at': row['downloaded_at'] or '',
-            }
-        return jsonify({'ok': True, 'statuses': statuses})
-    except Exception as error:
-        return jsonify({'ok': False, 'error': str(error)}), 500
+    corpo, status = _relatorio_status.consultar(
+        request.args, ensure_tabela=_ensure_relatorio_status_table, get_conn=_get_conn, tabela=STATUS_TABLE)
+    return responder(corpo, status)
 
 
 @bp.post('/logistica/administrativo/relatorios/<int:rid>/mark-downloaded')
@@ -457,108 +303,17 @@ def log_relatorios_translate():
 @bp.post('/logistica/administrativo/relatorios/<int:rid>/xlsx')
 @login_required
 def log_relatorios_xlsx(rid: int):
-    payload = request.get_json(silent=True) or {}
     ensure_id_logistica_tables()
-
-    conn = _get_conn()
-    try:
-        cur = conn.cursor()
-        cur.execute('SELECT * FROM id_logistica WHERE id=?', (rid,))
-        row = cur.fetchone()
-        if not row:
-            return jsonify({'ok': False, 'error': 'ID not found'}), 404
-        item = dict(row)
-    finally:
-        conn.close()
-
-    if str(item.get('status_registro') or '').strip().upper() == 'CANCELADO':
-        return jsonify({'ok': False, 'error': 'Nao e permitido gerar relatorio para ID cancelado.'}), 409
-
-    tipo_id = _canonical_log_tipo(item.get('tipo_id') or '')
-    bqr_value = item.get('bqr') or ''
-    part_number = item.get('part_number') or ''
-    part_name = _get_part_name_eng_by_pn(part_number) or item.get('part_name') or ''
-    title_value = ' '.join([part for part in [bqr_value, part_number, part_name] if str(part or '').strip()]).strip()
-    id_issuer_profile = _get_user_profile_by_username(item.get('created_by') or '')
-    report_issuer_profile = _get_logged_user_profile()
-    id_issuer_cargo_en = _translate_text_or_original(id_issuer_profile.get('cargo') or '', source='auto', target='en')
-    predio_en = _translate_text_or_original(item.get('predio') or '', source='auto', target='en')
-    origem_en = _translate_text_or_original(item.get('origem') or '', source='auto', target='en')
-
-    wb = None
-    template_path = _find_template_path()
-    if template_path:
-        try:
-            wb = load_workbook(template_path, keep_vba=template_path.lower().endswith('.xlsm'), data_only=False)
-        except Exception:
-            wb = None
-    if wb is None:
-        wb = Workbook()
-
-    ws = wb.active
-    try:
-        for sheet_name in wb.sheetnames:
-            normalized = unicodedata.normalize('NFKD', sheet_name).encode('ascii', 'ignore').decode('ascii').lower().strip()
-            if 'logistica' in normalized or 'relatorio' in normalized or 'report' in normalized:
-                ws = wb[sheet_name]
-                break
-    except Exception:
-        ws = wb.active
-
-    modo_falha = (payload.get('modo_falha') or item.get('modo_falha') or '').strip()
-    descricao_problema = (payload.get('descricao_problema') or item.get('descricao_problema') or '').strip()
-
-    def _set(cell_ref: str, value):
-        try:
-            ws[cell_ref] = value
-        except Exception:
-            return
-
-    _set('B3', item.get('marca') or '')
-    _set('B2', title_value)
-    _set('C3', 'LOGISTIC REPORT - CLAIM' if tipo_id == 'LOG C' else 'LOGISTIC REPORT - IMPROVEMENT')
-    _set('G4', bqr_value)
-    _set('C5', part_number)
-    _set('C6', part_name)
-    _set('C7', item.get('modelo') or '')
-    _set('E5', item.get('lote') or '')
-    _set('E6', item.get('lote_case') or '')
-    _set('E7', item.get('qtde') or '')
-    _set('E8', id_issuer_cargo_en)
-    _set('E9', predio_en)
-    _set('E10', origem_en)
-    _set('G5', _fmt_date_ddmmyyyy(item.get('data') or '') or (item.get('data') or ''))
-    _set('G6', brasilia_date_br())
-    _set('E11', modo_falha)
-    _set('E12', descricao_problema)
-    _set('C18', 'FULL PART REQUEST' if tipo_id == 'LOG C' else 'WE REQUEST THE IMPROVEMENT REPORT AND BREAK POINT')
-    _set('G21', report_issuer_profile.get('cargo') or '')
-    _set('G22', report_issuer_profile.get('nome') or '')
-
-    image_placements = _collect_report_image_placements(bqr_value, item.get('tipo_id') or '')
-    ws.row_dimensions[13].height = max(float(ws.row_dimensions[13].height or 0), 110.0)
-    ws.row_dimensions[14].height = max(float(ws.row_dimensions[14].height or 0), 110.0)
-
-    output = BytesIO()
-    _log_report_image_event('info', 'Relatorio da Logistica iniciando save do workbook', rid=rid, bqr=bqr_value, image_placements=len(image_placements))
-    wb.save(output)
-    xlsx_bytes = output.getvalue()
-    sheet_path = str(getattr(ws, 'path', '') or '').lstrip('/')
-    xlsx_bytes = _report_inject_images_into_xlsx(xlsx_bytes, sheet_path, image_placements)
-    output = BytesIO(xlsx_bytes)
-    output.seek(0)
-    _log_report_image_event('info', 'Relatorio da Logistica workbook salvo com sucesso', rid=rid, bqr=bqr_value, output_size=len(xlsx_bytes), sheet_path=sheet_path)
-    _mark_relatorio_generated(rid)
-
-    safe_title = str(title_value or f'ID{rid}').replace('/', '-').replace('\\', '-').replace(' ', '_')
-    safe_pn = str(part_number or '').replace('/', '-').replace('\\', '-').replace(' ', '_')
-    file_name = '_'.join([part for part in [safe_title, safe_pn] if part]) + '.xlsx'
-    if file_name == '.xlsx':
-        file_name = f'logistica_report_{rid}.xlsx'
-
-    return send_file(
-        output,
-        as_attachment=True,
-        download_name=file_name,
-        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    )
+    corpo, status = _relatorio_geracao.gerar_xlsx(
+        rid, request.get_json(silent=True),
+        get_conn=_get_conn,
+        caminho_modelo=_find_template_path,
+        traduzir=_translate_text_or_original,
+        part_name_eng=_get_part_name_eng_by_pn,
+        perfil_do_usuario=_get_user_profile_by_username,
+        perfil_logado=_get_logged_user_profile,
+        coletar_imagens=_collect_report_image_placements,
+        inserir_imagens=_report_inject_images_into_xlsx,
+        marcar_gerado=_mark_relatorio_generated,
+        registrar=_log_report_image_event)
+    return send_file(**corpo) if status == 200 else responder(corpo, status)

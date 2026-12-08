@@ -1,14 +1,15 @@
 {# SC - Gestão de Movimentação: incluído em sc_movimentacao.html. #}
 <section class="space-y-4" data-panel="gestao">
-  <div class="sp-panel grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7" aria-label="Indicadores do filtro atual">
-    <div class="sp-stat"><p class="sp-stat-label">Sub-partes</p><p class="sp-stat-value" data-g-kpi="itens">—</p></div>
-    <div class="sp-stat"><p class="sp-stat-label">Saldo</p><p class="sp-stat-value" data-g-kpi="saldo">—</p></div>
-    <div class="sp-stat" title="Quantidade ainda não entregue de pedidos pendentes, aguardando ou aprovados"><p class="sp-stat-label">Reservado</p><p class="sp-stat-value text-warning" data-g-kpi="reservado">—</p></div>
-    <div class="sp-stat"><p class="sp-stat-label">Disponível</p><p class="sp-stat-value text-success" data-g-kpi="disponivel">—</p></div>
-    <div class="sp-stat"><p class="sp-stat-label">Entradas no período</p><p class="sp-stat-value" data-g-kpi="entradas_periodo">—</p></div>
-    <div class="sp-stat"><p class="sp-stat-label">Saídas no período</p><p class="sp-stat-value" data-g-kpi="saidas_periodo">—</p></div>
-    <div class="sp-stat"><p class="sp-stat-label">Pedidos p/ retirar</p><p class="sp-stat-value text-primary" data-g-kpi="pedidos_aguardando_retirada">—</p></div>
-  </div>
+  {% from 'partials/_kpi.html' import kpi %}
+  <section class="qk-grid" aria-label="Indicadores do filtro atual">
+    {{ kpi('Sub-partes', value_attrs='data-g-kpi="itens"', tone='primary', icon='bi-diagram-3') }}
+    {{ kpi('Saldo', value_attrs='data-g-kpi="saldo"', tone='info', icon='bi-box-seam') }}
+    {{ kpi('Reservado', value_attrs='data-g-kpi="reservado"', tone='warning', icon='bi-bookmark', hint='pedidos ainda não entregues') }}
+    {{ kpi('Disponível', value_attrs='data-g-kpi="disponivel"', tone='success', icon='bi-check2-circle') }}
+    {{ kpi('Entradas no período', value_attrs='data-g-kpi="entradas_periodo"', tone='success', icon='bi-box-arrow-in-down') }}
+    {{ kpi('Saídas no período', value_attrs='data-g-kpi="saidas_periodo"', tone='error', icon='bi-box-arrow-up') }}
+    {{ kpi('Pedidos p/ retirar', value_attrs='data-g-kpi="pedidos_aguardando_retirada"', tone='secondary', icon='bi-bag-check') }}
+  </section>
 
   <div class="sp-panel overflow-hidden">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-3 py-3 sm:px-4">

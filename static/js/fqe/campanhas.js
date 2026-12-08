@@ -6,11 +6,7 @@
 
   const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/;
 
-  function esc(value) {
-    return String(value ?? '').replace(/[&<>"']/g, (char) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-    })[char]);
-  }
+  function esc(value) { return window.QAPP.esc(value); }
 
   function toast(kind, message) {
     if (typeof window.showToast === 'function') window.showToast(kind, message);

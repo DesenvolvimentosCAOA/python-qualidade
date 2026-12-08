@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
+	const { isDesktopDropEnabled, isAcceptedEvidenceFile, canCompressEvidenceImage, canvasToBlob, renameFileExtension, mergeEvidenceFiles } = window.QAPPEvidencias;   // static/js/common/evidencias.js
 	const root = document.getElementById('sqe-enviadas-root');
 	if (!root) return;
 
@@ -121,14 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		console.warn(String(message || ''));
 	}
 
-	function escapeHtml(value) {
-		return String(value ?? '')
-			.replace(/&/g, '&amp;')
-			.replace(/</g, '&lt;')
-			.replace(/>/g, '&gt;')
-			.replace(/"/g, '&quot;')
-			.replace(/'/g, '&#39;');
-	}
+	function escapeHtml(value) { return window.QAPP.esc(value); }
 
 	function setActiveTab(name) {
 		const isEvidence = name === 'evidence';
@@ -451,23 +445,6 @@ document.addEventListener('DOMContentLoaded', () => {
 		if (evidenceProgressPercent) evidenceProgressPercent.textContent = '0%';
 	}
 
-	function isDesktopDropEnabled() {
-		try {
-			return !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
-		} catch (_) {
-			return false;
-		}
-	}
-
-	function isAcceptedEvidenceFile(file) {
-		return !!(file && /^(image|video)\//i.test(String(file.type || '')));
-	}
-
-	function canCompressEvidenceImage(file) {
-		const type = String(file?.type || '').toLowerCase();
-		return ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(type);
-	}
-
 	function loadImageElement(file) {
 		return new Promise((resolve, reject) => {
 			const reader = new FileReader();
@@ -480,20 +457,6 @@ document.addEventListener('DOMContentLoaded', () => {
 			};
 			reader.readAsDataURL(file);
 		});
-	}
-
-	function canvasToBlob(canvas, mimeType, quality) {
-		return new Promise((resolve, reject) => {
-			canvas.toBlob((blob) => {
-				if (blob) resolve(blob);
-				else reject(new Error('Falha ao converter imagem comprimida.'));
-			}, mimeType, quality);
-		});
-	}
-
-	function renameFileExtension(fileName, nextExtension) {
-		const baseName = String(fileName || 'arquivo').replace(/\.[^.]+$/, '');
-		return `${baseName}${nextExtension}`;
 	}
 
 	async function compressEvidenceImage(file) {
@@ -548,20 +511,6 @@ document.addEventListener('DOMContentLoaded', () => {
 		const transfer = new DataTransfer();
 		getPendingEvidenceFiles(inputId).forEach((file) => transfer.items.add(file));
 		input.files = transfer.files;
-	}
-
-	function mergeEvidenceFiles(currentFiles, incomingFiles) {
-		const merged = Array.from(currentFiles || []);
-		Array.from(incomingFiles || []).forEach((file) => {
-			if (!isAcceptedEvidenceFile(file)) return;
-			const alreadyIncluded = merged.some((current) => (
-				current.name === file.name &&
-				current.size === file.size &&
-				current.lastModified === file.lastModified
-			));
-			if (!alreadyIncluded) merged.push(file);
-		});
-		return merged;
 	}
 
 	function renderPendingEvidenceFiles(config) {

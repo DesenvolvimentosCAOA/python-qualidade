@@ -40,18 +40,16 @@
     "tucson": url_for("static", filename="img/cars/tucson.png")
   } | tojson }}'
 >
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-5 lg:flex-row lg:items-end lg:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-        <span class="material-icons text-2xl">alt_route</span>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">alt_route</span></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">SQE · Registros</p>
-        <h1 class="page-title m-0 mt-1">Cadastro - Rotas</h1>
-        <p class="mt-1 text-sm text-base-content/60">Rotas de inspeção e retrabalho por peça e prédio.</p>
+        <p class="rq-eyebrow">SQE · Registros</p>
+        <h1>Cadastro - Rotas</h1>
       </div>
     </div>
-    <div class="flex flex-wrap gap-2 self-start lg:self-auto">
+    <div class="rq-head-actions">
+      <div class="flex flex-wrap gap-2 self-start lg:self-auto">
       {% if can_view_history %}
       <a href="{{ url_for('main.sq_registros_historico_rotas') }}" class="btn btn-ghost btn-sm gap-2" title="Execuções lançadas das rotas">
         <span class="material-icons text-base">history</span>Histórico - Registro de Rotas
@@ -60,6 +58,7 @@
       <button id="route-refresh" type="button" class="btn btn-outline btn-sm gap-2">
         <span class="material-icons text-base">refresh</span>Atualizar
       </button>
+    </div>
     </div>
   </header>
 
@@ -249,5 +248,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/sqe/registros/cadastro_rotas.js', v='20261027-1') }}"></script>
+<script defer src="{{ url_for('static', filename='js/sqe/registros/cadastro_rotas.js', v='20261207q') }}"></script>
 {% endblock %}

@@ -166,14 +166,7 @@
     { key: 'reparo', label: 'Reparo', type: 'textarea', group: 'Ação' },
   ];
 
-  function escapeHtml(value){
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   function currentApiBase(){
     return state.tab === 'arquivo' ? apiArquivo : apiAtual;
@@ -513,7 +506,7 @@
     const label = item.bqr || `ID ${id}`;
     const viewBtn = iconButton('btn-view', id, source, 'bi-eye', `Ver detalhes de ${label}`);
     const editBtn = state.isAdmin ? iconButton('btn-edit', id, source, 'bi-pencil', `Editar ${label}`) : '';
-    const deleteBtn = iconButton('btn-delete', id, source, 'bi-trash3', `Excluir ${label}`, 'text-error');
+    const deleteBtn = state.isAdmin ? iconButton('btn-delete', id, source, 'bi-trash3', `Excluir ${label}`, 'text-error') : '';
     if (isSubparteSource(source) || state.tab === 'arquivo') return viewBtn + editBtn + deleteBtn;
     const archiveBtn = iconButton('btn-archive', id, source, 'bi-box-arrow-in-down', `Arquivar ${label}`, 'text-info');
     return viewBtn + editBtn + archiveBtn + deleteBtn;

@@ -12,8 +12,7 @@
   const COLS = 14;
   const state = { items: [], page: 1, request: 0, timer: null, total: 0 };
 
-  const esc = (value) => String(value == null ? '' : value)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const esc = window.QAPP.esc;
   const fmt = (value) => Number(value || 0).toLocaleString('pt-BR');
   const cell = (value) => {
     const text = String(value == null ? '' : value).trim();

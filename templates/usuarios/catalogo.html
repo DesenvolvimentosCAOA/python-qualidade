@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Catálogo{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261205a') }}">
+<style>
+  .cat-grade { display: grid; gap: 1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  @media (max-width: 1100px) { .cat-grade { grid-template-columns: 1fr; } }
+  .cat-titulo { margin: 0; padding: .75rem 1rem .5rem; font-size: 1rem; font-weight: 700; }
+  .cat-table { min-width: 0; width: 100%; }
+  #cat-root .ust-table-wrap { min-height: 0; max-height: 26rem; }
+  .cat-table td, .cat-table th { padding: .4rem .75rem; }
+  .cat-table th:last-child, .cat-table td:last-child { text-align: center; width: 3rem; }
+  /* textos compactos: as três colunas cabem lado a lado sem cortar */
+  #cat-root .rq-head h1 { font-size: 1.125rem; }
+  #cat-root .cat-titulo { font-size: .875rem; padding: .5rem .75rem .25rem; }
+  #cat-root .cat-table td, #cat-root .cat-table th { padding: .25rem .5rem; font-size: .75rem; line-height: 1.25; }
+  #cat-root .cat-table th { font-size: .625rem; }
+  #cat-root .cat-novo { padding: .5rem .75rem; }
+  #cat-root .cat-novo .input, #cat-root .cat-novo .select, #cat-root .cat-novo .btn { font-size: .75rem; }
+  .cat-novo { display: grid; grid-template-columns: 1fr 1fr auto; gap: .5rem; padding: .75rem 1rem; border-top: 1px solid var(--acc-line); }
+  .cat-novo[data-novo="estacao"] { grid-template-columns: 1fr 1fr auto; }
+  .cat-excluir { grid-template-columns: 1fr 1.6fr auto; }
+  .cat-novo .input, .cat-novo .select { width: 100%; min-width: 0; }
+</style>
+<div class="ust" id="cat-root" data-api="{{ url_for('main.usuarios_api_catalogo') }}" data-excluir-url="{{ url_for('main.usuarios_api_catalogo_excluir') }}">
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-diagram-3"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Usuários</p>
+        <h1>Catálogo de setores, cargos e estações</h1>
+      </div>
+    </div>
+  </header>
+  <p class="text-xs opacity-70 m-0">Itens inativos deixam de aparecer nos formulários, mas continuam valendo para quem já os tem. Setores e cargos só se desativam; estações podem ser excluídas se ninguém as usa. Uma estação pertence a um setor (pode estar em mais de um).</p>
+  <label class="input input-bordered input-sm flex items-center gap-2 w-full max-w-sm">
+    <i class="bi bi-search opacity-60" aria-hidden="true"></i>
+    <input type="search" class="grow text-xs" data-busca placeholder="Pesquisar setor, cargo ou estação" aria-label="Pesquisar no catálogo">
+  </label>
+  <div class="cat-grade">
+    <section class="ust-panel" aria-label="Setores">
+      <h2 class="cat-titulo">Setores</h2>
+      <div class="ust-table-wrap"><table class="table table-sm ust-table cat-table"><thead><tr><th>Valor</th><th>Rótulo</th><th>Ativo</th></tr></thead><tbody data-lista="setor"></tbody></table></div>
+      <form class="cat-novo" data-novo="setor" autocomplete="off">
+        <input class="input input-bordered input-sm" name="valor" placeholder="Novo setor" maxlength="40" required>
+        <input class="input input-bordered input-sm" name="rotulo" placeholder="Rótulo (opcional)" maxlength="60">
+        <button class="btn btn-sm btn-primary" type="submit">Adicionar</button>
+      </form>
+    </section>
+    <section class="ust-panel" aria-label="Cargos">
+      <h2 class="cat-titulo">Cargos</h2>
+      <div class="ust-table-wrap"><table class="table table-sm ust-table cat-table"><thead><tr><th>Valor</th><th>Rótulo</th><th>Ativo</th></tr></thead><tbody data-lista="cargo"></tbody></table></div>
+      <form class="cat-novo" data-novo="cargo" autocomplete="off">
+        <input class="input input-bordered input-sm" name="valor" placeholder="Novo cargo" maxlength="40" required>
+        <input class="input input-bordered input-sm" name="rotulo" placeholder="Rótulo (opcional)" maxlength="60">
+        <button class="btn btn-sm btn-primary" type="submit">Adicionar</button>
+      </form>
+    </section>
+    <section class="ust-panel" aria-label="Estações">
+      <h2 class="cat-titulo">Estações</h2>
+      <div class="ust-table-wrap"><table class="table table-sm ust-table cat-table"><thead><tr><th>Estação</th><th>Setor</th><th>Ativa</th><th></th></tr></thead><tbody data-lista="estacao"></tbody></table></div>
+      <form class="cat-novo" data-novo="estacao" autocomplete="off">
+        <input class="input input-bordered input-sm" name="estacao" placeholder="Nova estação" maxlength="30" required>
+        <select class="select select-bordered select-sm" name="setor" data-setores required></select>
+        <button class="btn btn-sm btn-primary" type="submit">Adicionar</button>
+      </form>
+      <div class="cat-novo cat-excluir">
+        <select class="select select-bordered select-sm" data-excluir-setor aria-label="Setor das estações a excluir"></select>
+        <span class="text-xs opacity-70 self-center">Exclui as estações não utilizadas do setor.</span>
+        <button class="btn btn-sm btn-outline btn-error" type="button" data-excluir-todas>Excluir todas</button>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/usuarios/catalogo.js', v='20261207q') }}"></script>
+{% endblock %}

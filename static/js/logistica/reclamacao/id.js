@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
+	const { isDesktopDropEnabled, isAcceptedEvidenceFile, canCompressEvidenceImage, canvasToBlob, renameFileExtension, mergeEvidenceFiles } = window.QAPPEvidencias;   // static/js/common/evidencias.js
 	const screens = ['log-screen-start', 'log-screen-marca', 'log-screen-carro', 'log-screen-versao', 'log-screen-peca', 'log-screen-form'];
 	const stack = [];
 	const itemsPerPage = 50;
@@ -117,11 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	}
 
 	function notify(kind, message) {
-		if (typeof window.showToast === 'function') {
-			window.showToast(kind, message);
-			return;
-		}
-		window.alert(String(message || ''));
+		window.showToast(kind, message);
 	}
 
 	function show(screenId) {
@@ -343,23 +340,6 @@ document.addEventListener('DOMContentLoaded', () => {
 		if (bar) bar.value = 0;
 	}
 
-	function isDesktopDropEnabled() {
-		try {
-			return !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
-		} catch (_) {
-			return false;
-		}
-	}
-
-	function isAcceptedEvidenceFile(file) {
-		return !!(file && /^(image|video)\//i.test(String(file.type || '')));
-	}
-
-	function canCompressEvidenceImage(file) {
-		const type = String(file?.type || '').toLowerCase();
-		return ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(type);
-	}
-
 	function canCompressEvidenceVideo(file) {
 		const type = String(file?.type || '').toLowerCase();
 		return /^video\//i.test(type) &&
@@ -393,20 +373,6 @@ document.addEventListener('DOMContentLoaded', () => {
 			};
 			reader.readAsDataURL(file);
 		});
-	}
-
-	function canvasToBlob(canvas, mimeType, quality) {
-		return new Promise((resolve, reject) => {
-			canvas.toBlob((blob) => {
-				if (blob) resolve(blob);
-				else reject(new Error('Falha ao converter imagem comprimida.'));
-			}, mimeType, quality);
-		});
-	}
-
-	function renameFileExtension(fileName, nextExtension) {
-		const baseName = String(fileName || 'arquivo').replace(/\.[^.]+$/, '');
-		return `${baseName}${nextExtension}`;
 	}
 
 	function waitForMediaEvent(target, eventName) {
@@ -606,20 +572,6 @@ document.addEventListener('DOMContentLoaded', () => {
 		const dataTransfer = new DataTransfer();
 		getEvidenceFiles(inputId).forEach((file) => dataTransfer.items.add(file));
 		input.files = dataTransfer.files;
-	}
-
-	function mergeEvidenceFiles(currentFiles, incomingFiles) {
-		const merged = Array.from(currentFiles || []);
-		Array.from(incomingFiles || []).forEach((file) => {
-			if (!isAcceptedEvidenceFile(file)) return;
-			const alreadyIncluded = merged.some((current) => (
-				current.name === file.name &&
-				current.size === file.size &&
-				current.lastModified === file.lastModified
-			));
-			if (!alreadyIncluded) merged.push(file);
-		});
-		return merged;
 	}
 
 	function renderEvidenceFiles(inputId) {

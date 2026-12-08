@@ -4,11 +4,15 @@
 
 {% block content %}
 <div class="mt-1">
-  <div class="flex items-center gap-2 mb-1">
-    <span class="text-sm opacity-50">Administrativo · Insumos</span>
-  </div>
-  <h1 class="page-title">Entrada / Saida</h1>
-  <p class="opacity-70 mb-4">Movimentacao de entrada e saida de insumos.</p>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-gear"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Administrativo · Insumos</p>
+        <h1>Entrada / Saida</h1>
+      </div>
+    </div>
+  </header>
 
   <div class="card bg-base-100 shadow border border-base-300">
     <div class="card-body text-center space-y-3">
@@ -20,7 +24,7 @@
         >
         <div
           class="w-full px-3 py-2 font-bold tracking-widest text-sm md:text-base text-black rounded-b-lg border border-yellow-400 border-t-0"
-          style="background: repeating-linear-gradient(135deg, #facc15 0 16px, #111827 16px 32px);"
+          style="background: repeating-linear-gradient(135deg, var(--qapp-warning) 0 16px, #111827 16px 32px);"
         >
           <span class="inline-block bg-yellow-300/90 px-2 py-1 rounded">EM CONSTRUCAO</span>
         </div>

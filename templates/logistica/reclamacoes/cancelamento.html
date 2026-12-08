@@ -12,9 +12,16 @@
   data-allow-cancel-after-report="1"
 >
   <div class="flex flex-col gap-4">
+    <header class="rq-head">
+      <div class="rq-head-title">
+        <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-truck"></i></span>
+        <div class="min-w-0">
+          <p class="rq-eyebrow">Logística · Reclamações</p>
+          <h1>Cancelamento</h1>
+        </div>
+      </div>
+    </header>
     <div>
-      <p class="text-sm text-base-content/60">Logística · Reclamações</p>
-      <h1 class="page-title m-0">Cancelamento</h1>
       <p class="text-sm text-base-content/70 mt-1">
         {% if can_manage_all %}
           Você pode cancelar qualquer ID atual de Logística. O registro será marcado como cancelado e terá os dados operacionais zerados.
@@ -121,5 +128,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/sqe/reclamacao/cancelamento.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/sqe/reclamacao/cancelamento.js', v='20261207q') }}"></script>
 {% endblock %}

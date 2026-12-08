@@ -140,14 +140,7 @@
     thead.innerHTML = `<tr>${cells}<th class="w-28">Ações</th></tr>`;
   }
 
-  function escapeHtml(value){
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   function renderRows(){
     const cols = state.columns;
@@ -308,7 +301,7 @@
       const item = state.items.find(x=>x.id === id);
       openModal(item);
     } else if (ev.target.closest('.js-del')){
-      if (!confirm('Excluir este item?')) return;
+      if (!(await window.confirmDialog('Excluir este item?'))) return;
       try{
         const url = `${urls.rowsBase}/rows/${id}`;
         const res = await fetch(url, { method:'DELETE', headers:{ 'Accept':'application/json' }});
@@ -366,7 +359,7 @@
       return;
     }
     const file = toolsFileInput.files[0];
-    const replace = confirm('Substituir conteúdo existente antes de importar? OK = substituir, Cancelar = anexar');
+    const replace = await window.confirmDialog('Substituir o conteúdo existente antes de importar? Confirmar = substituir; Cancelar = anexar aos registros atuais.');
     try{
       const url = `${urls.rowsBase}/import` + (replace ? '?replace=1' : '');
       const fd = new FormData();
@@ -383,7 +376,7 @@
 
   // Clear all
   async function doClearAll(){
-    if (!confirm('Tem certeza que deseja apagar TODOS os registros?')) return;
+    if (!(await window.confirmDialog('Tem certeza que deseja apagar TODOS os registros?'))) return;
     try{
       const url = `${urls.rowsBase}/clear?confirm=1`;
       const res = await fetch(url, { method:'DELETE' });

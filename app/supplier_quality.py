@@ -1,7 +1,6 @@
-"""PPM e Índice de Fornecedor — internacional (Testes DEV).
-
-Fornecedor = marca/montadora (Chery, Changan, Hyundai). Somente leitura dos dados de origem;
-a única gravação é o ajuste de produção / peças por veículo feito na página de PPM.
+"""
+PPM e Índice de Fornecedor — internacional (Testes DEV).
+Somente leitura dos dados de origem, gravação de ajuste de produção/peças por veículo feito na página de PPM.
 
 PPM = peças com defeito (qtde dos BQRs SQE) ÷ peças fornecidas × 1.000.000
       peças fornecidas ≈ veículos produzidos no mês × peças por veículo
@@ -29,15 +28,14 @@ from app.db_sqlite import get_conn, get_db_path, get_schema_lock
 
 BRANDS = ('CHERY', 'CHANGAN', 'HYUNDAI')
 BRAND_LABELS = {'CHERY': 'Chery', 'CHANGAN': 'Changan', 'HYUNDAI': 'Hyundai'}
-QTDE_MAX_VALID = 5000          # quantidade acima disso num único BQR é tratada como erro de digitação
+QTDE_MAX_VALID = 5000          # quantidade acima em único BQR = erro de digitação
 RECURRENCE_DAYS = 180
-PRODUCTION_TABLE = 'bd_testes_dev_ppm_producao'
-BRAND_TABLE = 'bd_testes_dev_ppm_marca'
+from app.schema.schema_qualidade_fornecedor import BRAND_TABLE, PRODUCTION_TABLE, ensure_ajustes_ppm  # noqa: E402
 MONTHS = ('jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez')
 
 # Componentes do índice: peso padrão e como virar nota 0–100.
 #   'faixa': (bom, ruim) — valor <= bom vale 100, >= ruim vale 0, linear no meio.
-#   'taxa': já é um percentual em que 100% = ótimo.
+#   'taxa': percentual 100% = ótimo.
 COMPONENTS = {
     'ppm': {'label': 'PPM', 'peso': 35, 'tipo': 'faixa', 'faixa': (25.0, 150.0), 'unidade': 'PPM'},
     'bqr_mil': {'label': 'BQRs por 1.000 veículos', 'peso': 15, 'tipo': 'faixa', 'faixa': (10.0, 60.0), 'unidade': 'BQR/mil'},
@@ -48,7 +46,7 @@ COMPONENTS = {
 CLASSES = (('A', 80), ('B', 60), ('C', 0))
 
 
-# ---------------------------------------------------------------------------------------------- utilidades
+# utilidades
 
 def norm(value: Any) -> str:
     text = unicodedata.normalize('NFKD', str(value or '').strip().upper()).encode('ascii', 'ignore').decode('ascii')
@@ -87,7 +85,7 @@ def month_label(key: str) -> str:
 
 
 def period_keys(today: date, months: int) -> list[str]:
-    """Últimos N meses FECHADOS (o mês corrente fica fora por estar incompleto)."""
+    # Últimos N meses FECHADOS 
     last = shift(month_key(today), -1)
     return [shift(last, -offset) for offset in range(months - 1, -1, -1)]
 
@@ -113,24 +111,14 @@ def _columns(conn, name: str) -> set[str]:
     return {row[1] for row in conn.execute(f'PRAGMA table_info("{name}")')}
 
 
-# ---------------------------------------------------------------------------------------------- tabelas de ajuste
+# tabelas de ajuste
 
 def ensure_tables() -> None:
-    with get_schema_lock('banco_dados'):
-        conn = get_conn('banco_dados')
-        try:
-            conn.execute(f'''CREATE TABLE IF NOT EXISTS {PRODUCTION_TABLE} (
-                marca TEXT NOT NULL, ano INTEGER NOT NULL, mes INTEGER NOT NULL, veiculos INTEGER NOT NULL,
-                atualizado_em TEXT, atualizado_por TEXT, PRIMARY KEY (marca, ano, mes))''')
-            conn.execute(f'''CREATE TABLE IF NOT EXISTS {BRAND_TABLE} (
-                marca TEXT PRIMARY KEY, pecas_por_veiculo REAL NOT NULL, atualizado_em TEXT, atualizado_por TEXT)''')
-            conn.commit()
-        finally:
-            conn.close()
+    ensure_ajustes_ppm(get_conn)
 
 
 def save_production(marca: str, year: int, month: int, vehicles: int | None, user: str, now: str) -> None:
-    """Grava (ou remove, quando vehicles é None) o ajuste de produção do mês."""
+    # Grava  ajuste de produção do mês
     ensure_tables()
     conn = get_conn('banco_dados')
     try:
@@ -163,7 +151,7 @@ def save_pieces_per_vehicle(marca: str, pieces: float | None, user: str, now: st
         conn.close()
 
 
-# ---------------------------------------------------------------------------------------------- carga
+# carga
 
 def _load_bqrs() -> tuple[list[dict], dict]:
     rows: list[dict] = []
@@ -174,7 +162,7 @@ def _load_bqrs() -> tuple[list[dict], dict]:
             if not _table_exists(conn, table):
                 continue
             cols = _columns(conn, table)
-            pick = lambda col: f'"{col}"' if col in cols else "''"  # noqa: E731
+            pick = lambda col: f'"{col}"' if col in cols else "''" 
             for (bqr, data, marca, modelo, pn, name, qtde, modo, tipo, status) in conn.execute(
                 f'''SELECT {pick('bqr')}, {pick('data')}, {pick('marca')}, {pick('modelo')}, {pick('part_number')},
                            {pick('part_name')}, {pick('qtde')}, {pick('modo_falha')}, {pick('tipo_id')}, {pick('status_registro')}
@@ -210,9 +198,9 @@ def _load_improvements() -> dict[str, dict]:
             if not _table_exists(conn, table):
                 continue
             cols = _columns(conn, table)
-            if 'BQR' not in cols or 'Status Melhoria' not in cols:
+            if 'BQR' not in cols or 'status_melhoria' not in cols:
                 continue
-            for bqr, status in conn.execute(f'SELECT "BQR", "Status Melhoria" FROM "{table}"'):
+            for bqr, status in conn.execute(f'SELECT "BQR", "status_melhoria" FROM "{table}"'):
                 if norm(bqr):
                     result[norm(bqr)] = {'status': str(status or '').strip()}
     finally:
@@ -221,7 +209,7 @@ def _load_improvements() -> dict[str, dict]:
 
 
 def _load_dms_status() -> dict[str, str]:
-    """Status DMS do fornecedor por BQR, pela mesma regra da lista mestra de reposição."""
+    # Status DMS do fornecedor por BQR mesma regra da lista mestra de reposição
     from app.routes.logistica.administrativo.lista_mestra import _lookup_audit_map, _resolve_reposicao_dynamic_values
 
     conn = get_conn('sqe')
@@ -236,7 +224,7 @@ def _load_dms_status() -> dict[str, str]:
 
 
 def _master_pieces() -> tuple[dict[str, float], dict[tuple[str, str], float]]:
-    """Peças por veículo por marca (média das versões) e qtd_carro por (marca, PN)."""
+    # Peças por veículo por marca (média das versões) e qtd_carro por (marca, PN)
     per_version: dict[tuple[str, str], float] = defaultdict(float)
     version_rows: Counter = Counter()
     per_pn: dict[tuple[str, str], float] = {}
@@ -265,7 +253,7 @@ def _master_pieces() -> tuple[dict[str, float], dict[tuple[str, str], float]]:
 
 
 def _load_production() -> tuple[dict[tuple[str, str], dict], dict[str, dict]]:
-    """Produção (marca, mês) e peças/veículo (marca), com a origem de cada valor."""
+    # Produção (marca, mês) e peças/veículo (marca), com a origem de cada valor
     ensure_tables()
     production: dict[tuple[str, str], dict] = {}
     conn = get_conn('financeiro')
@@ -298,8 +286,7 @@ COVERAGE_RATIO = 0.15
 
 
 def sqe_coverage(bqrs: list[dict]) -> set[str]:
-    """Meses em que o SQE tem dados: pelo menos 15% da mediana mensal (todas as marcas internacionais).
-    Meses abaixo disso (ex.: migração do legado) não contam como "zero defeito"."""
+    # Meses em que o SQE: pelo menos 15% da mediana mensal 
     per_month = Counter(row['month'] for row in bqrs)
     if not per_month:
         return set()
@@ -308,7 +295,7 @@ def sqe_coverage(bqrs: list[dict]) -> set[str]:
     return {key for key, count in per_month.items() if count >= COVERAGE_RATIO * median}
 
 
-# ---------------------------------------------------------------------------------------------- cache
+# cache
 
 _CACHE: dict[str, Any] = {'signature': None, 'data': None}
 _LOCK = threading.Lock()
@@ -342,7 +329,6 @@ def load_data() -> dict:
 
 
 def _with_production(data: dict) -> dict:
-    # Produção e ajustes são lidos a cada chamada: mudam pela própria página e são tabelas pequenas.
     production, overrides = _load_production()
     pieces = {}
     for brand in BRANDS:
@@ -355,7 +341,7 @@ def _with_production(data: dict) -> dict:
     return {**data, 'producao': production, 'pecas': pieces}
 
 
-# ---------------------------------------------------------------------------------------------- PPM
+# PPM
 
 def _ppm(defects: float, supplied: float) -> float | None:
     return round(defects / supplied * 1_000_000, 1) if supplied > 0 else None
@@ -377,7 +363,7 @@ def build_ppm(today: date, months: int = 6, brand_filter: str = '', tipo: str = 
     summary = []
     for brand in brands:
         if not any(r['brand'] == brand and r['month'] in keys for r in rows) and not any((brand, k) in data['producao'] for k in keys):
-            continue  # marca sem BQR nem produção no período (ex.: Hyundai, só no legado)
+            continue  # marca sem BQR nem produção no período = legado
         per_piece = data['pecas'][brand]['valor']
         months_out = []
         for key in trend_keys:
@@ -405,7 +391,7 @@ def build_ppm(today: date, months: int = 6, brand_filter: str = '', tipo: str = 
             },
         })
 
-    # PPM por Part Number no período (só meses com produção da marca).
+    # PPM por Part Number no período - meses com produção da marca
     vehicles_by_brand = {s['marca']: s['periodo']['veiculos'] for s in summary}
     covered_months = {(s['marca'], m['key']) for s in summary for m in s['meses'] if m['key'] in keys and m['veiculos'] and m['dados_sqe']}
     parts: dict[tuple[str, str], dict] = {}
@@ -452,7 +438,7 @@ def production_grid(today: date, months: int = 12) -> dict:
     }
 
 
-# ---------------------------------------------------------------------------------------------- índice
+# índice
 
 def component_score(key: str, value: float | None, bands: dict | None = None) -> float | None:
     if value is None:
@@ -483,7 +469,7 @@ def _history(data: dict, brand: str) -> dict:
 
 
 def _brand_components(data: dict, brand: str, keys: list[str], history: dict | None = None) -> dict:
-    keyset = {k for k in keys if k in data['cobertura']}  # meses sem dados do SQE ficam fora
+    keyset = {k for k in keys if k in data['cobertura']}  
     rows = [r for r in data['bqrs'] if r['brand'] == brand and r['month'] in keyset]
     per_piece = data['pecas'][brand]['valor']
     covered = [k for k in keys if (brand, k) in data['producao'] and k in keyset]
@@ -491,7 +477,8 @@ def _brand_components(data: dict, brand: str, keys: list[str], history: dict | N
     covered_rows = [r for r in rows if r['month'] in set(covered)]
     defects = sum(r['qtde'] or 0 for r in covered_rows)
 
-    # Reincidência: mesmo PN + mesmo modo de falha nos RECURRENCE_DAYS anteriores (mesma marca).
+    # Reincidência 
+    # mesmo PN + mesmo modo de falha nos RECURRENCE_DAYS anteriores
     history = history if history is not None else _history(data, brand)
     repeated = 0
     eligible = 0
@@ -559,7 +546,7 @@ def build_index(today: date, months: int = 6) -> dict:
     brands = []
     for brand in BRANDS:
         if not any(r['brand'] == brand and r['month'] in keys for r in data['bqrs']):
-            continue  # sem BQR no período (ex.: Hyundai, só no legado)
+            continue  # sem BQR no período = legado
         history = _history(data, brand)
         current = _brand_components(data, brand, keys, history)
         previous = _brand_components(data, brand, previous_keys, history)

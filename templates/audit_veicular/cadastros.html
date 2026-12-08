@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}Cadastros da Auditoria{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261205a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/audit_veicular.css', v='20261207k') }}">
+<div id="aud-cadastros" class="ust"
+  data-api="{{ url_for('main.auditoria_api_cadastros_admin') }}"
+  data-gravar="{{ url_for('main.auditoria_api_cadastros_admin_gravar') }}"
+  data-traducao-status="{{ url_for('main.auditoria_api_traducao_status') }}" data-traducao-atualizar="{{ url_for('main.auditoria_api_traducao_atualizar') }}">
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-sliders"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Auditoria</p>
+        <h1>Cadastros e regras</h1>
+        <p class="text-xs opacity-70 m-0">Tudo o que muda o cálculo fica aqui, com histórico de alteração.</p>
+      </div>
+    </div>
+    <div class="rq-head-actions">{% include 'audit_veicular/_idioma.html' %}<button type="button" class="btn btn-sm btn-outline gap-2" data-atualizar-traducoes hidden><i class="bi bi-translate" aria-hidden="true"></i> <span data-atualizar-rotulo>Atualizar traduções</span></button></div>
+  </header>
+  <section class="ust-panel">
+    <div class="aud-abas" role="tablist" data-abas>
+      <button type="button" role="tab" data-aba="metas">Metas e parâmetros</button>
+      <button type="button" role="tab" data-aba="departamentos">Departamentos</button>
+      <button type="button" role="tab" data-aba="tipos">Tipos de defeito</button>
+      <button type="button" role="tab" data-aba="pecas">Peças</button>
+      <button type="button" role="tab" data-aba="pontos">Pontos e limites</button>
+      <button type="button" role="tab" data-aba="historico">Histórico</button>
+    </div>
+    <div class="aud-corpo" data-corpo></div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/audit_veicular/idiomas.js', v='20261207h') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/i18n.js', v='20261207b') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/comum.js', v='20261207q') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/cadastros.js', v='20261207h') }}"></script>
+{% endblock %}

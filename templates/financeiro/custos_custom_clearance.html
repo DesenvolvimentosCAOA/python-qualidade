@@ -1,40 +1,42 @@
 {% extends 'base.html' %}
 
-{% block title %}Custos de Custom Clearance{% endblock %}
+{% block title %}Custos - Custom Clearance{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/financeiro/custos.css', v='20261205a') }}">
 <style>
-  .clearance-debit-table { border-collapse: collapse; font-size: .78rem; }
+  .clearance-debit-table { border-collapse: collapse; font-size: .78rem; background: #fff; color: #111827; }
   .clearance-debit-table th,
   .clearance-debit-table td { border: 1px solid #1f2937; padding: .48rem .55rem; }
   .clearance-debit-table th { background: #f4b183; color: #111827; text-align: center; font-weight: 800; }
   .clearance-debit-table .clearance-debit-intro td { height: 7.5rem; padding-top: 1.15rem; padding-bottom: 1.15rem; }
   .clearance-debit-table .clearance-debit-amount td { background: #f4b183; color: #111827; font-weight: 900; }
   .clearance-debit-value { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .clearance-debit-rate { vertical-align: middle; text-align: center; background: var(--color-base-100, #fff); color: var(--color-base-content, #111827); }
+    .clearance-debit-rate { vertical-align: middle; text-align: center; background: #fff; color: #111827; }
 </style>
 <main
   id="custom-clearance-root"
-  class="mx-auto w-full max-w-[1760px] space-y-4 px-3 py-5 sm:px-5 lg:px-7"
+  class="fin-page space-y-4"
   data-data-url="{{ url_for('main.financeiro_custos_custom_clearance_data') }}"
   data-costs-url="{{ url_for('main.financeiro_custos_custom_clearance_create') }}"
   data-dollar-rate-url="{{ url_for('main.financeiro_custos_custom_clearance_dollar_rate') }}"
 >
-  <header class="navbar min-h-0 flex-wrap gap-4 rounded-lg border border-base-300 bg-base-100 px-4 py-3 shadow-sm">
-    <div class="flex min-w-0 flex-1 items-center gap-3">
-      <span class="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><i class="bi bi-receipt-cutoff text-xl" aria-hidden="true"></i></span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">receipt_long</span></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-wider text-base-content/55">Financeiro · Custos - Não Qualidade</p>
-        <h1 class="text-2xl font-black">Custos de Custom Clearance</h1>
-        <p class="text-sm text-base-content/60">Controle financeiro dos custos aduaneiros por lote claim e BL-HAWB.</p>
+        <p class="rq-eyebrow">Financeiro · Custos - Não Qualidade</p>
+        <h1>Custos - Custom Clearance</h1>
       </div>
     </div>
-    <button id="clearance-refresh" type="button" class="btn btn-outline btn-sm gap-2"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar</button>
+    <div class="rq-head-actions">
+      <button id="clearance-refresh" type="button" class="btn btn-outline btn-sm gap-2"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar</button>
+    </div>
   </header>
 
-  <nav class="card border border-base-300 bg-base-100 shadow-sm" aria-label="Visões de Custom Clearance">
+  <nav class="fin-panel" aria-label="Visões de Custom Clearance">
     <div class="card-body flex-row items-center justify-between gap-3 overflow-x-auto p-2">
-      <div class="tabs tabs-bordered min-w-max" role="tablist">
+      <div class="fin-tabs tabs tabs-bordered min-w-max" role="tablist">
         <button type="button" class="tab tab-active font-bold" data-clearance-tab="debit" role="tab" aria-selected="true">Debit Note</button>
         <button type="button" class="tab font-bold" data-clearance-tab="costs" role="tab" aria-selected="false">Custos</button>
       </div>
@@ -42,7 +44,7 @@
     </div>
   </nav>
 
-  <section class="card border border-base-300 bg-base-100 shadow-sm">
+  <section class="fin-panel">
     <div class="card-body gap-4 p-4 lg:flex-row lg:items-end">
       <div>
         <span class="label-text mb-1 block text-xs font-semibold">Marca</span>
@@ -64,19 +66,19 @@
 
   <div id="clearance-feedback" class="alert hidden" role="status"></div>
 
-  <section id="clearance-loading" class="card min-h-72 place-items-center border border-base-300 bg-base-100 shadow-sm">
+  <section id="clearance-loading" class="fin-panel grid min-h-72 place-items-center">
     <div class="text-center"><span class="loading loading-spinner loading-lg text-primary"></span><p class="mt-3 text-sm text-base-content/55">Carregando custos...</p></div>
   </section>
 
   <div id="clearance-content" class="hidden space-y-4">
-    <section class="stats stats-vertical w-full border border-base-300 bg-base-100 shadow-sm md:stats-horizontal">
-      <div class="stat"><div class="stat-title">Registros de custo</div><div id="clearance-stat-records" class="stat-value text-2xl">0</div><div class="stat-desc">Linhas cadastradas manualmente</div></div>
-      <div class="stat"><div class="stat-title">Lotes Claim</div><div id="clearance-stat-claims" class="stat-value text-2xl">0</div><div class="stat-desc">Agrupamentos da Debit Note</div></div>
-      <div class="stat"><div class="stat-title">Total em reais</div><div id="clearance-stat-brl" class="stat-value text-2xl text-success">R$ 0,00</div><div class="stat-desc">Soma das despesas aduaneiras</div></div>
-      <div class="stat"><div class="stat-title">Total convertido</div><div id="clearance-stat-usd" class="stat-value text-2xl text-primary">US$ 0,00</div><div id="clearance-stat-rate" class="stat-desc">Cadastre uma cotação</div></div>
+    <section class="qk-grid" aria-label="Resumo de custos">
+      <article class="qk"><span class="qk-label">Registros de custo</span><strong class="qk-value" id="clearance-stat-records">0</strong><small class="qk-hint">Linhas cadastradas manualmente</small></article>
+      <article class="qk"><span class="qk-label">Lotes Claim</span><strong class="qk-value" id="clearance-stat-claims">0</strong><small class="qk-hint">Agrupamentos da Debit Note</small></article>
+      <article class="qk" data-tone="success"><span class="qk-label">Total em reais</span><strong class="qk-value" id="clearance-stat-brl">R$ 0,00</strong><small class="qk-hint">Soma das despesas aduaneiras</small></article>
+      <article class="qk" data-tone="primary"><span class="qk-label">Total convertido</span><strong class="qk-value" id="clearance-stat-usd">US$ 0,00</strong><small class="qk-hint" id="clearance-stat-rate">Cadastre uma cotação</small></article>
     </section>
 
-    <section id="clearance-dollar-panel" class="card border border-base-300 bg-base-100 shadow-sm">
+    <section id="clearance-dollar-panel" class="fin-panel">
       <div class="card-body gap-4 p-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
           <p class="font-bold">Cotação da Debit Note</p>
@@ -91,9 +93,9 @@
       </div>
     </section>
 
-    <section class="card overflow-hidden border border-base-300 bg-base-100 shadow-sm">
-      <div class="flex flex-col gap-2 border-b border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <div><h2 id="clearance-table-title" class="font-black">Debit Note</h2><p id="clearance-table-context" class="text-xs text-base-content/55">Consolidação por Lote Claim</p></div>
+    <section class="fin-panel overflow-hidden">
+      <div class="fin-panel-head">
+        <div><h2 id="clearance-table-title" class="fin-panel-title">Debit Note</h2><p id="clearance-table-context" class="fin-panel-sub">Consolidação por Lote Claim</p></div>
         <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
           <label id="clearance-claim-control" class="form-control hidden w-full sm:w-72">
             <span class="label-text mb-1 text-xs font-semibold">Lote Claim da Debit Note</span>
@@ -104,7 +106,7 @@
       </div>
       <div id="clearance-table-wrap" class="max-h-[68vh] overflow-auto">
         <table class="table table-sm table-zebra w-full min-w-max">
-          <thead id="clearance-table-head" class="sticky top-0 z-10 bg-base-200"></thead>
+          <thead id="clearance-table-head" class="sticky top-0 z-10"></thead>
           <tbody id="clearance-table-body"></tbody>
         </table>
       </div>
@@ -143,8 +145,8 @@
         </div>
 
         <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div class="stat rounded-lg border border-base-300 bg-base-200/40 p-4"><div class="stat-title">Total</div><div id="clearance-form-total-brl" class="stat-value text-2xl text-success">R$ 0,00</div></div>
-          <div class="stat rounded-lg border border-base-300 bg-base-200/40 p-4"><div class="stat-title">Total (USD)</div><div id="clearance-form-total-usd" class="stat-value text-2xl text-primary">US$ 0,00</div><div id="clearance-form-rate" class="stat-desc">Sem cotação selecionada</div></div>
+          <article class="qk" data-tone="success"><span class="qk-label">Total</span><strong class="qk-value" id="clearance-form-total-brl">R$ 0,00</strong></article>
+          <article class="qk" data-tone="primary"><span class="qk-label">Total (USD)</span><strong class="qk-value" id="clearance-form-total-usd">US$ 0,00</strong><small class="qk-hint" id="clearance-form-rate">Sem cotação selecionada</small></article>
         </div>
       </div>
 
@@ -155,4 +157,4 @@
 </dialog>
 {% endblock %}
 
-{% block scripts %}<script defer src="{{ url_for('static', filename='js/financeiro/custos_custom_clearance.js') }}?v=20260731b"></script>{% endblock %}
+{% block scripts %}<script defer src="{{ url_for('static', filename='js/financeiro/custos_custom_clearance.js') }}?v=20261207q"></script>{% endblock %}

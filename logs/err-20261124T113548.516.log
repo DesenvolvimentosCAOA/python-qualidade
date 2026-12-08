@@ -1,2 +1,0 @@
-2026-11-24 11:35:48.516: C:\QAPP\.venv\Lib\site-packages\openpyxl\styles\stylesheet.py:237: UserWarning: Workbook contains no default style, apply openpyxl's default
-2026-11-24 11:35:48.516:   warn("Workbook contains no default style, apply openpyxl's default")

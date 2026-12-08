@@ -23,21 +23,26 @@
 {%- endmacro %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboards/acompanhamento_colaboradores.css', v='20261105') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboards/acompanhamento_colaboradores.css', v='20261205a') }}">
 {% set t = report.team %}
 {% set q = dict(inicio=start, fim=end, turno=filters.turno, predio=filters.building, colaborador=filters.search, ordem=report.sort, cargo=report.selected_cargos) %}
 <div id="collab-dashboard" class="w-full min-w-0 space-y-4 pb-8">
-  <header class="cd-head">
-    <div>
-      <p class="cd-eyebrow">Dashboards · SQE</p>
-      <h1>Acompanhamento - Inspetores e Recuperadores</h1>
-      <p class="text-sm text-base-content/65">{{ start_label }}{% if start_label != end_label %} a {{ end_label }}{% endif %} · {{ report.span }} dia(s) · horas apontadas, lançamentos, rotas, atendimentos e acessos</p>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Dashboards · SQE</p>
+        <h1>Acompanhamento - Inspetores e Recuperadores</h1>
+        <div class="rq-sub">{{ start_label }}{% if start_label != end_label %} a {{ end_label }}{% endif %} · {{ report.span }} dia(s) · horas apontadas, lançamentos, rotas, atendimentos e acessos</div>
+      </div>
     </div>
-    <nav class="cd-period" aria-label="Períodos rápidos">
-      {% for label, p_start, p_end in presets %}
-      <a class="btn btn-xs {{ 'btn-primary' if p_start == start and p_end == end else 'btn-ghost' }}" href="{{ url_for('main.dashboards_acompanhamento_colaboradores', **dict(q, inicio=p_start, fim=p_end, funcao=report.selected_role)) }}">{{ label }}</a>
-      {% endfor %}
-    </nav>
+    <div class="rq-head-actions">
+      <nav class="cd-period" aria-label="Períodos rápidos">
+        {% for label, p_start, p_end in presets %}
+        <a class="btn btn-xs {{ 'btn-primary' if p_start == start and p_end == end else 'btn-ghost' }}" href="{{ url_for('main.dashboards_acompanhamento_colaboradores', **dict(q, inicio=p_start, fim=p_end, funcao=report.selected_role)) }}">{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
   </header>
 
   <form method="get" class="cd-filters" aria-label="Filtros">
@@ -66,21 +71,21 @@
   </form>
   {% if error %}<div class="alert alert-warning" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>{{ error }}</span></div>{% endif %}
 
-  <section class="cd-kpis" aria-label="Indicadores da equipe">
-    <div class="cd-kpi cd-kpi-wide" style="--tone:oklch(var(--p))">
-      <span>Horas apontadas <i class="bi bi-stopwatch" aria-hidden="true"></i></span>
-      <strong>{{ fmt_hours(t.hours) }}</strong>
+  <section class="qk-grid" aria-label="Indicadores da equipe">
+    <article class="qk is-wide" style="--qk-tone:oklch(var(--p))">
+      <span class="qk-label"><i class="bi bi-stopwatch" aria-hidden="true"></i>Horas apontadas</span>
+      <strong class="qk-value">{{ fmt_hours(t.hours) }}</strong>
       <span class="cd-mix mt-2" aria-hidden="true"><span style="width:100%">{% for kind in timed_kinds %}{% if t.kind_hours[kind] %}<i style="--tone:var(--{{ kind }});width:{{ (t.kind_hours[kind] / t.hours * 100)|round(1) }}%"></i>{% endif %}{% endfor %}</span></span>
-      <ul class="cd-kpi-split">{% for kind in timed_kinds %}<li style="--tone:var(--{{ kind }})"><i></i>{{ kind_labels[kind] }} <b>{{ fmt_hours(t.kind_hours[kind]) }}</b></li>{% endfor %}</ul>
-      <small>Mediana {{ fmt_hours(t.median_hours_per_day) }} por dia com lançamento · {{ t.with_launch }}/{{ t.people }} pessoa(s) com lançamento</small>
-    </div>
-    <div class="cd-kpi" style="--tone:var(--inspecao)"><span>Inspeções <i class="bi bi-clipboard-check" aria-hidden="true"></i></span><strong>{{ fmt_num(t.counts.inspecao) }}</strong><small>{{ fmt_num(t.inspected) }} peças · {{ fmt_num(t.ng) }} NG{% if t.ng_pct is not none %} ({{ fmt_num(t.ng_pct, 1) }}%){% endif %}</small></div>
-    <div class="cd-kpi" style="--tone:var(--retrabalho)"><span>Retrabalhos <i class="bi bi-tools" aria-hidden="true"></i></span><strong>{{ fmt_num(t.counts.retrabalho) }}</strong><small>{{ fmt_num(t.reworked) }} peças retrabalhadas</small></div>
-    <div class="cd-kpi" style="--tone:var(--rota)"><span>Rotas <i class="bi bi-signpost-split" aria-hidden="true"></i></span><strong>{{ fmt_num(t.counts.rota) }}</strong><small>{{ fmt_num(t.rota_pieces) }} peças · {{ fmt_num(t.rota_ng) }} NG{% if t.rota_ng_pct is not none %} ({{ fmt_num(t.rota_ng_pct, 1) }}%){% endif %}<br>{{ t.rota_ng_routes }} rota(s) NG{% if t.rota_open %} · {{ t.rota_open }} em andamento{% endif %}</small></div>
-    <div class="cd-kpi" style="--tone:var(--atendimento)"><span>Atend. Linha <i class="bi bi-megaphone" aria-hidden="true"></i></span><strong>{{ fmt_num(t.counts.atendimento) }}</strong><small>{{ t.procedentes }} procedente(s){% if t.procedentes_pct is not none %} ({{ fmt_num(t.procedentes_pct, 0) }}%){% endif %}<br>{{ fmt_num(t.atend_avg_min, 0) }} min em média</small></div>
-    <div class="cd-kpi" style="--tone:var(--amostrais)"><span>Amostrais <i class="bi bi-bullseye" aria-hidden="true"></i></span><strong>{{ fmt_num(t.counts.amostrais) }}</strong><small>lançamentos no período</small></div>
-    <div class="cd-kpi" style="--tone:var(--bqr)"><span>BQRs <i class="bi bi-file-earmark-text" aria-hidden="true"></i></span><strong>{{ fmt_num(t.counts.bqr) }}</strong><small>emitidos, sem cancelados</small></div>
-    <div class="cd-kpi cd-kpi-span2" style="--tone:var(--tone-today)"><span>Acessos <i class="bi bi-door-open" aria-hidden="true"></i></span><strong>{{ t.access_today }} / {{ t.people }}</strong><small>acessaram hoje · {{ t.access_stale }} há 3+ dias ou nunca<br>{{ fmt_num(t.logins) }} login(s) · {{ fmt_num(t.avg_access_days, 1) }} dia(s) com acesso por pessoa</small></div>
+      <ul class="qk-split">{% for kind in timed_kinds %}<li style="--qk-tone:var(--{{ kind }})"><i></i>{{ kind_labels[kind] }} <b>{{ fmt_hours(t.kind_hours[kind]) }}</b></li>{% endfor %}</ul>
+      <small class="qk-hint is-wrap">Mediana {{ fmt_hours(t.median_hours_per_day) }} por dia com lançamento · {{ t.with_launch }}/{{ t.people }} pessoa(s) com lançamento</small>
+    </article>
+    <article class="qk" style="--qk-tone:var(--inspecao)"><span class="qk-label"><i class="bi bi-clipboard-check" aria-hidden="true"></i>Inspeções</span><strong class="qk-value">{{ fmt_num(t.counts.inspecao) }}</strong><small class="qk-hint is-wrap">{{ fmt_num(t.inspected) }} peças · {{ fmt_num(t.ng) }} NG{% if t.ng_pct is not none %} ({{ fmt_num(t.ng_pct, 1) }}%){% endif %}</small></article>
+    <article class="qk" style="--qk-tone:var(--retrabalho)"><span class="qk-label"><i class="bi bi-tools" aria-hidden="true"></i>Retrabalhos</span><strong class="qk-value">{{ fmt_num(t.counts.retrabalho) }}</strong><small class="qk-hint is-wrap">{{ fmt_num(t.reworked) }} peças retrabalhadas</small></article>
+    <article class="qk" style="--qk-tone:var(--rota)"><span class="qk-label"><i class="bi bi-signpost-split" aria-hidden="true"></i>Rotas</span><strong class="qk-value">{{ fmt_num(t.counts.rota) }}</strong><small class="qk-hint is-wrap">{{ fmt_num(t.rota_pieces) }} peças · {{ fmt_num(t.rota_ng) }} NG{% if t.rota_ng_pct is not none %} ({{ fmt_num(t.rota_ng_pct, 1) }}%){% endif %}<br>{{ t.rota_ng_routes }} rota(s) NG{% if t.rota_open %} · {{ t.rota_open }} em andamento{% endif %}</small></article>
+    <article class="qk" style="--qk-tone:var(--atendimento)"><span class="qk-label"><i class="bi bi-megaphone" aria-hidden="true"></i>Atend. Linha</span><strong class="qk-value">{{ fmt_num(t.counts.atendimento) }}</strong><small class="qk-hint is-wrap">{{ t.procedentes }} procedente(s){% if t.procedentes_pct is not none %} ({{ fmt_num(t.procedentes_pct, 0) }}%){% endif %}<br>{{ fmt_num(t.atend_avg_min, 0) }} min em média</small></article>
+    <article class="qk" style="--qk-tone:var(--amostrais)"><span class="qk-label"><i class="bi bi-bullseye" aria-hidden="true"></i>Amostrais</span><strong class="qk-value">{{ fmt_num(t.counts.amostrais) }}</strong><small class="qk-hint is-wrap">lançamentos no período</small></article>
+    <article class="qk" style="--qk-tone:var(--bqr)"><span class="qk-label"><i class="bi bi-file-earmark-text" aria-hidden="true"></i>BQRs</span><strong class="qk-value">{{ fmt_num(t.counts.bqr) }}</strong><small class="qk-hint is-wrap">emitidos, sem cancelados</small></article>
+    <article class="qk is-wide" style="--qk-tone:var(--tone-today)"><span class="qk-label"><i class="bi bi-door-open" aria-hidden="true"></i>Acessos</span><strong class="qk-value">{{ t.access_today }} / {{ t.people }}</strong><small class="qk-hint is-wrap">acessaram hoje · {{ t.access_stale }} há 3+ dias ou nunca<br>{{ fmt_num(t.logins) }} login(s) · {{ fmt_num(t.avg_access_days, 1) }} dia(s) com acesso por pessoa</small></article>
   </section>
   <p class="cd-note">
     <span><i class="bi bi-info-circle" aria-hidden="true"></i> Horas apontadas: inspeção e retrabalho = quantidade × tempo padrão por peça (regra de Custos Não Qualidade); rotas = tempo cronometrado do início ao encerramento; atendimento = tempo informado. Não é registro de ponto.</span>
@@ -243,7 +248,7 @@
       <form method="dialog"><button class="btn btn-ghost btn-sm btn-square" aria-label="Fechar" title="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button></form>
     </div>
     <div class="cd-modal-body">
-      <div id="cd-modal-kpis" class="cd-modal-kpis"></div>
+      <div id="cd-modal-kpis" class="qk-grid is-compact mb-4"></div>
       <h4 class="cd-modal-h">Por dia</h4>
       <div class="cd-modal-table"><table class="table table-xs"><thead><tr><th>Data</th><th>Acesso</th><th class="text-right">Logins</th><th class="text-right">Horas</th>{% for kind in kinds %}<th class="text-right">{{ kind_labels[kind] }}</th>{% endfor %}</tr></thead><tbody id="cd-modal-days"></tbody></table></div>
       <div class="cd-modal-h flex flex-wrap items-center justify-between gap-2">
@@ -369,7 +374,7 @@
       document.getElementById('cd-modal-sub').textContent = p.last_access
         ? `Último acesso: ${p.last_access}${p.days_without_access ? ` (${p.days_without_access} dia(s) atrás)` : ''}`
         : 'Sem registro de acesso';
-      const kpi = (label, value, sub, kind) => `<div${kind ? ` style="--tone:var(--${kind})"` : ''}><span>${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(sub)}</small></div>`;
+      const kpi = (label, value, sub, kind) => `<article class="qk"${kind ? ` style="--qk-tone:var(--${kind})"` : ''}><span class="qk-label">${esc(label)}</span><strong class="qk-value">${esc(value)}</strong><small class="qk-hint is-wrap">${esc(sub)}</small></article>`;
       document.getElementById('cd-modal-kpis').innerHTML = [
         kpi('Horas apontadas', p.launches ? p.hours : '—', `${p.hours_per_day} por dia · ${p.active_days}/${p.span} dias · janela média ${p.window}`),
         kpi('Inspeção', `${p.counts.inspecao} lanç.`, p.inspected ? `${p.kind_hours.inspecao} · ${num(p.inspected)} pç · ${num(p.ng)} NG (${p.ng_pct}%) · ${p.insp_rate} pç/h` : 'sem inspeções', 'inspecao'),

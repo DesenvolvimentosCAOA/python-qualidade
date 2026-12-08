@@ -8,7 +8,7 @@
   const state = { ppm: null, grid: null, req: 0 };
   const COLORS = ['s0', 's1', 's2'];
 
-  const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const esc = window.QAPP.esc;
   const fmt = (v, d = 0) => (v == null ? '—' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: d, minimumFractionDigits: d }));
   const toast = (kind, msg, ms) => { if (typeof window.showToast === 'function') window.showToast(kind, msg, ms); };
   const ask = (msg) => (typeof window.confirmDialog === 'function' ? window.confirmDialog(msg) : Promise.resolve(false));

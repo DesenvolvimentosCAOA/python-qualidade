@@ -10,19 +10,21 @@
      data-brand-changan="{{ url_for('static', filename='img/brands/changan.png') }}"
      data-brand-hyundai="{{ url_for('static', filename='img/brands/hyundai.png') }}">
 
-  <header class="cp-head">
-    <div class="cp-head-title">
-      <span class="cp-head-icon" aria-hidden="true"><i class="bi bi-upc-scan"></i></span>
-      <div>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-upc-scan"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">SQE · Reclamações</p>
         <h1>Consulta de peças</h1>
-        <p>Catálogo da base Master: Part Number, nomes e aplicação por versão e estação.</p>
       </div>
     </div>
-    <dl class="cp-stats" aria-label="Resumo do catálogo">
+    <div class="rq-head-actions">
+      <dl class="cp-stats" aria-label="Resumo do catálogo">
       <div><dt>Peças</dt><dd id="stat-total">—</dd></div>
       <div><dt>Com imagem</dt><dd id="stat-image">—</dd></div>
       <div><dt>Nacionais</dt><dd id="stat-nacional">—</dd></div>
     </dl>
+    </div>
   </header>
 
   <section class="cp-search" role="search" aria-label="Buscar e filtrar peças">
@@ -122,5 +124,5 @@
 
 {% block scripts %}
   {{ super() }}
-  <script src="{{ url_for('static', filename='js/sqe/reclamacao/pecas.js') }}?v=20261013a"></script>
+  <script src="{{ url_for('static', filename='js/sqe/reclamacao/pecas.js') }}?v=20261207q"></script>
 {% endblock %}

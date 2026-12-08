@@ -3,18 +3,21 @@
 {% block title %}Controle de Melhorias | Dashboards{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboards/controle_melhorias.css', v='20261009a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboards/controle_melhorias.css', v='20261205a') }}">
 <div id="melhorias-root" class="cm-page" data-scope="{{ data_scope }}">
-  <header class="cm-head">
-    <div class="cm-head-title">
-      <span class="cm-head-icon" aria-hidden="true"><i class="bi bi-lightbulb"></i></span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-lightbulb"></i></span>
       <div class="min-w-0">
+        <p class="rq-eyebrow">Dashboards · SQE</p>
         <h1>Controle de Melhorias</h1>
-        <p class="cm-head-meta">Base {{ data_scope_label }} · atualizado em {{ generated_at }} · <span id="cm-period-label">Últimos 12 meses</span></p>
+        <div class="rq-sub"><p class="cm-head-meta">Base {{ data_scope_label }} · atualizado em {{ generated_at }} · <span id="cm-period-label">Últimos 12 meses</span></p></div>
       </div>
     </div>
-    <div class="cm-head-actions">
+    <div class="rq-head-actions">
+      <div class="cm-head-actions">
       <a class="btn btn-ghost btn-sm gap-2" href="{{ url_for('main.sq_lista_mestra_melhoria') }}"><i class="bi bi-table" aria-hidden="true"></i>Lista mestra</a>
+    </div>
     </div>
   </header>
 
@@ -31,36 +34,36 @@
     <p id="cm-notice" class="cm-notice hidden" role="status"></p>
   </section>
 
-  <section class="cm-kpis" aria-label="Indicadores do período">
-    <article class="cm-kpi" style="--cm-accent: var(--cm-primary)">
-      <span class="cm-kpi-label"><i class="bi bi-folder-plus" aria-hidden="true"></i>BQRs abertos</span>
-      <strong id="cm-kpi-opened">0</strong>
-      <small id="cm-kpi-opened-sub">no período</small>
+  <section class="qk-grid" aria-label="Indicadores do período">
+    <article class="qk" data-tone="primary">
+      <span class="qk-label"><i class="bi bi-folder-plus" aria-hidden="true"></i>BQRs abertos</span>
+      <strong class="qk-value" id="cm-kpi-opened">0</strong>
+      <small class="qk-hint" id="cm-kpi-opened-sub">no período</small>
     </article>
-    <article class="cm-kpi" style="--cm-accent: var(--cm-completed)">
-      <span class="cm-kpi-label"><i class="bi bi-check2-circle" aria-hidden="true"></i>Concluídos</span>
-      <strong id="cm-kpi-completed">0</strong>
-      <small id="cm-kpi-completed-sub">0% dos abertos</small>
+    <article class="qk" data-tone="success">
+      <span class="qk-label"><i class="bi bi-check2-circle" aria-hidden="true"></i>Concluídos</span>
+      <strong class="qk-value" id="cm-kpi-completed">0</strong>
+      <small class="qk-hint" id="cm-kpi-completed-sub">0% dos abertos</small>
     </article>
-    <article class="cm-kpi" style="--cm-accent: var(--cm-sent)">
-      <span class="cm-kpi-label"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>Em curso</span>
-      <strong id="cm-kpi-progress">0</strong>
-      <small id="cm-kpi-progress-sub">Enviado e Validação BP</small>
+    <article class="qk" data-tone="info">
+      <span class="qk-label"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>Em curso</span>
+      <strong class="qk-value" id="cm-kpi-progress">0</strong>
+      <small class="qk-hint" id="cm-kpi-progress-sub">Enviado e Validação BP</small>
     </article>
-    <article class="cm-kpi" style="--cm-accent: var(--cm-pending)">
-      <span class="cm-kpi-label"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Para enviar</span>
-      <strong id="cm-kpi-pending">0</strong>
-      <small>Aguardando envio ao fornecedor</small>
+    <article class="qk" data-tone="warning">
+      <span class="qk-label"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Para enviar</span>
+      <strong class="qk-value" id="cm-kpi-pending">0</strong>
+      <small class="qk-hint">Aguardando envio ao fornecedor</small>
     </article>
-    <article class="cm-kpi" style="--cm-accent: var(--cm-overdue)">
-      <span class="cm-kpi-label"><i class="bi bi-alarm" aria-hidden="true"></i>Atrasados</span>
-      <strong id="cm-kpi-overdue">0</strong>
-      <small>E-mail sem resposta há mais de {{ overdue_days }} dias</small>
+    <article class="qk" data-tone="error">
+      <span class="qk-label"><i class="bi bi-alarm" aria-hidden="true"></i>Atrasados</span>
+      <strong class="qk-value" id="cm-kpi-overdue">0</strong>
+      <small class="qk-hint">E-mail sem resposta há mais de {{ overdue_days }} dias</small>
     </article>
-    <article class="cm-kpi" style="--cm-accent: var(--cm-validation)">
-      <span class="cm-kpi-label"><i class="bi bi-stopwatch" aria-hidden="true"></i>Tempo de resposta</span>
-      <strong id="cm-kpi-response">—</strong>
-      <small id="cm-kpi-response-sub">média entre e-mail e resposta</small>
+    <article class="qk" data-tone="secondary">
+      <span class="qk-label"><i class="bi bi-stopwatch" aria-hidden="true"></i>Tempo de resposta</span>
+      <strong class="qk-value" id="cm-kpi-response">—</strong>
+      <small class="qk-hint" id="cm-kpi-response-sub">média entre e-mail e resposta</small>
     </article>
   </section>
 
@@ -141,7 +144,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='vendor/chartjs/4.4.1/chart.umd.min.js') }}"></script>
 <script id="cm-data" type="application/json">{{ {'items': items, 'brands': brands, 'today': today, 'scope': data_scope} | tojson }}</script>
-<script defer src="{{ url_for('static', filename='js/dashboards/sqe/controle_melhorias.js', v='20261009a') }}"></script>
+<script defer src="{{ url_for('static', filename='js/dashboards/sqe/controle_melhorias.js', v='20261207q') }}"></script>
 {% endblock %}

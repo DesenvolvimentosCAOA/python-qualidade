@@ -810,12 +810,7 @@
 
   function toast(message, colorClass = 'blue') {
     const kind = colorClass === 'red' ? 'error' : colorClass === 'green' ? 'success' : colorClass === 'yellow' ? 'warning' : 'info';
-    if (window.showToast) {
-      showToast(kind, message);
-      return;
-    }
-    // Fallback: basic alert
-    alert(message);
+    window.showToast(kind, message);
   }
 
   window.lancamentoResetToStart = () => resetToStart();
@@ -1070,7 +1065,7 @@ return '';
       confirmationLines.push(`Quantidade Total: ${String(Number(quantidadeOk || 0) + Number(quantidadeNg || 0))}`);
     }
 
-    if (!window.confirm(confirmationLines.join('\n'))) {
+    if (!(await window.confirmDialog(confirmationLines.join('\n')))) {
       return;
     }
 

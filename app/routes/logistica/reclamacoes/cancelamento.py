@@ -1,6 +1,3 @@
-import re
-import unicodedata
-from datetime import datetime
 
 from flask import jsonify, render_template, request
 
@@ -10,23 +7,17 @@ from app.routes.sqe.reclamacoes.pendencias import _can_manage_all_current_ids, _
 from ..administrativo.relatorios import _ensure_relatorio_status_table
 
 from .id import _get_conn, _get_logged_user_colaborador, _get_logged_username, ensure_id_logistica_tables
+from app.common.paging import paginate_items as _paginate_items, parse_int_arg as _parse_int_arg, page_payload
+from app.common.reclamacoes import normalize_cancel_action as _normalize_cancel_action, CANCEL_ACTION_CANCELAR
+from app.services.logistica.reclamacoes.cancelamento import (
+    _apply_reclamacao_filters,
+    _find_log_c_bqrs_with_dms,
+    _is_log_c_tipo,
+    _normalize_bqr_token,
+)
+from app.services.logistica.reclamacoes import cancelamento as _servico, cancelamento_acao
+from app.web import json_error
 
-
-CANCEL_ACTION_CANCELAR = 'CANCELAR'
-CANCEL_ACTION_RETORNAR_PRODUCAO = 'RETORNAR_PRODUCAO'
-CANCEL_ACTION_RETRABALHO = 'RETRABALHO'
-
-CANCEL_ACTION_LABELS = {
-    CANCEL_ACTION_CANCELAR: 'Cancelar',
-    CANCEL_ACTION_RETORNAR_PRODUCAO: 'Retornar a produção',
-    CANCEL_ACTION_RETRABALHO: 'Retrabalho',
-}
-
-CANCEL_ACTION_FIELD_VALUES = {
-    CANCEL_ACTION_CANCELAR: 'Cancelado',
-    CANCEL_ACTION_RETORNAR_PRODUCAO: 'Retornar a produção',
-    CANCEL_ACTION_RETRABALHO: 'Retrabalho',
-}
 
 DATE_PARSE_FORMATS = (
     '%Y-%m-%d',
@@ -37,62 +28,15 @@ DATE_PARSE_FORMATS = (
     '%d/%m/%Y %H:%M:%S',
 )
 
-MASTER_REPOSICAO_TABLE = 'bd_log_lm_reposicao'
+def _mark_master_cancelled(cur, bqr: str) -> None:
+    # import tardio: lista_mestra importa o pacote de reclamacoes
+    from app.routes.logistica.administrativo.lista_mestra import mark_master_reposicao_cancelado_by_bqr
 
-
-def _normalize_bqr_token(value: object) -> str:
-    return str(value or '').strip().upper()
-
-
-def _is_log_c_tipo(tipo_id: object) -> bool:
-    normalized = re.sub(r'\s+', ' ', str(tipo_id or '').strip()).upper()
-    return normalized == 'LOG C'
-
-
-def _table_exists(cur, table_name: str) -> bool:
-    cur.execute(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=? LIMIT 1",
-        (str(table_name or '').strip(),),
-    )
-    return cur.fetchone() is not None
-
-
-def _find_log_c_bqrs_with_dms(cur, bqrs: list[object]) -> set[str]:
-    normalized_bqrs = sorted({
-        _normalize_bqr_token(value)
-        for value in (bqrs or [])
-        if _normalize_bqr_token(value)
-    })
-    if not normalized_bqrs or not _table_exists(cur, MASTER_REPOSICAO_TABLE):
-        return set()
-
-    placeholders = ','.join(['?'] * len(normalized_bqrs))
-    cur.execute(
-        f'''
-        SELECT DISTINCT UPPER(TRIM(COALESCE("BQR", ''))) AS bqr
-          FROM {MASTER_REPOSICAO_TABLE}
-         WHERE UPPER(TRIM(COALESCE("BQR", ''))) IN ({placeholders})
-           AND TRIM(COALESCE("DMS", '')) <> ''
-        ''',
-        normalized_bqrs,
-    )
-    return {
-        _normalize_bqr_token(row['bqr'])
-        for row in (cur.fetchall() or [])
-        if _normalize_bqr_token(row['bqr'])
-    }
+    mark_master_reposicao_cancelado_by_bqr(cur, bqr)
 
 
 def _log_c_has_master_dms(bqr: object) -> bool:
-    normalized_bqr = _normalize_bqr_token(bqr)
-    if not normalized_bqr:
-        return False
-    conn = _get_conn()
-    try:
-        cur = conn.cursor()
-        return normalized_bqr in _find_log_c_bqrs_with_dms(cur, [normalized_bqr])
-    finally:
-        conn.close()
+    return _servico._log_c_has_master_dms(bqr, _get_conn=_get_conn)
 
 
 @bp.route('/logistica/reclamacoes/cancelamento')
@@ -184,128 +128,11 @@ def _fetch_visible_current_records(search_term: str = '') -> tuple[list[dict], b
     return items, can_manage_all
 
 
-def _extract_iso_date(value: object) -> str:
-    raw = str(value or '').strip()
-    if not raw:
-        return ''
-
-    normalized = raw.replace('T', ' ').replace('Z', '').strip()
-    normalized = normalized.split('.', 1)[0].strip()
-
-    for fmt in DATE_PARSE_FORMATS:
-        try:
-            return datetime.strptime(normalized, fmt).date().isoformat()
-        except ValueError:
-            continue
-
-    head = normalized[:10]
-    for fmt in ('%Y-%m-%d', '%d/%m/%Y'):
-        try:
-            return datetime.strptime(head, fmt).date().isoformat()
-        except ValueError:
-            continue
-
-    return ''
-
-
-def _normalize_filter_date(value: object) -> str:
-    return _extract_iso_date(value)
-
-
-def _parse_int_arg(value: object, default: int, *, minimum: int = 1, maximum: int = 200) -> int:
-    try:
-        parsed = int(str(value).strip())
-    except (TypeError, ValueError):
-        parsed = default
-    return max(minimum, min(maximum, parsed))
-
-
-def _apply_reclamacao_filters(items: list[dict], tipo_filter: str = '', marca_filter: str = '', date_filter: str = '') -> tuple[list[dict], dict]:
-    tipo_query = str(tipo_filter or '').strip().casefold()
-    marca_query = str(marca_filter or '').strip().casefold()
-    date_query = _normalize_filter_date(date_filter)
-
-    tipo_options: set[str] = set()
-    marca_options: set[str] = set()
-    filtered: list[dict] = []
-
-    for item in items:
-        tipo_value = str(item.get('tipo_id') or '').strip()
-        marca_value = str(item.get('marca') or '').strip()
-        if tipo_value:
-            tipo_options.add(tipo_value)
-        if marca_value:
-            marca_options.add(marca_value)
-
-        if tipo_query and tipo_query not in tipo_value.casefold():
-            continue
-        if marca_query and marca_query not in marca_value.casefold():
-            continue
-        if date_query:
-            item_date = _extract_iso_date(item.get('data'))
-            if item_date != date_query:
-                continue
-
-        filtered.append(item)
-
-    return filtered, {
-        'tipos': sorted(tipo_options, key=str.casefold),
-        'marcas': sorted(marca_options, key=str.casefold),
-    }
-
-
-def _paginate_items(items: list[dict], page: int, per_page: int) -> dict:
-    total = len(items)
-    pages = max((total + per_page - 1) // per_page, 1)
-    current_page = min(max(page, 1), pages)
-    start_idx = (current_page - 1) * per_page
-    end_idx = start_idx + per_page
-    page_items = items[start_idx:end_idx]
-    start = (start_idx + 1) if total else 0
-    end = start_idx + len(page_items)
-
-    return {
-        'items': page_items,
-        'total': total,
-        'page': current_page,
-        'per_page': per_page,
-        'pages': pages,
-        'page_count': len(page_items),
-        'start': start,
-        'end': end,
-        'has_prev': current_page > 1,
-        'has_next': current_page < pages,
-    }
-
-
 def _load_current_record(identifier):
-    ensure_id_logistica_tables()
-    conn = _get_conn()
-    try:
-        cur = conn.cursor()
-        if isinstance(identifier, int):
-            cur.execute('SELECT * FROM id_logistica WHERE id=?', (identifier,))
-        else:
-            cur.execute('SELECT * FROM id_logistica WHERE bqr=?', (identifier,))
-        return cur.fetchone()
-    finally:
-        conn.close()
-
-
-def _normalize_cancel_action(value: object) -> str:
-    raw = str(value or '').strip()
-    if not raw:
-        return CANCEL_ACTION_CANCELAR
-    normalized = unicodedata.normalize('NFKD', raw)
-    normalized = ''.join(char for char in normalized if not unicodedata.combining(char))
-    normalized = re.sub(r'[^A-Za-z0-9]+', '_', normalized).strip('_').upper()
-    if normalized == CANCEL_ACTION_CANCELAR:
-        return CANCEL_ACTION_CANCELAR
-    if normalized in {'RETORNAR_PRODUCAO', 'RETORNAR_A_PRODUCAO'}:
-        return CANCEL_ACTION_RETORNAR_PRODUCAO
-    if normalized == CANCEL_ACTION_RETRABALHO:
-        return CANCEL_ACTION_RETRABALHO
-    raise ValueError('Ação de cancelamento inválida.')
+    return _servico._load_current_record(
+        identifier,
+        _get_conn=_get_conn,
+        ensure_id_logistica_tables=ensure_id_logistica_tables)
 
 
 def _assert_record_access(row, _action_key: str):
@@ -339,22 +166,7 @@ def log_reclamacoes_cancelamento_data():
         )
         pagination = _paginate_items(filtered, page, per_page)
 
-        return jsonify({
-            'ok': True,
-            'items': pagination['items'],
-            'count': pagination['total'],
-            'total': pagination['total'],
-            'page': pagination['page'],
-            'per_page': pagination['per_page'],
-            'pages': pagination['pages'],
-            'page_count': pagination['page_count'],
-            'start': pagination['start'],
-            'end': pagination['end'],
-            'has_prev': pagination['has_prev'],
-            'has_next': pagination['has_next'],
-            'can_manage_all': can_manage_all,
-            'filters': filter_options,
-        })
+        return jsonify(page_payload(pagination, can_manage_all=can_manage_all, filters=filter_options))
     except Exception as error:
         return jsonify({'ok': False, 'error': str(error)}), 500
 
@@ -370,95 +182,23 @@ def log_reclamacoes_cancelamento_cancel():
         try:
             action_key = _normalize_cancel_action(payload.get('action') or payload.get('cancel_action'))
         except ValueError as exc:
-            return jsonify({'ok': False, 'error': str(exc)}), 400
+            return json_error(exc)
         if rid is None and not bqr:
-            return jsonify({'ok': False, 'error': 'Informe o ID ou o BQR para cancelar.'}), 400
+            return json_error('Informe o ID ou o BQR para cancelar.')
 
-        identifier = rid if rid is not None else bqr
-        row = _load_current_record(identifier)
+        row = _load_current_record(rid if rid is not None else bqr)
         allowed, error_response = _assert_record_access(row, action_key)
         if not allowed:
             return error_response
 
-        if str((row['status_registro'] or 'ATIVO')).strip().upper() == 'CANCELADO':
-            return jsonify({'ok': False, 'error': 'Este ID já está cancelado.'}), 400
-
+        if cancelamento_acao.ja_cancelado(row):
+            return json_error('Este ID já está cancelado.')
         if action_key == CANCEL_ACTION_CANCELAR and _is_log_c_tipo(row['tipo_id']) and _log_c_has_master_dms(row['bqr']):
-            return jsonify({'ok': False, 'error': 'IDs LOG C com DMS preenchido na Lista Mestra não podem ser cancelados.'}), 400
+            return json_error('IDs LOG C com DMS preenchido na Lista Mestra não podem ser cancelados.')
 
-        now_iso = brasilia_timestamp()
-        cancelado_por = _get_logged_username() or _get_logged_user_colaborador()
-        action_field_value = CANCEL_ACTION_FIELD_VALUES.get(action_key, 'Cancelado')
-
-        conn = _get_conn()
-        try:
-            cur = conn.cursor()
-            if action_key == CANCEL_ACTION_CANCELAR:
-                cur.execute(
-                    """
-                    UPDATE id_logistica
-                       SET tipo_id='CANCELADO',
-                           qtde=0,
-                           lote=?,
-                           lote_case=?,
-                           origem=?,
-                           modo_falha=?,
-                           local_problema=?,
-                           predio=?,
-                           descricao_problema=?,
-                           Titulo_concatenado = bqr || ' ' || ?,
-                           status_registro='CANCELADO',
-                           cancelado_em=?,
-                           cancelado_por=?
-                     WHERE id=?
-                    """,
-                    (
-                        action_field_value,
-                        action_field_value,
-                        action_field_value,
-                        action_field_value,
-                        action_field_value,
-                        action_field_value,
-                        action_field_value,
-                        action_field_value,
-                        now_iso,
-                        cancelado_por,
-                        row['id'],
-                    ),
-                )
-                try:
-                    from app.routes.logistica.administrativo.lista_mestra import mark_master_reposicao_cancelado_by_bqr
-
-                    mark_master_reposicao_cancelado_by_bqr(cur, row['bqr'])
-                except Exception:
-                    pass
-            else:
-                cur.execute('PRAGMA table_info(id_logistica)')
-                has_diff_column = any(str(col[1] or '') == 'diferenca_okng' for col in cur.fetchall())
-                if has_diff_column:
-                    cur.execute(
-                        """
-                        UPDATE id_logistica
-                           SET descricao_problema=?,
-                               diferenca_okng=?
-                         WHERE id=?
-                        """,
-                        (action_field_value, action_field_value, row['id']),
-                    )
-                else:
-                    cur.execute(
-                        """
-                        UPDATE id_logistica
-                           SET descricao_problema=?
-                         WHERE id=?
-                        """,
-                        (action_field_value, row['id']),
-                    )
-            conn.commit()
-        finally:
-            conn.close()
-
-        next_status = 'CANCELADO' if action_key == CANCEL_ACTION_CANCELAR else (row['status_registro'] or 'ATIVO')
-        return jsonify({'ok': True, 'bqr': row['bqr'], 'status_registro': next_status, 'action': action_key, 'action_label': CANCEL_ACTION_LABELS.get(action_key, 'Cancelar')})
+        resultado = cancelamento_acao.aplicar(
+            row, action_key, usuario=_get_logged_username() or _get_logged_user_colaborador(),
+            agora=brasilia_timestamp(), connect=_get_conn, marcar_lista_mestra=_mark_master_cancelled)
+        return jsonify({'ok': True, **resultado})
     except Exception as error:
-        return jsonify({'ok': False, 'error': str(error)}), 500
+        return json_error(error, 500)

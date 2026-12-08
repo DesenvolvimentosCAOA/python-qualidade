@@ -483,7 +483,7 @@ main.main-content.container{ max-width: 100%; margin-left: auto; margin-right: a
       height: .62rem;
       border: 2px solid oklch(var(--b2));
       border-radius: 999px;
-      background: #22c55e;
+      background: var(--qapp-success);
     }
     .profile-menu-name{
       display: block;
@@ -560,8 +560,8 @@ main.main-content.container{ max-width: 100%; margin-left: auto; margin-right: a
     .profile-menu-link-copy strong{ display: block; font-size: .75rem; }
     .profile-menu-link-copy small{ display: block; margin-top: .1rem; color: oklch(var(--bc) / .5); font-size: .64rem; }
     .profile-menu-link-arrow{ flex: 0 0 auto; color: oklch(var(--bc) / .3); font-size: 1rem; }
-    .profile-menu-link-danger:hover{ background: rgba(239, 68, 68, .08); color: #b91c1c; }
-    .profile-menu-link-danger .profile-menu-link-icon{ background: rgba(239, 68, 68, .09); color: #dc2626; }
+    .profile-menu-link-danger:hover{ background: rgba(239, 68, 68, .08); color: var(--qapp-danger-ink); }
+    .profile-menu-link-danger .profile-menu-link-icon{ background: rgba(239, 68, 68, .09); color: var(--qapp-danger-ink); }
     .profile-menu-theme{ padding: .45rem; }
     .navbar-theme-details summary{
       list-style: none;
@@ -607,22 +607,22 @@ main.main-content.container{ max-width: 100%; margin-left: auto; margin-right: a
       gap: .32rem;
       min-height: 6.2rem;
       border: 1px solid rgba(148, 163, 184, 0.45);
-      background: #ffffff;
-      color: #0f172a;
+      background: var(--qapp-surface);
+      color: var(--qapp-text);
       font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
       transition: background-color .15s ease, outline-color .15s ease, border-color .15s ease, transform .15s ease;
     }
     .theme-option:hover{
-      background: #f8fafc;
+      background: var(--qapp-surface-2);
       border-color: rgba(100, 116, 139, 0.55);
       transform: translateY(-1px);
     }
     .theme-option:focus-visible{
-      outline: 2px solid #2563eb;
+      outline: 2px solid var(--qapp-accent);
       outline-offset: 2px;
     }
     .theme-option .label{
-      color: #0f172a;
+      color: var(--qapp-text);
       font-family: inherit;
       font-weight: 700;
       letter-spacing: 0;
@@ -630,7 +630,7 @@ main.main-content.container{ max-width: 100%; margin-left: auto; margin-right: a
     .theme-option-meta{
       display: block;
       margin-top: .08rem;
-      color: #64748b;
+      color: var(--qapp-text-muted);
       font-size: 11px;
       line-height: 1.25;
       font-family: inherit;
@@ -641,12 +641,12 @@ main.main-content.container{ max-width: 100%; margin-left: auto; margin-right: a
       right: .65rem;
       opacity: 0;
       transition: opacity .15s ease;
-      color: #2563eb;
+      color: var(--qapp-accent);
     }
     .theme-option.active{
-      outline: 2px solid #2563eb;
+      outline: 2px solid var(--qapp-accent);
       border-color: rgba(37, 99, 235, 0.45);
-      background: #eff6ff;
+      background: var(--qapp-accent-soft);
     }
     .theme-option.active .check{ opacity: 1 !important; }
     .navbar-notifications-badge{
@@ -735,8 +735,8 @@ main.main-content.container{ max-width: 100%; margin-left: auto; margin-right: a
       color: oklch(var(--bc) / .62);
     }
     .navbar-notification-icon :is(.material-icons,.bi){ font-size: 1.05rem; }
-    .navbar-notification-icon.is-warning{ background: rgba(245, 158, 11, .12); color: #b45309; }
-    .navbar-notification-icon.is-security{ background: rgba(59, 130, 246, .11); color: #2563eb; }
+    .navbar-notification-icon.is-warning{ background: rgba(245, 158, 11, .12); color: var(--qapp-warning-ink); }
+    .navbar-notification-icon.is-security{ background: rgba(59, 130, 246, .11); color: var(--qapp-accent); }
     .navbar-notification-item-copy{ min-width: 0; flex: 1; }
     .navbar-notification-item-copy strong{ display: block; font-size: .72rem; line-height: 1.25; }
     .navbar-notification-item-copy span{ display: block; margin-top: .12rem; color: oklch(var(--bc) / .54); font-size: .63rem; line-height: 1.35; }
@@ -789,10 +789,8 @@ main.main-content.container{ max-width: 100%; margin-left: auto; margin-right: a
       margin-bottom: .1rem;
       box-shadow: inset 0 0 0 1px rgba(15, 23, 42, .08);
     }
-    .theme-option[data-theme="dark"] .swatch{ background: linear-gradient(135deg, #111827 0%, #1f2937 52%, #7c3aed 100%); }
-    .theme-option[data-theme="light"] .swatch{ background: linear-gradient(135deg, #f8fafc 0%, #ffffff 55%, #2563eb 100%); }
-    .theme-option[data-theme="retro"] .swatch{ background: linear-gradient(135deg, #efe3ca 0%, #e6d4ab 55%, #ef7d57 100%); }
-    .theme-option[data-theme="synthwave"] .swatch{ background: linear-gradient(135deg, #241b3d 0%, #3c1f5f 55%, #ff5ea8 100%); }
+    .theme-option[data-theme="dark"] .swatch{ background: linear-gradient(135deg, #12172a 0%, #1f2740 52%, #6f93f5 100%); }
+    .theme-option[data-theme="light"] .swatch{ background: linear-gradient(135deg, #f1f5fb 0%, #ffffff 55%, #2f5fe3 100%); }
 
     @media(max-width: 640px){
       .profile-menu-card,
@@ -852,3 +850,72 @@ main.main-content.container{ max-width: 100%; margin-left: auto; margin-right: a
     }
 
     /* Theme-specific rules live in qapp_game_themes.css. */
+
+/* Cabeçalho padrão de todas as telas (mesmo desenho da Coleta do Galpão). */
+.page-content-shell .rq-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin: 0 0 .75rem; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.page-content-shell .rq-head-title { display: flex; align-items: center; gap: .7rem; min-width: 0; }
+.page-content-shell .rq-head-icon { display: grid; flex: none; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 8px; background: oklch(var(--p) / .1); color: oklch(var(--p)); font-size: 1.15rem; }
+.page-content-shell .rq-head-icon .material-icons { font-size: 1.3rem; }
+.page-content-shell .rq-head-icon img { width: 1.5rem; height: 1.5rem; object-fit: contain; }
+.page-content-shell .rq-head .rq-eyebrow { margin: 0; color: oklch(var(--bc) / .62); font-size: .66rem; font-weight: 700; line-height: 1.4; letter-spacing: .12em; text-transform: uppercase; }
+.page-content-shell .rq-head h1 { margin: 0; color: oklch(var(--bc)); font-size: 1.25rem; font-weight: 750; line-height: 1.25; letter-spacing: 0; text-transform: none; }
+.page-content-shell .rq-head .rq-sub { display: block; margin: 0; color: oklch(var(--bc) / .62); font-size: .72rem; }
+.page-content-shell .rq-head .rq-sub > * { margin: 0; font-size: inherit; }
+.page-content-shell .rq-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; max-width: 100%; }
+
+/* Excluir/limpar registros é só de Administrador (o servidor também recusa). Botão novo: classe so-admin. */
+body:not(.qapp-admin) :is(
+  .so-admin, .btn-delete, .lm-delete, .dmsf-delete-row, .js-del,
+  [data-delete], [data-delete-row], [data-delete-route], [data-delete-record], [data-scrap-delete],
+  [data-clearance-delete], [data-nc-delete-row], [data-action="delete"],
+  [data-act-action="delete"], [data-act-action="delete-archive"],
+  #rg-delete-selected, #rg-clear-table, #paradas-delete, #lotes-delete-button, #model-delete-button,
+  #plant-form-delete, #sub-detail-delete-btn, #sub-clear-btn, #tools-clear-btn
+) { display: none !important; }
+
+/* ==========================================================================
+   Indicadores (KPIs) — componente ÚNICO de todas as telas.
+   <section class="qk-grid" aria-label="...">
+     <article class="qk" data-tone="success">
+       <span class="qk-label"><i class="bi bi-..."></i>Rótulo</span>
+       <strong class="qk-value" id="...">0</strong>
+       <small class="qk-hint">complemento (opcional)</small>
+     </article>
+   </section>
+   Tons: primary | success | warning | error | info | secondary | accent (sem data-tone = neutro).
+   Macro Jinja: templates/partials/_kpi.html. Não crie variações por tela.
+   ========================================================================== */
+.qk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .6rem; min-width: 0; }
+.qk-grid.is-compact { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
+.qk { --qk-tone: oklch(var(--bc) / .28); position: relative; display: grid; align-content: start; gap: .15rem; min-width: 0; padding: .7rem .85rem .7rem 1.05rem; overflow: hidden; border: 1px solid oklch(var(--b3)); border-radius: 8px; background: oklch(var(--b1)); color: inherit; text-align: left; text-decoration: none; }
+.qk::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--qk-tone); }
+.qk-label { display: flex; align-items: center; gap: .4rem; min-width: 0; overflow: hidden; color: oklch(var(--bc) / .62); font-size: .72rem; font-weight: 650; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.qk-label .bi, .qk-label .material-icons { flex: none; color: var(--qk-tone); font-size: .95rem; }
+.qk-value { display: block; min-width: 0; overflow-wrap: anywhere; font-size: 1.5rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.qk-value.is-text { font-size: 1.05rem; line-height: 1.35; font-weight: 750; }
+.qk-hint { display: block; min-width: 0; overflow: hidden; color: oklch(var(--bc) / .55); font-size: .7rem; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.qk[data-tone="primary"] { --qk-tone: oklch(var(--p)); }
+.qk[data-tone="success"] { --qk-tone: oklch(var(--su)); }
+.qk[data-tone="warning"] { --qk-tone: oklch(var(--wa)); }
+.qk[data-tone="error"] { --qk-tone: oklch(var(--er)); }
+.qk[data-tone="info"] { --qk-tone: oklch(var(--in)); }
+.qk[data-tone="secondary"] { --qk-tone: oklch(var(--s)); }
+.qk[data-tone="accent"] { --qk-tone: oklch(var(--a)); }
+.qk-progress { width: 100%; height: 5px; margin-top: .35rem; }
+.qk-split { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem .75rem; margin: .45rem 0 0; padding: 0; list-style: none; font-size: .74rem; }
+.qk-split li { display: flex; align-items: center; gap: .35rem; min-width: 0; color: oklch(var(--bc) / .62); }
+.qk-split li i { flex: none; width: .55rem; height: .55rem; border-radius: 2px; background: var(--qk-tone); }
+.qk-split b { margin-left: auto; color: oklch(var(--bc)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.qk-hint.is-wrap { overflow: visible; white-space: normal; }
+.qk.is-wide { grid-column: span 2; }
+a.qk, button.qk { cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+a.qk:hover, button.qk:hover { border-color: var(--qk-tone); background: oklch(var(--bc) / .03); }
+a.qk:focus-visible, button.qk:focus-visible { outline: 2px solid oklch(var(--p)); outline-offset: 2px; }
+button.qk[aria-pressed="true"] { border-color: var(--qk-tone); background: oklch(var(--bc) / .04); }
+@media (max-width: 639px) {
+  .qk-grid, .qk-grid.is-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qk { padding: .6rem .7rem .6rem .95rem; }
+  .qk-value { font-size: 1.25rem; }
+  .qk.is-wide { grid-column: 1 / -1; }
+  .qk-grid > .qk:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

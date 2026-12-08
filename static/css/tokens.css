@@ -1,0 +1,131 @@
+/* ==========================================================================
+   QAPP — tokens de design (ÚNICO lugar para mudar cores, fontes e formas)
+   --------------------------------------------------------------------------
+   Temas: apenas LIGHT e DARK (html[data-theme="light"|"dark"]).
+
+   1) Paleta DaisyUI (--p, --b1, --bc...): valores em OKLCH "L C H" sem a função oklch().
+      Os componentes DaisyUI (btn, badge, alert, table...) leem estas variáveis.
+   2) Tokens semânticos --qapp-*: use ESTES nos CSS/templates das telas, nunca #hex.
+      Ex.: color: var(--qapp-text-muted);  background: var(--qapp-surface);
+
+   Para trocar a identidade visual, altere só a seção "Paleta" de cada tema.
+   Este arquivo é carregado depois do DaisyUI e antes de qapp_base.css.
+   ========================================================================== */
+
+/* ---------------------------------- Paleta: LIGHT ---------------------------------- */
+html[data-theme="light"] {
+  color-scheme: light;
+  --p: 53% .21 262;   --pc: 99% 0 0;          /* primária: azul corporativo */
+  --s: 46% .08 256;   --sc: 99% 0 0;          /* secundária: azul-ardósia */
+  --a: 60% .12 195;   --ac: 99% 0 0;          /* destaque: azul-petróleo */
+  --n: 30% .035 260;  --nc: 97% .005 255;     /* neutra (cabeçalhos escuros, tooltips) */
+  --b1: 100% 0 0;                              /* superfície (cards, modais) */
+  --b2: 97.6% .006 255;                        /* fundo da página */
+  --b3: 92.5% .011 255;                        /* bordas e divisórias */
+  --bc: 24% .045 262;                          /* texto */
+  --in: 60% .15 237;  --inc: 99% 0 0;          /* informação */
+  --su: 56% .15 152;  --suc: 99% 0 0;          /* sucesso */
+  --wa: 79% .16 82;   --wac: 27% .06 80;       /* alerta */
+  --er: 57% .21 27;   --erc: 99% 0 0;          /* erro */
+
+  --qapp-success-ink: oklch(42% .13 152);      /* texto sobre fundo suave */
+  --qapp-warning-ink: oklch(45% .12 70);
+  --qapp-danger-ink:  oklch(44% .17 27);
+  --qapp-info-ink:    oklch(44% .13 245);
+  --qapp-shadow-sm: 0 1px 2px rgb(15 23 42 / .06);
+  --qapp-shadow-md: 0 6px 18px rgb(15 23 42 / .08);
+  --qapp-shadow-lg: 0 16px 42px rgb(15 23 42 / .14);
+}
+
+/* ---------------------------------- Paleta: DARK ----------------------------------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --p: 68% .16 262;   --pc: 14% .03 262;
+  --s: 72% .07 256;   --sc: 14% .03 256;
+  --a: 76% .11 195;   --ac: 14% .03 195;
+  --n: 27% .03 262;   --nc: 92% .012 255;
+  --b1: 22% .028 262;                          /* superfície */
+  --b2: 17.5% .026 262;                        /* fundo da página */
+  --b3: 29% .03 262;                           /* bordas */
+  --bc: 92% .012 255;                          /* texto */
+  --in: 72% .13 237;  --inc: 15% .03 237;
+  --su: 72% .15 152;  --suc: 15% .04 152;
+  --wa: 82% .15 82;   --wac: 22% .05 80;
+  --er: 68% .19 25;   --erc: 15% .04 25;
+
+  --qapp-success-ink: oklch(82% .13 152);
+  --qapp-warning-ink: oklch(86% .12 85);
+  --qapp-danger-ink:  oklch(80% .12 25);
+  --qapp-info-ink:    oklch(82% .09 240);
+  --qapp-shadow-sm: 0 1px 2px rgb(0 0 0 / .35);
+  --qapp-shadow-md: 0 6px 18px rgb(0 0 0 / .4);
+  --qapp-shadow-lg: 0 16px 42px rgb(0 0 0 / .55);
+}
+
+/* ------------------- Tokens semânticos (iguais nos dois temas) -------------------- */
+:root {
+  /* superfícies e linhas */
+  --qapp-bg: oklch(var(--b2));
+  --qapp-surface: oklch(var(--b1));
+  --qapp-surface-2: oklch(var(--b2));
+  --qapp-surface-3: oklch(var(--b3) / .6);
+  --qapp-line: oklch(var(--b3));
+  --qapp-line-strong: oklch(var(--bc) / .22);
+  --qapp-hover: oklch(var(--p) / .06);
+  --qapp-overlay: oklch(var(--bc) / .45);
+
+  /* texto */
+  --qapp-text: oklch(var(--bc));
+  --qapp-text-muted: oklch(var(--bc) / .64);
+  --qapp-text-faint: oklch(var(--bc) / .45);
+  --qapp-text-on-accent: oklch(var(--pc));
+
+  /* marca e estados */
+  --qapp-accent: oklch(var(--p));
+  --qapp-accent-soft: oklch(var(--p) / .09);
+  --qapp-accent-strong: oklch(var(--p) / .2);
+  --qapp-success: oklch(var(--su));
+  --qapp-success-soft: oklch(var(--su) / .14);
+  --qapp-warning: oklch(var(--wa));
+  --qapp-warning-soft: oklch(var(--wa) / .2);
+  --qapp-danger: oklch(var(--er));
+  --qapp-danger-soft: oklch(var(--er) / .12);
+  --qapp-info: oklch(var(--in));
+  --qapp-info-soft: oklch(var(--in) / .13);
+
+  /* tipografia */
+  --qapp-font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --qapp-font-mono: 'Share Tech Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --qapp-fs-caption: .75rem;     /* legendas, rótulos pequenos */
+  --qapp-fs-small: .8125rem;     /* tabelas densas, metadados */
+  --qapp-fs-body: .875rem;       /* texto padrão */
+  --qapp-fs-lead: 1rem;          /* subtítulos */
+  --qapp-fs-title: 1.375rem;     /* título de página */
+  --qapp-fs-display: 1.75rem;    /* números de destaque (KPIs) */
+  --qapp-fw-normal: 400;
+  --qapp-fw-medium: 500;
+  --qapp-fw-semibold: 600;
+  --qapp-fw-bold: 700;
+
+  /* formas e espaços */
+  --qapp-radius-sm: 6px;
+  --qapp-radius-md: 10px;
+  --qapp-radius-lg: 14px;
+  --qapp-space-1: 4px; --qapp-space-2: 8px; --qapp-space-3: 12px;
+  --qapp-space-4: 16px; --qapp-space-5: 20px; --qapp-space-6: 24px; --qapp-space-8: 32px;
+
+  /* nomes antigos, agora ligados aos tokens (mantêm as telas existentes funcionando) */
+  --text-muted: var(--qapp-text-muted);
+  --radius-1: var(--qapp-radius-sm);
+  --radius-2: var(--qapp-radius-md);
+}
+
+/* ------------------- Classes utilitárias de caixa/título (opcionais) -------------- */
+.qapp-card { background: var(--qapp-surface); border: 1px solid var(--qapp-line); border-radius: var(--qapp-radius-md); box-shadow: var(--qapp-shadow-sm); }
+.qapp-card-title { margin: 0; padding: .6rem .75rem; font-size: var(--qapp-fs-body); font-weight: var(--qapp-fw-bold); background: var(--qapp-surface-2); border-bottom: 1px solid var(--qapp-line); }
+.qapp-page-title { margin: 0; font-size: var(--qapp-fs-title); font-weight: var(--qapp-fw-bold); color: var(--qapp-text); }
+.qapp-muted { color: var(--qapp-text-muted); }
+.qapp-badge-success { color: var(--qapp-success-ink); background: var(--qapp-success-soft); }
+.qapp-badge-warning { color: var(--qapp-warning-ink); background: var(--qapp-warning-soft); }
+.qapp-badge-danger  { color: var(--qapp-danger-ink);  background: var(--qapp-danger-soft); }
+.qapp-badge-info    { color: var(--qapp-info-ink);    background: var(--qapp-info-soft); }

@@ -29,14 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let totalPages = 1;
   let request = null;
 
-  function escapeHtml(value) {
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   function num(value) {
     return Number(value || 0).toLocaleString('pt-BR');

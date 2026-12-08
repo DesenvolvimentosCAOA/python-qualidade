@@ -18,12 +18,10 @@
 .access-input-wrap { position: relative; }
 .access-input-wrap i { position: absolute; left: 10px; top: 10px; }
 .access-input-wrap input { padding-left: 32px; }
-.access-stats { display: flex; flex-wrap: wrap; background: transparent; border-radius: 0; box-shadow: none; border-block: 1px solid oklch(var(--b3)); }
-.access-stats .stat { padding: 12px 20px; min-width: 0; flex: 1; }
-.access-stats .stat-value { font-size: 22px; color: oklch(var(--p)); }
-.access-stats .stat-title { font-size: 12px; }
-.access-stats .stat-desc { display: none; }
-.access-directory-filters { display: grid; grid-template-columns: minmax(200px,2fr) repeat(5,minmax(0,1fr)); gap: 12px; align-items: end; }
+.access-directory-filters { display: grid; grid-template-columns: minmax(200px,2fr) repeat(4,minmax(10.5rem,1fr)) 5rem; gap: 12px; align-items: end; }
+/* filtros compactos (mesmo tamanho das outras telas): o texto da opção não é cortado */
+.access-directory-filters .select, .access-directory-filters .input { font-size: .8125rem; }
+.access-directory-filters .label-text { font-size: .75rem; }
 .access-directory-grid { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 24px; }
 .access-directory-grid > * { min-width: 0; }
 .access-detail-panel { border-left: 1px solid oklch(var(--b3)); padding-left: 24px; min-width: 0; }
@@ -33,7 +31,6 @@
 .access-detail-panel__icon { display: none; }
 .access-detail-panel .badge { height: auto; white-space: normal; font-size: 10px; padding: 4px 7px; }
 .access-detail-panel .card-body { padding: 0; }
-.kpi-tile { padding: 8px 0; border-bottom: 1px solid oklch(var(--b3)); }
 .system-progress { height: 5px; background: oklch(var(--b3)); }
 .system-progress span { display: block; height: 100%; background: oklch(var(--p)); }
 .access-table-shell, .access-table-scroll { overflow: auto; max-width: 100%; min-width: 0; border: 1px solid oklch(var(--b3)); border-radius: 6px; background: oklch(var(--b1)); }

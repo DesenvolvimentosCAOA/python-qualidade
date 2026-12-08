@@ -12,6 +12,7 @@
   data-table-name="{{ table_name }}"
   data-supplier="{{ supplier }}"
   data-unique-column="{{ unique_column }}"
+  data-unique-label="{{ unique_label }}"
   data-rows-url="{{ url_for('main.bd_registro_geral_rows', system_key=system_key, table_name=table_name) }}"
   data-delete-url-template="{{ url_for('main.bd_registro_geral_delete_row', system_key=system_key, table_name=table_name, row_id=0) }}"
   data-bulk-delete-url="{{ url_for('main.bd_registro_geral_delete_bulk', system_key=system_key, table_name=table_name) }}"
@@ -19,21 +20,16 @@
   data-import-url="{{ url_for('main.bd_registro_geral_import', system_key=system_key, table_name=table_name) }}"
   data-clear-url="{{ url_for('main.bd_registro_geral_clear_table', system_key=system_key, table_name=table_name) }}"
 >
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-5 xl:flex-row xl:items-end xl:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-        <span class="material-icons text-2xl">fact_check</span>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">fact_check</span></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Banco de dados · Fornecedores</p>
-        <h1 class="page-title m-0 mt-1">DMS Fornecedores</h1>
-        <p class="mt-1 text-sm text-base-content/65">
-          Acompanhamento e sincronização dos registros de requisição da {{ supplier_label }}.
-        </p>
+        <p class="rq-eyebrow">Banco de dados · Fornecedores</p>
+        <h1>DMS Fornecedores</h1>
       </div>
     </div>
-
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="rq-head-actions">
+      <div class="flex flex-wrap items-center gap-2">
       {% if can_import %}
       <button id="dmsf-import" type="button" class="btn btn-primary">
         <span class="material-icons text-lg">upload_file</span>
@@ -67,6 +63,7 @@
       </div>
       {% endif %}
     </div>
+    </div>
   </header>
 
   <nav class="tabs tabs-boxed w-fit" aria-label="Selecionar fornecedor">
@@ -82,33 +79,24 @@
     {% endfor %}
   </nav>
 
-  <section class="grid grid-cols-2 overflow-hidden rounded-lg border border-base-300 bg-base-100 lg:grid-cols-4" aria-label="Resumo da tabela">
-    <div class="border-b border-r border-base-300 px-4 py-3 lg:border-b-0">
-      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Registros</p>
-      <p id="dmsf-total" class="mt-1 text-2xl font-black tabular-nums">0</p>
-      <p class="text-xs text-base-content/55">Total encontrado</p>
-    </div>
-    <div class="border-b border-base-300 px-4 py-3 lg:border-b-0 lg:border-r">
-      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Página atual</p>
-      <p id="dmsf-visible" class="mt-1 text-2xl font-black tabular-nums">0</p>
-      <p class="text-xs text-base-content/55">Linhas visíveis</p>
-    </div>
-    <div class="border-r border-base-300 px-4 py-3">
-      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Sincronização</p>
-      <p class="mt-1 truncate text-base font-bold">{{ unique_column }}</p>
-      <p class="text-xs text-base-content/55">Chave de atualização</p>
-    </div>
-    <div class="px-4 py-3">
-      {% if is_admin %}
-      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Selecionadas</p>
-      <p id="dmsf-selected" class="mt-1 text-2xl font-black tabular-nums">0</p>
-      <p class="text-xs text-base-content/55">Ações administrativas</p>
-      {% else %}
-      <p class="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-base-content/50">Permissão</p>
-      <p class="mt-1 text-base font-bold text-success">Upload habilitado</p>
-      <p class="text-xs text-base-content/55">Sem ações de limpeza</p>
-      {% endif %}
-    </div>
+{% from 'partials/_kpi.html' import kpi %}
+  <section class="qk-grid" aria-label="Resumo da tabela">
+    {{ kpi('Registros', value_id='dmsf-total', value='0', tone='primary', icon='bi-list-check', hint='total encontrado') }}
+    {{ kpi('Página atual', value_id='dmsf-visible', value='0', tone='info', icon='bi-eye', hint='linhas visíveis') }}
+    <article class="qk" data-tone="secondary">
+      <span class="qk-label"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>Sincronização</span>
+      <strong class="qk-value is-text">{{ unique_label }}</strong>
+      <small class="qk-hint">chave de atualização</small>
+    </article>
+    {% if is_admin %}
+    {{ kpi('Selecionadas', value_id='dmsf-selected', value='0', tone='warning', icon='bi-check2-square', hint='ações administrativas') }}
+    {% else %}
+    <article class="qk" data-tone="success">
+      <span class="qk-label"><i class="bi bi-shield-check" aria-hidden="true"></i>Permissão</span>
+      <strong class="qk-value is-text">Upload habilitado</strong>
+      <small class="qk-hint">sem ações de limpeza</small>
+    </article>
+    {% endif %}
   </section>
 
   <div id="dmsf-feedback" class="hidden alert" role="status"></div>
@@ -163,7 +151,7 @@
       <div>
         <p class="text-xs font-bold uppercase tracking-[0.14em] text-primary">Sincronização DMS · {{ supplier_label }}</p>
         <h2 class="mt-1 text-xl font-black">Importar tabela da {{ supplier_label }}</h2>
-        <p class="mt-1 text-sm text-base-content/60">Novos registros serão incluídos e itens alterados serão atualizados por {{ unique_column }}.</p>
+        <p class="mt-1 text-sm text-base-content/60">Novos registros serão incluídos e itens alterados serão atualizados por {{ unique_label }}.</p>
       </div>
       <button id="dmsf-import-close" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Fechar">
         <span class="material-icons">close</span>
@@ -190,7 +178,7 @@
         <input id="dmsf-import-file" type="file" accept=".xlsx,.xlsm" class="hidden">
         <span class="material-icons text-4xl text-primary">cloud_upload</span>
         <span id="dmsf-import-file-name" class="mt-2 block font-bold">Selecionar planilha</span>
-        <span id="dmsf-import-file-meta" class="mt-1 block text-xs text-base-content/55">Arquivos XLSX ou XLSM · a coluna {{ unique_column }} é obrigatória</span>
+        <span id="dmsf-import-file-meta" class="mt-1 block text-xs text-base-content/55">Arquivos XLSX ou XLSM · a coluna {{ unique_label }} é obrigatória</span>
       </label>
 
       <div id="dmsf-import-status" class="hidden alert" role="status"></div>
@@ -210,5 +198,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/banco_dados/dms_fornecedores.js', v='20260923-changan') }}"></script>
+<script defer src="{{ url_for('static', filename='js/banco_dados/dms_fornecedores.js', v='20261207q') }}"></script>
 {% endblock %}

@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Testes técnicos{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261205a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/audit_veicular.css', v='20261207k') }}">
+<div id="aud-testes" class="ust"
+  data-traduzir-url="{{ url_for('main.auditoria_api_traduzir') }}" data-traduzir-status="{{ url_for('main.auditoria_api_traducao_status') }}"
+  data-veiculo-api="{{ url_for('main.auditoria_api_veiculo', veiculo_id=veiculo_id) }}"
+  data-resumo-url="{{ url_for('main.auditoria_api_testes_resumo', veiculo_id=veiculo_id) }}"
+  data-estrutura-url="{{ url_for('main.auditoria_api_testes_estrutura', veiculo_id=veiculo_id) }}"
+  data-historico-url="{{ url_for('main.auditoria_api_testes_historico', veiculo_id=veiculo_id) }}"
+  data-gravar-url="{{ url_for('main.auditoria_api_testes_gravar', veiculo_id=veiculo_id) }}"
+  data-naked-url="{{ url_for('main.auditoria_api_naked', veiculo_id=veiculo_id) }}">
+  <script type="application/json" id="aud-processos">{{ processos|tojson }}</script>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-rulers"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow"><a href="{{ url_for('main.auditoria_veiculo', veiculo_id=veiculo_id) }}">Veículo</a> / Testes técnicos</p>
+        <h1 data-titulo>Testes técnicos</h1>
+      </div>
+    </div>
+    <div class="rq-head-actions">{% include 'audit_veicular/_idioma.html' %}
+      </div>
+  </header>
+  <section class="ust-panel">
+    <div class="aud-abas" role="tablist" data-abas></div>
+    <div class="aud-corpo" data-corpo></div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/audit_veicular/idiomas.js', v='20261207h') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/i18n.js', v='20261207b') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/comum.js', v='20261207q') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/testes.js', v='20261207b') }}"></script>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+
+{% block title %}Veículo{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261205a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/audit_veicular.css', v='20261207k') }}">
+<div id="aud-veiculo" class="ust"
+  data-traduzir-url="{{ url_for('main.auditoria_api_traduzir') }}" data-traduzir-status="{{ url_for('main.auditoria_api_traducao_status') }}"
+  data-api="{{ url_for('main.auditoria_api_veiculo', veiculo_id=veiculo_id) }}"
+  data-cadastros-url="{{ url_for('main.auditoria_api_cadastros') }}"
+  data-defeito-url="{{ url_for('main.auditoria_api_adicionar_defeito', auditoria_id=0) }}"
+  data-responsaveis-url="{{ url_for('main.auditoria_api_responsaveis') }}"
+  data-editar-url="{{ url_for('main.auditoria_api_editar_defeito', defeito_id=0) }}"
+  data-desativar-url="{{ url_for('main.auditoria_api_desativar_defeito', defeito_id=0) }}"
+  data-fechar-url="{{ url_for('main.auditoria_api_fechar', auditoria_id=0) }}"
+  data-reabrir-url="{{ url_for('main.auditoria_api_reabrir', auditoria_id=0) }}"
+  data-arquivo-url="{{ url_for('main.auditoria_arquivo', caminho='') }}"
+  data-lista-url="{{ url_for('main.auditoria_auditorias') }}"
+  data-acoes-url="{{ url_for('main.auditoria_acoes') }}"
+  data-frota="{{ url_for('static', filename='img/audit/frota') }}"
+  data-voz-status="{{ url_for('main.auditoria_api_voz_status') }}"
+  data-voz-url="{{ url_for('main.auditoria_api_voz_transcrever') }}"
+  data-rascunhos-url="{{ url_for('main.auditoria_api_rascunhos_criar', auditoria_id=0) }}"
+  data-rascunho-texto-url="{{ url_for('main.auditoria_api_rascunho_texto', rascunho_id=0) }}"
+  data-rascunho-descartar-url="{{ url_for('main.auditoria_api_rascunho_descartar', rascunho_id=0) }}"
+  data-carro3d="{{ url_for('static', filename='audit3d/js/carro3d.js') }}">
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-car-front-fill"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow"><a href="{{ url_for('main.auditoria_auditorias') }}">Auditorias</a> / Veículo</p>
+        <h1 data-titulo>Veículo</h1>
+      </div>
+    </div>
+    <div class="rq-head-actions">
+      {% include 'audit_veicular/_idioma.html' %}
+      <a class="btn btn-sm btn-outline gap-2" href="{{ url_for('main.auditoria_relatorio', veiculo_id=veiculo_id) }}" target="_blank" rel="noopener"><i class="bi bi-printer" aria-hidden="true"></i> Relatório</a>
+      <a class="btn btn-sm btn-outline gap-2" href="{{ url_for('main.auditoria_testes', veiculo_id=veiculo_id) }}"><i class="bi bi-rulers" aria-hidden="true"></i> Testes técnicos</a>
+      <button type="button" class="btn btn-sm btn-primary gap-2" data-novo hidden><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo defeito</button>
+      <button type="button" class="btn btn-sm btn-outline gap-2" data-fechar-aud hidden><i class="bi bi-lock" aria-hidden="true"></i> Fechar auditoria</button>
+      <button type="button" class="btn btn-sm btn-outline gap-2" data-reabrir hidden><i class="bi bi-unlock" aria-hidden="true"></i> Reabrir</button>
+    </div>
+  </header>
+
+  <section class="qk-grid" aria-label="Resumo" data-kpis></section>
+
+  <div class="aud-vgrid">
+    <section class="ust-panel aud-3d" aria-label="Carro 3D" data-wrap3d>
+      <div class="aud-vistas" data-vistas>
+        {% for k, n in [('geral', 'Geral'), ('frente', 'Frente'), ('lh', 'Lado LH'), ('rh', 'Lado RH'), ('traseira', 'Traseira'), ('topo', 'Topo')] %}<button type="button" class="btn btn-xs" data-vista="{{ k }}">{{ n }}</button>{% endfor %}
+        <button type="button" class="btn btn-xs" data-portas hidden>Abrir portas</button><button type="button" class="btn btn-xs" data-tampa hidden>Abrir porta-malas</button><button type="button" class="btn btn-xs" data-capo hidden>Abrir capô</button>
+      </div>
+      <div id="aud-carro3d"><p class="aud-vazio">Montando o carro…</p></div>
+      <div class="aud-dica3d" data-dica hidden></div>
+      <div class="aud-passo3d" data-passo hidden></div>
+    </section>
+    <section class="ust-panel" aria-label="Defeitos">
+      <div class="aud-resumo" data-resumo></div>
+      <div class="aud-voz" data-voz hidden>
+        <button type="button" class="btn btn-sm btn-outline gap-2" data-gravar><i class="bi bi-mic" aria-hidden="true"></i> <span data-gravar-rotulo>Gravar defeitos falados</span></button>
+        <span class="text-xs opacity-70" data-voz-estado>Fale a peça e o defeito (ex.: "risco na porta dianteira esquerda"); diga "próximo defeito" entre um e outro. O áudio é transcrito neste computador e não é guardado.</span>
+      </div>
+      <div class="aud-rascunhos" data-rascunhos></div>
+      <div class="aud-defeitos" data-defeitos></div>
+    </section>
+  </div>
+
+  <dialog class="modal" data-detalhe>
+    <div class="modal-box w-11/12 max-w-2xl">
+      <div data-detalhe-corpo></div>
+      <div class="modal-action"><button type="button" class="btn" data-detalhe-fechar>Fechar</button></div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">fechar</button></form>
+  </dialog>
+
+  <dialog class="modal" data-dialog>
+    <div class="modal-box w-11/12 max-w-2xl">
+      <h3 class="m-0 text-lg font-bold" data-form-titulo>Novo defeito</h3>
+      <p class="mb-3 mt-1 text-xs opacity-70" data-dica-form>Todo defeito exige foto. Defeitos de 30 pontos ou mais viram ação no plano quando a auditoria é fechada.</p>
+      <form class="grid gap-3 sm:grid-cols-2" data-form autocomplete="off">
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">Peça <button type="button" class="link link-primary text-xs ml-1" data-trocar-peca hidden>trocar peça no carro</button></span>
+          <select class="select select-bordered" name="peca_codigo" required data-pecas></select>
+          <span class="label-text-alt mt-1 opacity-70" data-ponto-dica hidden>O ponto foi colocado no centro da peça. Para ajustar, use “trocar peça / marcar ponto no carro”.</span></label>
+        <input type="hidden" name="rascunho_id"><input type="hidden" name="ponto_x"><input type="hidden" name="ponto_y"><input type="hidden" name="ponto_z">
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">Tipo de defeito</span>
+          <select class="select select-bordered" name="tipo_id" required data-tipos></select></label>
+        <label class="form-control sm:col-span-2"><span class="label-text mb-1 text-sm font-semibold">Pontuação</span>
+          <div class="aud-escala" data-escala></div></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">Departamento responsável</span>
+          <select class="select select-bordered" name="departamento_codigo" required data-deps></select></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">Turno do defeito</span>
+          <select class="select select-bordered" name="turno" required data-turno><option value="">Selecione…</option><option>1°</option><option>2°</option><option>3°</option></select></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">Responsável do setor <span class="opacity-60" data-resp-dica></span></span>
+          <select class="select select-bordered" name="responsavel_matricula" data-resp-setor disabled></select></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">Responsável da Qualidade <span class="opacity-60">(opcional)</span></span>
+          <select class="select select-bordered" name="qualidade_matricula" data-resp-qualidade disabled></select></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">Foto <span class="opacity-60" data-foto-dica></span></span>
+          <input type="file" class="file-input file-input-bordered w-full" name="foto" accept="image/*" required data-foto></label>
+        <label class="form-control sm:col-span-2"><span class="label-text mb-1 text-sm font-semibold">Descrição <span class="opacity-60">(opcional; sem texto, vale o tipo)</span></span>
+          <input class="input input-bordered" name="descricao" maxlength="600"></label>
+        <label class="form-control sm:col-span-2"><span class="label-text mb-1 text-sm font-semibold">Observação <span class="opacity-60">(opcional)</span></span>
+          <textarea class="textarea textarea-bordered" name="nota" maxlength="600"></textarea></label>
+        <div class="modal-action sm:col-span-2">
+          <button type="button" class="btn" data-cancelar>Cancelar</button>
+          <button type="submit" class="btn btn-primary" data-salvar>Salvar defeito</button>
+        </div>
+      </form>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">fechar</button></form>
+  </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="importmap">{"imports":{"three":"{{ url_for('static', filename='audit3d/three/three.module.js') }}","three/addons/":"{{ url_for('static', filename='audit3d/three/addons/') }}"}}</script>
+<script src="{{ url_for('static', filename='js/audit_veicular/idiomas.js', v='20261207i') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/i18n.js', v='20261207b') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/comum.js', v='20261207q') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/voz.js', v='20261207b') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/veiculo.js', v='20261207n') }}"></script>
+{% endblock %}

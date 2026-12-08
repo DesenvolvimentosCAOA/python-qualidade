@@ -79,14 +79,7 @@
     },
   };
 
-  function escapeHtml(value) {
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   function toast(type, message) {
     if (window.showToast) window.showToast(type, message);
@@ -184,7 +177,7 @@
       footer.id = 'it-id-selection-footer';
       footer.className = 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4 pt-4 border-t border-base-300/70';
       footer.innerHTML = `
-        <p class="text-sm text-base-content/60">Selecione um ou mais IDs para vincular IT e vÃ­deo.</p>
+        <p class="text-sm text-base-content/60">Selecione um ou mais IDs para vincular IT e vídeo.</p>
         <button id="it-continue-link" type="button" class="btn btn-primary gap-2" disabled>
           Continuar
           <span class="material-icons text-base">arrow_forward</span>
@@ -490,7 +483,7 @@
     const input = document.querySelector(`[data-title-input="${assetId}"]`);
     const title = String(input?.value || '').trim();
     if (!title) {
-      toast('warning', 'Informe um tÃ­tulo vÃ¡lido.');
+      toast('warning', 'Informe um título válido.');
       return;
     }
 
@@ -506,18 +499,18 @@
         body: JSON.stringify({ title }),
       });
       const payload = await response.json();
-      if (!response.ok || !payload.ok) throw new Error(payload.error || 'Falha ao editar tÃ­tulo.');
+      if (!response.ok || !payload.ok) throw new Error(payload.error || 'Falha ao editar título.');
       const updated = payload.item || {};
       state.items = state.items.map((item) => Number(item.id || 0) === assetId ? { ...item, ...updated } : item);
       state.editingTitleId = null;
       state.titleSavingId = null;
       renderItems();
-      toast('success', 'TÃ­tulo atualizado.');
+      toast('success', 'Título atualizado.');
       loadStats();
     } catch (error) {
       state.titleSavingId = null;
       renderItems();
-      toast('error', error?.message || 'Falha ao editar tÃ­tulo.');
+      toast('error', error?.message || 'Falha ao editar título.');
     }
   }
 
@@ -553,7 +546,7 @@
       const selected = state.selectedActivityIds.has(Number(activity.id));
       const assetBadges = [
         activity.it_asset_id ? '<span class="badge badge-sm badge-success badge-outline">IT</span>' : '',
-        activity.video_rep_asset_id ? '<span class="badge badge-sm badge-secondary badge-outline">VÃ­deo</span>' : '',
+        activity.video_rep_asset_id ? '<span class="badge badge-sm badge-secondary badge-outline">Vídeo</span>' : '',
       ].join('');
       return `
         <label class="it-activity-card ${selected ? 'is-selected' : ''}" data-activity-id="${escapeHtml(activity.id)}">

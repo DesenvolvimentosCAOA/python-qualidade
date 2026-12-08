@@ -18,6 +18,7 @@ import threading
 import time
 from datetime import datetime, timezone
 from urllib.parse import parse_qsl, urlencode
+from app.schema import schema_auditoria as _schema_auditoria
 
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 AUDIT_DB_PATH = os.environ.get('QAPP_AUDIT_DB') or os.path.join(_ROOT, 'dbfiles', 'auditoria', 'audit.db')
@@ -73,21 +74,7 @@ def ensure_schema(path: str | None = None) -> None:
         conn = _connect(path)
         try:
             conn.execute('PRAGMA journal_mode = WAL')
-            conn.execute('''CREATE TABLE IF NOT EXISTS audit_eventos (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                ts_utc TEXT NOT NULL,
-                ts_local TEXT NOT NULL,
-                matricula TEXT,
-                ip TEXT,
-                metodo TEXT,
-                endpoint TEXT,
-                caminho TEXT,
-                consulta TEXT,
-                status INTEGER,
-                categoria TEXT NOT NULL,
-                resultado TEXT NOT NULL,
-                detalhe TEXT,
-                navegador TEXT)''')
+            _schema_auditoria.create_audit_eventos(conn)
             for col in ('ts_local', 'matricula', 'categoria', 'resultado'):
                 conn.execute(f'CREATE INDEX IF NOT EXISTS idx_audit_{col} ON audit_eventos ({col})')
             conn.commit()

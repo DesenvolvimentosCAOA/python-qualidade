@@ -4,7 +4,7 @@
 {% block main_extra_classes %}maritime-main{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/1.9.4/leaflet.css') }}">
 
 <div
   id="maritime-tracker"
@@ -13,15 +13,19 @@
   data-vessel-ready="{{ 'true' if vessel_provider_ready else 'false' }}"
   data-container-ready="{{ 'true' if container_provider_ready else 'false' }}"
 >
-  <header class="maritime-header">
-    <div>
-      <p class="maritime-eyebrow">TESTES (DEV) / LOGISTICA MARITIMA</p>
-      <h1>Acompanhamento de lotes no mar</h1>
-      <p>Posição AIS do navio e progresso do contêiner em uma única visão.</p>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-bug"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">TESTES (DEV) / LOGISTICA MARITIMA</p>
+        <h1>Acompanhamento de lotes no mar</h1>
+      </div>
     </div>
-    <div class="maritime-provider-status" aria-label="Estado das integrações">
+    <div class="rq-head-actions">
+      <div class="maritime-provider-status" aria-label="Estado das integrações">
       <span class="{{ 'is-ready' if vessel_provider_ready else '' }}"><i></i>AIS</span>
       <span class="{{ 'is-ready' if container_provider_ready else '' }}"><i></i>CONTÊINER</span>
+    </div>
     </div>
   </header>
 
@@ -154,7 +158,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<script src="{{ url_for('static', filename='vendor/leaflet/1.9.4/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/lucide/0.468.0/lucide.min.js') }}"></script>
 <script defer src="{{ url_for('static', filename='js/testes_dev/acompanhamento_maritimo.js') }}?v=20260715a"></script>
 {% endblock %}

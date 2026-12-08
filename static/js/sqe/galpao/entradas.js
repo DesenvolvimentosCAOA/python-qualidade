@@ -847,7 +847,7 @@
 
     const selectedItem = cancelItemsById.get(numericId) || null;
     const label = emptyText(selectedItem?.bqrmov || numericId);
-    if (!window.confirm(`Deseja cancelar o ID ${label}? Esta ação remove o registro e o item do estoque.`)) {
+    if (!(await window.confirmDialog(`Deseja cancelar o ID ${label}? Esta ação remove o registro e o item do estoque.`))) {
       return;
     }
 
@@ -1054,7 +1054,7 @@
       setFeedback(registrosFeedback, 'Exclusão não configurada.', 'error');
       return;
     }
-    if (!window.confirm(`Deseja deletar o registro ${numericId}?`)) {
+    if (!(await window.confirmDialog(`Deseja deletar o registro ${numericId}?`))) {
       return;
     }
 

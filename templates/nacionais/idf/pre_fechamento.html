@@ -51,9 +51,15 @@
         <i class="bi bi-calculator text-2xl" aria-hidden="true"></i>
       </span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Nacionais · Fechamento IDF</p>
-        <h1 class="page-title m-0 mt-1">Pré-fechamento IDF</h1>
-        <p class="mt-1 text-sm text-base-content/60">Cálculo do mês por fornecedor, ajustes justificados, validação da versão e comando de gravação. O QAPP não grava nas planilhas oficiais: o executor VBA aplica o comando.</p>
+        <header class="rq-head">
+          <div class="rq-head-title">
+            <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-flag"></i></span>
+            <div class="min-w-0">
+              <p class="rq-eyebrow">Nacionais · Fechamento IDF</p>
+              <h1>Pré-fechamento IDF</h1>
+            </div>
+          </div>
+        </header>
       </div>
     </div>
     <form id="pf-period" class="flex flex-wrap items-end gap-2" aria-label="Período do fechamento">
@@ -208,5 +214,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/nacionais/idf_pre_fechamento.js') }}?v=20261110-6"></script>
+  <script src="{{ url_for('static', filename='js/nacionais/idf_pre_fechamento.js') }}?v=20261207q"></script>
 {% endblock %}

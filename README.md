@@ -1,44 +1,32 @@
 # QAPP
 
-Aplicação web interna para operação de Qualidade e áreas parceiras (SQE, Logística, Banco de Dados, Nacionais, Usuários, dashboards e módulos administrativos).
+Aplicação web interna da CAOA para Qualidade e áreas parceiras: reclamações (BQR), galpão, sub-partes, listas
+mestras, FQE/CBU, Nacionais/IDF, Salvage, Financeiro, Auditoria veicular (FAI), dashboards, banco de dados de peças
+e gestão de usuários e acessos.
 
-Este projeto foi pensado para uso diário em ambiente corporativo: cadastro e acompanhamento de reclamações, consultas de peças, gestão de estoque/entradas no galpão, registros de inspeção/retrabalho e manutenção de bases de apoio.
+É um **monólito modular** em Python/Flask, com SQLite por domínio, páginas Jinja + JavaScript puro e servidor HTTPS
+próprio (cheroot) no Windows. Idioma pt-BR, fuso `America/Sao_Paulo`.
 
-## O que o sistema cobre hoje
+> A documentação anterior (etapas de migração, modulação, roteiros "não executados") foi substituída em 08/12/2026.
+> O que ficou de histórico está em [docs/legado/](docs/legado/) e **não é referência**: o código é.
 
-- SQE
-  - Reclamações por ID, pendências, cancelamento e relatório diário.
-  - Consultas de peças.
-  - Registros de retrabalho, inspeção, lançamento e amostrais.
-  - Galpão: estoque, coleta, etiquetas, entradas, endereçamento e saídas.
-  - Administrativo: lista mestra, registros e relatórios.
-- Logística
-  - Fluxo de reclamações e telas administrativas equivalentes.
-- Banco de Dados
-  - Tabelas por marca/modelo/versão.
-  - Job Carros e Master para consolidação de peças.
-  - Cadastro NC e DMS Fornecedores.
-- Nacionais
-  - Listagem de controle e base de fornecedores/Job Allotment.
-- Usuários
-  - Perfil, status online, cadastro, acessos e solicitações de redefinição de senha.
+## Comece por aqui
 
-## Arquitetura resumida
+| Preciso de… | Leia |
+|---|---|
+| Visão geral e índice | [docs/README.md](docs/README.md) |
+| Subir o sistema (dev, homologação, produção) | [docs/instalacao_e_ambientes.md](docs/instalacao_e_ambientes.md) |
+| Certificado HTTPS (gerar, instalar, trocar, IIS) | [docs/certificado_https.md](docs/certificado_https.md) |
+| Serviço Windows, logs, monitor, saúde | [docs/servico_windows.md](docs/servico_windows.md) |
+| Backup, restauração, retenção | [docs/backup_e_restauracao.md](docs/backup_e_restauracao.md) |
+| Publicar código novo (release/deploy/retorno) | [docs/deploy_e_release.md](docs/deploy_e_release.md) |
+| Manutenção do dia a dia e problemas comuns | [docs/manutencao.md](docs/manutencao.md) |
+| Segurança, senhas, sessão, e-mail | [docs/seguranca_e_autenticacao.md](docs/seguranca_e_autenticacao.md) |
+| Arquitetura e como programar aqui | [docs/arquitetura.md](docs/arquitetura.md), [docs/desenvolvimento.md](docs/desenvolvimento.md) |
+| O que cada módulo faz | [docs/modulos.md](docs/modulos.md) |
+| Tabelas dos bancos | [README_tabelas.md](README_tabelas.md) |
 
-- Backend: Flask.
-- Banco: SQLite com múltiplos arquivos em dbfiles/<modulo>/app.db.
-- Frontend: templates Jinja + assets estáticos.
-- Execução local: Flask (run.py).
-- Execução produção: Waitress (via FLASK_ENV=production).
-
-## Requisitos
-
-- Windows (ambiente atual do projeto).
-- Python 3.14.x (homologado no fluxo offline local).
-- pip atualizado.
-- Node.js (opcional, apenas para build de assets JS específicos).
-
-## Instalação local (com internet)
+## Início rápido (desenvolvimento, com internet)
 
 ```powershell
 cd C:\QAPP
@@ -46,119 +34,70 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
+$env:QAPP_ENV = 'development'
 python run.py
 ```
 
-A aplicação abre, por padrão, em:
-- http://127.0.0.1:5000
+Abre em `https://NOME-DO-PC:5000` (o QAPP **só atende em HTTPS**; o certificado é autoassinado e gerado
+automaticamente, veja [certificado_https.md](docs/certificado_https.md)). Sem instalar o certificado como
+confiável, o navegador mostra um aviso, e o microfone da Auditoria não funciona.
 
-## Instalação local sem internet (wheelhouse)
+> Atenção: `python run.py` (e qualquer `import app`) **cria e altera tabelas** em `dbfiles/`. Para testar sem tocar
+> em dados reais, use uma cópia do projeto ou `QAPP_INIT_DB=0` / `create_app(init_db=False)`.
+> Veja [instalacao_e_ambientes.md](docs/instalacao_e_ambientes.md).
 
-O projeto já possui scripts para preparar e instalar dependências offline.
+## Ambientes e portas
 
-1. Em uma máquina com internet, gerar o wheelhouse:
+| Ambiente (`QAPP_ENV`) | Porta | Uso |
+|---|---|---|
+| `development` | 5000 | Desenvolvimento; recarregamento automático; depurador só em `127.x` |
+| `homologation` | 5032 | Cópia restaurada e isolada (`scripts/homologate_qapp.py`) |
+| `production` | 8000 | Servidor real, serviço Windows `QAPP` (NSSM), HTTPS no IP da máquina |
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\offline_deps\prepare_wheelhouse.ps1 -RequirementsPath C:\QAPP\requirements.txt -OutputDir C:\QAPP\wheelhouse -PythonExe python -TargetPythonVersion 3.14 -TargetPlatform win_amd64 -TargetAbi cp314
-```
-
-2. Na máquina offline, instalar no ambiente virtual:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\offline_deps\install_wheelhouse_local.ps1 -RequirementsPath C:\QAPP\requirements.txt -WheelhouseDir C:\QAPP\wheelhouse -PythonExe C:\QAPP\.venv\Scripts\python.exe
-```
+Valor desconhecido em `QAPP_ENV` vira **production**. A porta e o número de threads vêm de
+`config/operations.<ambiente>.json` (a variável `QAPP_PORT` do serviço **não** é lida; veja
+[instalacao_e_ambientes.md](docs/instalacao_e_ambientes.md)).
 
 ## Primeiro acesso
 
-Em base nova, o sistema cria usuários padrão automaticamente.
+Não existe conta padrão. Em um banco novo, o administrador `0000000` só é criado se a variável
+`QAPP_BOOTSTRAP_ADMIN_PASSWORD` (mínimo de 12 caracteres) estiver definida no primeiro início; depois, remova-a.
+Detalhes em [seguranca_e_autenticacao.md](docs/seguranca_e_autenticacao.md).
 
-- Matrícula: 0000000
-- Senha inicial: admin
-
-Recomendação: alterar senha e revisar permissões logo após a primeira entrada.
-
-## Permissões e segurança de acesso
-
-- O acesso é controlado por sessão e permissões por sistema/menu/página.
-- O backend valida visualização e interação (não depende só da interface).
-- Usuário sem permissão recebe bloqueio de acesso (403).
-
-## Fluxo importante: Job Master e Job do veículo
-
-No módulo Banco de Dados, ao editar uma peça no Master, a alteração deve refletir no job correspondente do veículo.
-
-Estado atual do sistema:
-- Edição via tela do Master sincroniza também os registros correspondentes nas tabelas job_*.
-- Edição via API do Master segue a mesma regra de sincronização.
-
-## Banco de dados
-
-Os bancos SQLite ficam separados por domínio em dbfiles:
-
-- dbfiles/core/app.db
-- dbfiles/sqe/app.db
-- dbfiles/logistica/app.db
-- dbfiles/banco_dados/app.db
-- dbfiles/nacionais/app.db
-- outros módulos conforme uso
-
-Na inicialização, o sistema garante criação de diretórios e tabelas essenciais.
-
-## Execução em produção
-
-Com variável de ambiente FLASK_ENV=production, a aplicação usa Waitress.
-
-```powershell
-$env:FLASK_ENV = "production"
-python run.py
-```
-
-Observação:
-- O host/porta de produção estão definidos em run.py.
-- Ajuste esses valores conforme a rede/servidor antes de publicar.
-
-## Build de assets front-end (opcional)
-
-Existe pipeline Node para bundle/minificação de JS da tela de Reclamações por ID:
-
-```powershell
-npm install
-npm run build
-```
-
-## Estrutura principal do projeto
+## Estrutura do repositório
 
 ```text
-app/                # Aplicação Flask (rotas, regras, acesso, init)
-templates/          # HTML (Jinja)
-static/             # CSS, JS e imagens
-dbfiles/            # Bancos SQLite por módulo
-scripts/offline_deps/ # Fluxo de dependências offline
-run.py              # Entrada local/produção
-requirements.txt    # Dependências Python
+run.py                  entrada: HTTPS (cheroot) ou Waitress atrás de proxy
+app/                    aplicação Flask (rotas, serviços, schema, acesso, auditoria)
+  routes/<sistema>/     HTTP: lê requisição, confere permissão, chama serviço
+  services/<sistema>/   regra de negócio e SQL (sem Flask)
+  schema/               único lugar com CREATE TABLE / migrações
+  common/               utilitários genéricos (texto, datas, Excel, paginação)
+templates/ static/      Jinja, CSS, JS e bibliotecas locais (static/vendor, funciona sem internet)
+config/                 perfis operations.<ambiente>.json e email.private.json (segredo, fora do git)
+dbfiles/<dominio>/      bancos SQLite (DADOS REAIS, fora do git)
+instance/               certificados (certs/), fotos da Auditoria, modelos de voz/tradução, inventário do serviço
+logs/                   operations.jsonl, health.jsonl, stdout/stderr do serviço
+scripts/                backup, release, deploy, homologação, certificado, serviço, monitor
+tests/                  ~100 arquivos de teste (unittest) e 2 testes de navegador (.cjs)
+modelo_nova_tela/       molde para criar uma tela nova
+docs/                   documentação (esta)
+deploy/iis/web.config   regras do IIS (opcional, proxy reverso)
+wheelhouse/             pacotes Python para instalação offline (fora do git)
 ```
 
-## Problemas comuns
+## Testes
 
-- Erro de pacote ausente:
-  - Reinstale com pip install -r requirements.txt (ou via wheelhouse offline).
-- Porta ocupada:
-  - Troque a variável PORT antes de executar localmente.
-- Falha em importação de XLSX:
-  - Verifique openpyxl no ambiente ativo.
-- Erro de permissão em página:
-  - Validar perfil e regras de acesso no módulo Usuários.
+```powershell
+.\.venv\Scripts\python.exe -m unittest tests.test_architecture tests.test_auth_hardening
+```
 
-## Referências internas úteis
+Alguns testes antigos chamam `create_app()`. Antes de rodar tudo, leia [desenvolvimento.md](docs/desenvolvimento.md#testes).
 
-- README_tabelas.md: visão das tabelas SQLite por módulo.
-- [Manual técnico do QAPP](docs/guia_completo_qapp.md): arquitetura, módulos, fluxo dos dados, bibliotecas e operação.
-- scripts/offline_deps/README_OFFLINE_DEPS.txt: passo a passo de instalação offline.
+## Pendências operacionais conhecidas (08/12/2026)
 
----
-
-Se você estiver chegando agora no projeto, comece por:
-1. Subir o ambiente local.
-2. Testar login com usuário administrador inicial.
-3. Validar acesso aos módulos críticos (SQE, Banco de Dados e Usuários).
-4. Ajustar permissões e senha padrão antes de uso em operação.
+- **Backup automático bloqueado** a pedido (27/11/2026): `BACKUP_BLOCKED = True` em `scripts/backup_qapp.py` e
+  `$BackupBlocked = $true` em `scripts/run_qapp_backup.ps1`. Veja [backup_e_restauracao.md](docs/backup_e_restauracao.md).
+- **Chave de sessão legada** em uso (opt-in para trocar): [seguranca_e_autenticacao.md](docs/seguranca_e_autenticacao.md).
+- **Segunda cópia de backup fora do servidor** ainda não configurada.
+- `config/email.private.json` contém a senha do e-mail de avisos em texto: restrinja o acesso à pasta `config`.

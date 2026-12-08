@@ -10,8 +10,15 @@
   data-generate-url-template="/logistica/administrativo/relatorios/__RID__/xlsx"
   data-mark-downloaded-url-template="/logistica/administrativo/relatorios/__RID__/mark-downloaded">
   <div class="w-full">
-    <h1 class="page-title">Relatórios</h1>
-    <p class="text-sm text-muted mb-4">Geração de relatório de Logística com base no Template_Logistica.</p>
+    <header class="rq-head">
+      <div class="rq-head-title">
+        <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-truck"></i></span>
+        <div class="min-w-0">
+          <p class="rq-eyebrow">Logística · Administrativo</p>
+          <h1>Relatórios</h1>
+        </div>
+      </div>
+    </header>
 
     <div role="tablist" class="tabs tabs-boxed mb-4 w-fit">
       <button id="rel-tab-todos" type="button" class="tab tab-active">Todos</button>
@@ -119,5 +126,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/logistica/administrativo/relatorios.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/logistica/administrativo/relatorios.js', v='20261207q') }}"></script>
 {% endblock %}

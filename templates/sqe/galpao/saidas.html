@@ -55,20 +55,19 @@
   data-can-return="{{ 'true' if can_return else 'false' }}"
   data-initial-mode="{{ initial_mode or '' }}"
 >
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-        <i class="bi bi-box-arrow-up-right text-2xl" aria-hidden="true"></i>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-box-arrow-up-right"></i></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">SQE · Galpão</p>
-        <h1 class="page-title m-0 mt-1">Saídas</h1>
-        <p class="mt-1 text-sm text-base-content/60">Baixa de linhas do estoque pelo ID da linha. Linhas com o mesmo BQR saem de forma independente.</p>
+        <p class="rq-eyebrow">SQE · Galpão</p>
+        <h1>Saídas</h1>
       </div>
     </div>
-    <button id="gs-refresh" type="button" class="btn btn-outline btn-sm gap-2 self-start lg:self-auto">
+    <div class="rq-head-actions">
+      <button id="gs-refresh" type="button" class="btn btn-outline btn-sm gap-2 self-start lg:self-auto">
       <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar
     </button>
+    </div>
   </header>
 
   <nav class="flex flex-wrap gap-1 border-b border-base-300" role="tablist" aria-label="Telas de saída">
@@ -222,5 +221,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/sqe/galpao/saidas.js') }}?v=20261022-id-linha-2"></script>
+  <script src="{{ url_for('static', filename='js/sqe/galpao/saidas.js') }}?v=20261207q"></script>
 {% endblock %}

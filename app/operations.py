@@ -1,10 +1,13 @@
-"""Operational configuration, bounded logs and non-mutating health checks."""
+"""
+Configuração operacional, logs e health checks.
+"""
 from contextlib import closing
 from datetime import datetime, timezone
 import ipaddress
 import json
 import logging
 from logging.handlers import RotatingFileHandler
+
 import os
 from pathlib import Path
 import sqlite3
@@ -15,9 +18,17 @@ import uuid
 from flask import Blueprint, g, jsonify, request
 
 
+class SafeRotatingFileHandler(RotatingFileHandler):
+    def doRollover(self):
+        try:
+            super().doRollover()
+        except OSError:
+            if self.stream is None:
+                self.stream = self._open()
+
+
 class OperationalFormatter(logging.Formatter):
     def format(self, record):
-        # Never emit arbitrary messages, arguments, request bodies or exception text.
         value = {'timestamp': datetime.fromtimestamp(record.created, timezone.utc).isoformat(),
                  'level': record.levelname, 'logger': record.name,
                  'event': getattr(record, 'event', 'runtime_message')}
@@ -37,13 +48,12 @@ class OperationalFormatter(logging.Formatter):
 
 
 ENFORCED_CSP = "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
-# Política alvo, só observada (Report-Only). Endurecer depois de zerar violações legítimas no log
-# (evento csp_violation_report_only) e de trocar o Tailwind da CDN por CSS compilado.
+# (evento csp_violation_report_only)
 REPORT_ONLY_CSP = (
     "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; "
-    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://fonts.googleapis.com; "
-    "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; "
+    "script-src 'self' 'unsafe-inline'; "
+    "style-src 'self' 'unsafe-inline'; "
+    "font-src 'self' data:; "
     "img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self'; "
     "frame-src 'self'; worker-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; "
     "base-uri 'self'; form-action 'self'; report-uri /csp-report"
@@ -102,7 +112,6 @@ def configure(app, root):
         app.config['QAPP_BEHIND_PROXY'] = True
     else:
         app.config['QAPP_BEHIND_PROXY'] = False
-    # Secret migration remains opt-in after the previous service outage.
     key = os.environ.get('QAPP_SECRET_KEY', '') if os.environ.get('QAPP_USE_ENV_SECRET') == '1' else ''
     if len(key) >= 32:
         app.config['SECRET_KEY'] = key
@@ -123,7 +132,7 @@ def configure(app, root):
             handler.close()
         try:
             log_path.mkdir(parents=True, exist_ok=True)
-            handler = RotatingFileHandler(desired, maxBytes=10 * 1024 * 1024, backupCount=7, encoding='utf-8')
+            handler = SafeRotatingFileHandler(desired, maxBytes=10 * 1024 * 1024, backupCount=7, encoding='utf-8')
         except OSError:
             handler = logging.StreamHandler()
             warnings.append('log_file_unavailable_stderr_used')
@@ -217,7 +226,7 @@ def register(app, database_paths):
         headers.setdefault('X-Content-Type-Options', 'nosniff')
         headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
         headers.setdefault('Referrer-Policy', 'same-origin')
-        headers.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()')
+        headers.setdefault('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(), payment=(), usb=()')
         headers.setdefault('Cross-Origin-Opener-Policy', 'same-origin')
         # Efetivo só o que não depende dos CDNs/scripts inline atuais; rotas com CSP própria (mídia) mantêm a sua.
         headers.setdefault('Content-Security-Policy', ENFORCED_CSP)
@@ -236,8 +245,6 @@ def register(app, database_paths):
 
     @app.after_request
     def static_cache(response):
-        # Estáticos versionados (?v=...) ficam 1 dia em cache; os demais, 5 min. Sem isso o
-        # navegador revalidava ~30 arquivos a cada página e ocupava as 4 threads do Waitress.
         if request.endpoint == 'static' and response.status_code in (200, 304):
             max_age = 86400 if request.args.get('v') else 300
             response.headers['Cache-Control'] = f'public, max-age={max_age}'

@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Auditorias{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261205a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/audit_veicular.css', v='20261207k') }}">
+<div id="aud-auditorias" class="ust"
+  data-api="{{ url_for('main.auditoria_api_auditorias') }}"
+  data-cadastros-url="{{ url_for('main.auditoria_api_cadastros') }}"
+  data-abrir-url="{{ url_for('main.auditoria_api_abrir_veiculo') }}"
+  data-veiculo-url="{{ url_for('main.auditoria_veiculo', veiculo_id=0) }}"
+  data-frota="{{ url_for('static', filename='img/audit/frota') }}">
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-clipboard2-check"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Auditoria</p>
+        <h1>Auditorias</h1>
+      </div>
+    </div>
+    <div class="rq-head-actions">
+      {% include 'audit_veicular/_idioma.html' %}
+            <button type="button" class="btn btn-sm btn-outline gap-2" data-refresh><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Atualizar</button>
+    </div>
+  </header>
+
+  <section class="qk-grid" aria-label="Resumo" data-kpis></section>
+
+  <section class="ust-panel" aria-label="Veículos">
+    <form class="aud-busca" data-busca autocomplete="off">
+      <label class="form-control aud-busca-campo"><span class="label-text text-xs">BARCODE ou VIN</span>
+        <input type="text" class="input input-bordered input-sm" name="cod" required autocapitalize="characters" placeholder="Digite o código do veículo" data-cod></label>
+      <button type="submit" class="btn btn-primary btn-sm">Abrir / cadastrar veículo</button>
+      <label class="form-control"><span class="label-text text-xs">Situação</span>
+        <select class="select select-bordered select-sm" data-status>
+          <option value="">Todas</option><option value="ABERTA">Abertas</option><option value="FECHADA">Fechadas</option>
+        </select></label>
+      <label class="form-control"><span class="label-text text-xs">Filtrar lista</span>
+        <input type="text" class="input input-bordered input-sm" data-q placeholder="Parte do BARCODE ou VIN"></label>
+    </form>
+    <div class="aud-grade" data-grade></div>
+    <nav class="aud-paginas" aria-label="Páginas" data-paginas></nav>
+  </section>
+
+  <dialog class="modal" data-dialog>
+    <div class="modal-box w-11/12 max-w-lg">
+      <h3 class="m-0 text-lg font-bold">Cadastrar veículo</h3>
+      <p class="mb-3 mt-1 text-xs opacity-70" data-novo-msg></p>
+      <form class="grid gap-3 sm:grid-cols-2" data-novo autocomplete="off">
+        <label class="form-control sm:col-span-2"><span class="label-text mb-1 text-sm font-semibold">BARCODE</span>
+          <input class="input input-bordered" name="barcode" required></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">Modelo</span>
+          <select class="select select-bordered" name="modelo_codigo" required data-modelos></select></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">Cor</span>
+          <select class="select select-bordered" name="cor_codigo" data-cores></select></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">Fase</span>
+          <select class="select select-bordered" name="fase" data-fases></select></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">VIN <span class="opacity-60">(opcional, 17 caracteres)</span></span>
+          <input class="input input-bordered" name="vin" maxlength="17"></label>
+        <div class="modal-action sm:col-span-2">
+          <button type="button" class="btn" data-fechar>Cancelar</button>
+          <button type="submit" class="btn btn-primary">Cadastrar e abrir</button>
+        </div>
+      </form>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">fechar</button></form>
+  </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/audit_veicular/idiomas.js', v='20261207h') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/i18n.js', v='20261207b') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/comum.js', v='20261207q') }}"></script>
+<script src="{{ url_for('static', filename='js/audit_veicular/auditorias.js', v='20261207b') }}"></script>
+{% endblock %}

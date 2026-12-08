@@ -4,7 +4,7 @@
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/reclamacoes/fila.css', v='20261014a') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/registros_relatorios.css', v='20261014a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/registros_relatorios.css', v='20261205a') }}">
 <div id="sqe-relatorios-root" class="rq"
   data-api-url="{{ url_for('main.sq_registros_data') }}"
   data-translate-url="{{ url_for('main.sq_relatorios_translate') }}"
@@ -140,5 +140,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/sqe/administrativo/relatorios.js', v='20261014a') }}"></script>
+<script defer src="{{ url_for('static', filename='js/sqe/administrativo/relatorios.js', v='20261207q') }}"></script>
 {% endblock %}

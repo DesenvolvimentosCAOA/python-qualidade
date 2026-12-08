@@ -3,12 +3,12 @@
 {% block title %}Perfil{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261013a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261205a') }}">
 {% set u = user if user is defined else {} %}
 {% set display_name = (u.nome or u.username or 'Usuário') %}
 {% set name_parts = display_name.split() %}
 {% set initials = ((name_parts[0][:1] ~ name_parts[-1][:1]) if name_parts|length > 1 else display_name[:2])|upper %}
-{% set nivel_label = {'basico': 'Básico', 'intermediario': 'Intermediário', 'avancado': 'Avançado', 'administrador': 'Administrador'}.get((u.nivel or '')|lower, (u.nivel or '')|capitalize) %}
+{% set estacoes_label = (u.estacoes or [])|join(', ') %}
 {% set cards = summary.cards if summary is defined and summary.cards else {} %}
 {% set groups = (summary.groups if summary is defined and summary.groups else []) | sort(attribute='active_pages', reverse=True) %}
 <div class="acc">
@@ -22,7 +22,7 @@
       </p>
       <div class="acc-tags">
         {% if u.setor %}<span class="acc-tag"><i class="bi bi-diagram-3" aria-hidden="true"></i>{{ u.setor }}</span>{% endif %}
-        {% if nivel_label %}<span class="acc-tag acc-tag--accent"><i class="bi bi-shield-check" aria-hidden="true"></i>Nível {{ nivel_label }}</span>{% endif %}
+        {% if estacoes_label %}<span class="acc-tag acc-tag--accent"><i class="bi bi-shield-check" aria-hidden="true"></i>Estação {{ estacoes_label }}</span>{% endif %}
         {% if u.perfil %}<span class="acc-tag">{{ u.perfil }}</span>{% endif %}
       </div>
     </div>
@@ -42,7 +42,7 @@
         <div><dt>Colaborador</dt><dd>{{ u.colaborador or '-' }}</dd></div>
         <div><dt>Setor</dt><dd>{{ u.setor or '-' }}</dd></div>
         <div><dt>Cargo</dt><dd>{{ u.cargo or '-' }}</dd></div>
-        <div><dt>Nível</dt><dd>{{ nivel_label or '-' }}</dd></div>
+        <div><dt>Estações</dt><dd>{{ estacoes_label or '-' }}</dd></div>
       </dl>
     </section>
 
@@ -89,21 +89,33 @@
       </div>
       <p class="acc-note" id="perfil-password-closed"><i class="bi bi-shield-lock" aria-hidden="true"></i>Senhas padrão não são aceitas. Use uma senha pessoal.</p>
     </section>
+
+    <section id="perfil-notificacoes" class="acc-card" aria-labelledby="perfil-notificacoes-titulo" data-url="{{ url_for('main.notification_preferences') }}">
+      <header class="acc-card-head">
+        <div>
+          <h2 id="perfil-notificacoes-titulo"><i class="bi bi-bell" aria-hidden="true"></i>Notificações</h2>
+          <p>Escolha o que aparece no sino. Só constam as notificações que o seu acesso permite receber.</p>
+        </div>
+      </header>
+      <ul id="perfil-notificacoes-lista" class="divide-y divide-base-300" aria-live="polite"><li class="acc-empty">Carregando...</li></ul>
+      <p id="perfil-notificacoes-status" class="acc-legend" role="status"></p>
+    </section>
   </div>
 
   <section class="acc-card" aria-labelledby="perfil-acesso">
     <header class="acc-card-head acc-card-head--row">
       <div>
         <h2 id="perfil-acesso"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>Meu acesso</h2>
-        <p>Páginas liberadas pelas regras atuais{% if summary is defined and summary.scope and (summary.scope.setor or summary.scope.nivel) %} para {{ summary.scope.setor or 'seu setor' }}{% if summary.scope.nivel %}, nível {{ nivel_label or summary.scope.nivel }}{% endif %}{% endif %}.</p>
+        <p>Páginas liberadas pelas regras atuais{% if summary is defined and summary.scope and (summary.scope.setor or summary.scope.cargo) %} para {{ summary.scope.setor or 'seu setor' }}{% if summary.scope.cargo %}, cargo {{ summary.scope.cargo }}{% endif %}{% endif %}.</p>
       </div>
     </header>
-    <dl class="acc-kpis">
-      <div><dt>Páginas liberadas</dt><dd>{{ cards.active_pages or 0 }}</dd></div>
-      <div><dt>Com interação</dt><dd>{{ cards.interact_pages or 0 }}</dd></div>
-      <div><dt>Somente visualizar</dt><dd>{{ cards.view_only_pages or 0 }}</dd></div>
-      <div><dt>Sistemas com acesso</dt><dd>{{ cards.systems_with_access or 0 }}</dd></div>
-    </dl>
+    {% from 'partials/_kpi.html' import kpi %}
+    <section class="qk-grid" aria-label="Resumo do acesso">
+      {{ kpi('Páginas liberadas', value=cards.active_pages or 0, tone='primary', icon='bi-unlock') }}
+      {{ kpi('Com interação', value=cards.interact_pages or 0, tone='success', icon='bi-pencil-square') }}
+      {{ kpi('Somente visualizar', value=cards.view_only_pages or 0, tone='info', icon='bi-eye') }}
+      {{ kpi('Sistemas com acesso', value=cards.systems_with_access or 0, tone='secondary', icon='bi-grid-3x3-gap') }}
+    </section>
     {% if groups %}
     <ul class="acc-systems" aria-label="Acesso por sistema">
       {% for g in groups %}
@@ -129,6 +141,7 @@
 
 {% block scripts %}
   {{ super() }}
+  <script src="{{ url_for('static', filename='js/usuarios/perfil_notificacoes.js', v='20261205a') }}"></script>
   <script>
     (function () {
       const toggleButton = document.querySelector('[data-toggle-password-card]');

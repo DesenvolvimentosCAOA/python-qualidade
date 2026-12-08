@@ -27,14 +27,6 @@
 .fc-counts { display: flex; flex-wrap: wrap; gap: .25rem .75rem; color: var(--fc-muted); font-size: .74rem; }
 .fc-counts b { color: oklch(var(--bc)); font-variant-numeric: tabular-nums; }
 
-.fc-kpis { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
-.fc-kpi { padding: .6rem .75rem; border: 1px solid var(--fc-line); border-left-width: 3px; border-radius: .5rem; background: oklch(var(--b1)); }
-.fc-kpi span { display: block; color: var(--fc-muted); font-size: .72rem; font-weight: 600; }
-.fc-kpi strong { display: block; margin-top: .1rem; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-.fc-kpi[data-tone="error"] { border-left-color: oklch(var(--er)); }
-.fc-kpi[data-tone="success"] { border-left-color: oklch(var(--su)); }
-.fc-kpi[data-tone="warning"] { border-left-color: oklch(var(--wa)); }
-.fc-kpi[data-tone="info"] { border-left-color: oklch(var(--in)); }
 
 .fc-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
 .fc-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .7rem; border: 1px solid var(--fc-line); border-radius: 999px; background: oklch(var(--b1)); font-size: .78rem; font-weight: 650; cursor: pointer; }

@@ -20,7 +20,7 @@
   const PAGE = 30;
   let catalogPromise = null;
 
-  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = window.QAPP.esc;
   const fold = (value) => String(value || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
   const selectionKeys = (value) => {
     const normalized = fold(value).replace(/\s+/g, '_').replace(/-+/g, '_').replace(/[()]/g, '').replace(/__+/g, '_');

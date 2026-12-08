@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block title %}Gestão de Chamados{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261205a') }}">
+<div
+  id="chamados-gestao"
+  class="ust"
+  data-data-url="{{ url_for('main.usuarios_chamados_gestao_data') }}"
+  data-update-url="{{ url_for('main.usuarios_chamados_gestao_atualizar', chamado_id=0) }}"
+  data-delete-url="{{ url_for('main.usuarios_chamados_gestao_excluir', chamado_id=0) }}"
+  data-reply-url="{{ url_for('main.usuarios_chamados_responder', chamado_id=0) }}"
+  data-max-files="5"
+  data-max-mb="15"
+>
+  <script type="application/json" id="chamados-options">{{ options|tojson }}</script>
+
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-ticket-detailed"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Usuários</p>
+        <h1>Gestão de Chamados</h1>
+      </div>
+    </div>
+    <div class="rq-head-actions">
+      <div class="ust-head-actions">
+      <button type="button" class="btn btn-sm btn-outline gap-2" data-refresh>
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Atualizar
+      </button>
+    </div>
+    </div>
+  </header>
+
+  <section class="qk-grid" aria-label="Resumo" data-kpis></section>
+
+  <section class="ust-panel" aria-label="Chamados">
+    <div class="ch-filters">
+      <label class="form-control"><span class="label-text text-xs">Status</span>
+        <select class="select select-bordered select-sm" data-f="status">
+          <option value="PENDENTES">Não finalizados</option>
+          <option value="RESPONDIDOS">Respondidos pelo solicitante</option>
+          <option value="">Todos os status</option>
+          {% for item in options.status %}<option value="{{ item.value }}">{{ item.label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="form-control"><span class="label-text text-xs">Tipo</span>
+        <select class="select select-bordered select-sm" data-f="tipo">
+          <option value="">Todos os tipos</option>
+          {% for item in options.tipos %}<option value="{{ item.value }}">{{ item.label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="form-control"><span class="label-text text-xs">Prioridade</span>
+        <select class="select select-bordered select-sm" data-f="prioridade">
+          <option value="">Todas as prioridades</option>
+          {% for item in options.prioridades %}<option value="{{ item.value }}">{{ item.label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="form-control"><span class="label-text text-xs">Ordenar por</span>
+        <select class="select select-bordered select-sm" data-f="ordem">
+          <option value="urgencia">Urgência</option>
+          <option value="data_desc">Mais recentes</option>
+          <option value="data_asc">Mais antigos</option>
+          <option value="previsao">Previsão de finalização</option>
+        </select>
+      </label>
+      <label class="form-control"><span class="label-text text-xs">Aberto de</span>
+        <input type="date" class="input input-bordered input-sm" data-f="de">
+      </label>
+      <label class="form-control"><span class="label-text text-xs">Aberto até</span>
+        <input type="date" class="input input-bordered input-sm" data-f="ate">
+      </label>
+      <label class="form-control ch-filter-wide"><span class="label-text text-xs">Buscar</span>
+        <input type="text" class="input input-bordered input-sm" data-f="q" placeholder="Título, descrição ou solicitante">
+      </label>
+    </div>
+    <div class="ch-bar">
+      <div class="ust-segment ch-segment" role="group" aria-label="Visualização" data-views>
+        <button type="button" aria-pressed="true" data-view="lista">Lista</button>
+        <button type="button" aria-pressed="false" data-view="data">Por data de solicitação</button>
+        <button type="button" aria-pressed="false" data-view="tipo">Por tipo</button>
+        <button type="button" aria-pressed="false" data-view="urgencia">Por urgência</button>
+      </div>
+      <p class="ch-count" aria-live="polite" data-count></p>
+    </div>
+    <div data-groups></div>
+  </section>
+
+  <dialog class="modal" data-dialog>
+    <div class="modal-box w-11/12 max-w-2xl">
+      <h3 class="m-0 text-lg font-bold" data-d-title></h3>
+      <p class="mb-3 mt-1 text-xs opacity-70" data-d-meta></p>
+      <p class="mb-4 whitespace-pre-line rounded-md bg-base-200/60 p-3 text-sm" data-d-desc></p>
+      <div class="mb-4 hidden rounded-md border border-secondary/60 bg-secondary/10 p-3 text-sm" data-d-pedido></div>
+      <form class="grid gap-3 sm:grid-cols-2" data-d-form autocomplete="off">
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">Status</span>
+          <select class="select select-bordered" name="status">{% for item in options.status %}<option value="{{ item.value }}">{{ item.label }}</option>{% endfor %}</select></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">Prioridade</span>
+          <select class="select select-bordered" name="prioridade">{% for item in options.prioridades %}<option value="{{ item.value }}">{{ item.label }}</option>{% endfor %}</select></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">Tipo</span>
+          <select class="select select-bordered" name="tipo">{% for item in options.tipos %}<option value="{{ item.value }}">{{ item.label }}</option>{% endfor %}</select></label>
+        <label class="form-control"><span class="label-text mb-1 text-sm font-semibold">Previsão de finalização</span>
+          <input type="date" class="input input-bordered" name="previsao_fim"></label>
+        <label class="form-control sm:col-span-2 hidden" data-d-msg-wrap><span class="label-text mb-1 text-sm font-semibold">Mensagem ao solicitante <span class="text-error">*</span> <span class="font-normal opacity-60">(o que você precisa: informações e/ou evidências)</span></span>
+          <textarea class="textarea textarea-bordered min-h-24" name="mensagem" maxlength="{{ limits.resposta }}" placeholder="Ex.: Envie um print da tela com o erro e informe o horário em que aconteceu."></textarea></label>
+        <label class="form-control sm:col-span-2"><span class="label-text mb-1 text-sm font-semibold">Parecer (o solicitante enxerga)</span>
+          <textarea class="textarea textarea-bordered min-h-24" name="resposta" maxlength="2000"></textarea></label>
+        <div class="modal-action sm:col-span-2">
+          <button type="button" class="btn btn-outline btn-error mr-auto" data-d-delete><i class="bi bi-trash3" aria-hidden="true"></i> Excluir chamado</button>
+          <button type="button" class="btn" data-d-close>Fechar</button>
+          <button type="submit" class="btn btn-primary" data-d-save>Salvar</button>
+        </div>
+      </form>
+      <div class="mt-4 border-t border-base-300 pt-3">
+        <div class="mb-1 text-xs font-bold uppercase opacity-60">Conversa e histórico</div>
+        <ul class="m-0 max-h-72 space-y-2 overflow-auto p-0" data-d-history></ul>
+        <form class="mt-3 flex flex-col gap-2" data-d-reply autocomplete="off">
+          <textarea class="textarea textarea-bordered min-h-20 w-full" name="texto" required minlength="3" maxlength="{{ limits.resposta }}"
+                    placeholder="Responder ao solicitante ou pedir informações/evidências..."></textarea>
+          <label class="flex flex-col gap-1 text-xs">
+            <span class="font-semibold">Anexos (opcional): JPG, PNG, GIF, WEBP ou PDF — até 5 arquivos de 15 MB</span>
+            <input type="file" name="arquivos" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,image/*,application/pdf" class="file-input file-input-bordered file-input-sm w-full">
+          </label>
+          <label class="label cursor-pointer justify-start gap-2 p-0">
+            <input type="checkbox" class="checkbox checkbox-sm" name="pedir_info" value="1" data-d-ask>
+            <span class="label-text text-sm">Solicitar informações/evidências ao solicitante (muda o status para Aguardando informações)</span>
+          </label>
+          <div><button type="submit" class="btn btn-secondary btn-sm" data-d-send><i class="bi bi-reply" aria-hidden="true"></i> Enviar mensagem</button></div>
+        </form>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">fechar</button></form>
+  </dialog>
+</div>
+<style>
+  .ch-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .5rem .75rem; padding: .75rem; align-items: end; }
+  .ch-filter-wide { grid-column: span 2; }
+  @media (max-width: 640px) { .ch-filter-wide { grid-column: auto; } }
+  .ch-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .5rem .75rem; border-top: 1px solid var(--acc-line); border-bottom: 1px solid var(--acc-line); }
+  .ch-segment { flex-wrap: wrap; border-radius: 1rem; }
+  .ch-count { margin: 0; color: var(--acc-muted); font-size: 12px; }
+  .ch-group-title { display: flex; align-items: center; gap: .5rem; margin: 0; padding: .6rem .75rem; font-size: 13px; font-weight: 700; background: var(--acc-soft); border-bottom: 1px solid var(--acc-line); }
+  #chamados-gestao tbody td { vertical-align: top; }
+  #chamados-gestao [data-open] { cursor: pointer; }
+</style>
+
+<script defer src="{{ url_for('static', filename='js/usuarios/chamados_gestao.js') }}?v=20261207q"></script>
+{% endblock %}

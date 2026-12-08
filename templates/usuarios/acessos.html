@@ -1,9 +1,20 @@
 {% extends 'base.html' %}
 {% block title %}Gestão de acessos | QAPP{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/usuarios/acessos.css', v='20261007a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/usuarios/acessos.css', v='20261207q') }}">
 <div class="access-page">
-<header class="access-header"><div><p class="access-eyebrow">Usuários / Administração</p><h1>Gestão de acessos</h1></div><div class="access-header-actions"><span id="acs-global-indicator" class="badge badge-outline">Acesso Global</span><a href="{{ url_for('main.usuarios_cadastro') }}" class="btn btn-primary btn-sm"><i class="bi bi-person-plus"></i>Novo usuário</a></div></header>
+<header class="rq-head">
+  <div class="rq-head-title">
+    <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
+    <div class="min-w-0">
+      <p class="rq-eyebrow">Usuários / Administração</p>
+      <h1>Gestão de acessos</h1>
+    </div>
+  </div>
+  <div class="rq-head-actions">
+    <div class="access-header-actions"><span id="acs-global-indicator" class="badge badge-outline">Acesso Global</span><a href="{{ url_for('main.usuarios_cadastro') }}" class="btn btn-primary btn-sm"><i class="bi bi-person-plus"></i>Novo usuário</a></div>
+  </div>
+</header>
 <nav class="tabs tabs-bordered access-main-tabs" role="tablist" aria-label="Gestão de usuários"><button type="button" class="tab tab-btn tab-active" data-tab="usuarios" role="tab" aria-selected="true">Usuários</button><button type="button" class="tab tab-btn" data-tab="acessos" role="tab" aria-selected="false">Permissões</button></nav>
       <div class="tab-panel space-y-4" data-tab-panel="usuarios">
         <section class="access-filter-panel">
@@ -26,9 +37,9 @@
             </select>
           </label>
           <label class="form-control">
-            <div class="label"><span class="label-text">Nível</span></div>
-            <select id="usu-nivel" class="select select-bordered select-sm">
-              <option value="">Todos os níveis</option>
+            <div class="label"><span class="label-text">Estação</span></div>
+            <select id="usu-estacao" class="select select-bordered select-sm">
+              <option value="">Todas as estações</option>
             </select>
           </label>
           <label class="form-control">
@@ -54,28 +65,13 @@
           </div>
         </section>
 
-        <div class="stats stats-vertical lg:stats-horizontal w-full access-stats">
-          <div class="stat access-stat access-stat--primary">
-            <div class="stat-title">Usuários encontrados</div>
-            <div id="usu-kpi-filtered" class="stat-value">0</div>
-            <div class="stat-desc">Considerando os filtros atuais</div>
-          </div>
-          <div class="stat access-stat">
-            <div class="stat-title">Base total</div>
-            <div id="usu-kpi-total" class="stat-value">0</div>
-            <div class="stat-desc">Usuários cadastrados no sistema</div>
-          </div>
-          <div class="stat access-stat">
-            <div class="stat-title">Setores ativos</div>
-            <div id="usu-kpi-setores" class="stat-value">0</div>
-            <div class="stat-desc">Setores disponíveis para gestão</div>
-          </div>
-          <div class="stat access-stat">
-            <div class="stat-title">Escopos configuráveis</div>
-            <div id="usu-kpi-scopes" class="stat-value">0</div>
-            <div class="stat-desc">Combinações entre setor e nível</div>
-          </div>
-        </div>
+        {% from 'partials/_kpi.html' import kpi %}
+        <section class="qk-grid" aria-label="Resumo de usuários">
+          {{ kpi('Usuários encontrados', value_id='usu-kpi-filtered', value='0', tone='primary', icon='bi-people') }}
+          {{ kpi('Base total', value_id='usu-kpi-total', value='0', tone='info', icon='bi-person-vcard') }}
+          {{ kpi('Setores ativos', value_id='usu-kpi-setores', value='0', tone='secondary', icon='bi-building') }}
+          {{ kpi('Escopos configuráveis', value_id='usu-kpi-scopes', value='0', tone='accent', icon='bi-diagram-3') }}
+        </section>
 
         <div class="access-directory-grid">
           <div class="space-y-3">
@@ -88,7 +84,6 @@
                   <tr>
                     <th>Usuário</th>
                     <th>Matrícula</th>
-                    <th>Nível</th>
                     <th>Setor</th>
                     <th>Cargo</th>
                     <th>Turno</th>
@@ -97,7 +92,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><td colspan="6">Carregando usuários...</td></tr>
+                  <tr><td colspan="7">Carregando usuários...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -146,9 +141,9 @@
           </aside>
         </div>
 
-        <div id="usu-edit-modal" class="hidden fixed inset-0 z-50 bg-base-300/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="usu-edit-modal" class="hidden fixed inset-0 bg-base-300/70 backdrop-blur-sm flex items-center justify-center p-4" style="z-index:80">
           <div id="usu-edit-card" class="card access-modal-card shadow-2xl w-full max-w-3xl">
-            <div class="card-body space-y-3">
+            <div class="card-body space-y-2 p-5">
               <div class="flex justify-between items-center">
                 <div>
                   <p class="access-eyebrow">Cadastro corporativo</p>
@@ -157,40 +152,31 @@
                 </div>
                 <button type="button" class="btn btn-ghost btn-sm btn-square" id="usu-edit-close" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <label class="form-control">
+              <div class="grid grid-cols-1 md:grid-cols-6 gap-x-3 gap-y-2">
+                <label class="form-control md:col-span-3">
                   <span class="label-text">Nome</span>
                   <input id="usu-edit-nome" class="input input-bordered input-sm" type="text" />
                 </label>
-                <label class="form-control">
+                <label class="form-control md:col-span-3">
+                  <span class="label-text">E-mail (recuperação de senha)</span>
+                  <input id="usu-edit-email" class="input input-bordered input-sm" type="email" maxlength="120" autocomplete="off" placeholder="nome@empresa.com" />
+                </label>
+                <label class="form-control md:col-span-2">
                   <span class="label-text">Setor</span>
                   <select id="usu-edit-setor" class="select select-bordered select-sm"></select>
                 </label>
-                <label class="form-control">
+                <label class="form-control md:col-span-2">
                   <span class="label-text">Cargo</span>
                   <select id="usu-edit-cargo" class="select select-bordered select-sm"></select>
                 </label>
-                <label class="form-control">
+                <label class="form-control md:col-span-2">
                   <span class="label-text">Turno</span>
                   <select id="usu-edit-turno" class="select select-bordered select-sm"></select>
                 </label>
-                <label class="form-control">
-                  <span class="label-text">Estação</span>
-                  <input id="usu-edit-estacao" class="input input-bordered input-sm" type="text" maxlength="60" list="usu-estacoes" autocomplete="off" placeholder="Ex.: TRIM 05" />
-                  <datalist id="usu-estacoes"></datalist>
-                </label>
-                <label class="form-control">
-                  <span class="label-text">Nível</span>
-                  <select id="usu-edit-nivel" class="select select-bordered select-sm">
-                    <option value="operacao">operacao</option>
-                    <option value="lideranca">lideranca</option>
-                    <option value="assistencia">assistencia</option>
-                    <option value="basico">basico</option>
-                    <option value="avancado">avancado</option>
-                    <option value="altalideranca">altalideranca</option>
-                    <option value="administrador">administrador</option>
-                  </select>
-                </label>
+                <fieldset class="form-control md:col-span-6">
+                  <span class="label-text">Estações <span class="text-base-content/50">(marque quantas precisar)</span></span>
+                  <div id="usu-edit-estacoes" class="flex flex-wrap gap-x-5 gap-y-1 pt-1"></div>
+                </fieldset>
               </div>
               <div class="flex justify-end gap-2">
                 <button type="button" class="btn" id="usu-edit-cancel">Cancelar</button>
@@ -210,11 +196,11 @@
 <h2>Quem recebe o acesso?</h2>
 <div class="access-modes" role="tablist" aria-label="Alvo das permissões">
 <button type="button" class="acs-mode tab-active" data-mode="global" role="tab" aria-selected="true"><i class="bi bi-globe2"></i><span><strong>Acesso Global</strong><small>Todos os usuários</small></span></button>
-<button type="button" class="acs-mode" data-mode="scope" role="tab" aria-selected="false"><i class="bi bi-diagram-3"></i><span><strong>Setor e nível</strong><small>Grupo de usuários</small></span></button>
+<button type="button" class="acs-mode" data-mode="grupo" role="tab" aria-selected="false"><i class="bi bi-diagram-3"></i><span><strong>Setor, cargo e estação</strong><small>Grupo de usuários</small></span></button>
 <button type="button" class="acs-mode" data-mode="user" role="tab" aria-selected="false"><i class="bi bi-person-check"></i><span><strong>Individual</strong><small>Um usuário específico</small></span></button>
 </div>
 <p id="acs-global-block" class="access-muted">Permissões comuns a todos os usuários.</p>
-<div id="acs-scope-block" class="hidden space-y-3"><label class="form-control"><span>Setor</span><select id="acs-scope-setor" class="select select-bordered select-sm"><option value="">Escolha um setor</option></select></label><label class="form-control"><span>Nível</span><select id="acs-scope-nivel" class="select select-bordered select-sm"><option value="">Escolha um nível</option></select></label></div>
+<div id="acs-scope-block" class="hidden space-y-3"><p class="access-muted">Use um item ou combine setor e cargo. Estação vale sozinha.</p><label class="form-control"><span>Setor</span><select id="acs-scope-setor" class="select select-bordered select-sm"><option value="">Escolha um setor</option></select></label><label class="form-control"><span>Cargo</span><select id="acs-scope-cargo" class="select select-bordered select-sm"><option value="">Escolha um cargo</option></select></label><label class="form-control"><span>Estação</span><select id="acs-estacao" class="select select-bordered select-sm"><option value="">Escolha uma estação</option></select></label></div>
 <div id="acs-user-block" class="hidden space-y-3"><label class="form-control"><span>Buscar usuário</span><input id="acs-user-search" type="search" class="input input-bordered input-sm" placeholder="Nome ou matrícula"></label><label class="form-control"><span>Usuário</span><select id="acs-usuario" class="select select-bordered select-sm"><option value="">Escolha um usuário</option></select></label></div>
 <div id="acs-alert-admin" class="alert alert-info hidden"><div>Administrador possui acesso total.</div></div>
 <div class="access-target-summary"><h3 id="acs-target-title">Todos os usuários</h3><p id="acs-target-subtitle" class="access-muted"></p></div>
@@ -231,6 +217,6 @@
 </div></details>
 <footer class="access-save-bar"><p id="acs-status" role="status">Carregando...</p><button id="acs-reset" class="btn btn-ghost btn-sm" type="button" disabled>Limpar seleção</button><button id="acs-save" class="btn btn-primary btn-sm" type="button" disabled><i class="bi bi-check2"></i>Salvar permissões</button></footer>
 </div></div></section></div>
-<div id="acs-data" class="hidden" data-nav-config='{{ nav_config|tojson }}' data-system-titles='{{ system_titles|tojson }}'></div>
+<div id="acs-data" class="hidden" data-nav-config='{{ nav_config|tojson }}' data-system-titles='{{ system_titles|tojson }}' data-pode-admin="{{ '1' if pode_atribuir_admin else '0' }}"></div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/usuarios/acessos.js', v='20261027a') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/usuarios/acessos.js', v='20261207q') }}"></script>{% endblock %}

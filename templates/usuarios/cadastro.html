@@ -6,11 +6,15 @@
 {# Após erro de validação o formulário volta preenchido (exceto a senha). #}
 {% set f = request.form if request.method == 'POST' else {} %}
 <section class="w-full">
-  <div class="flex items-center gap-2 mb-3">
-    <i class="bi bi-person-plus text-[1.4rem] text-primary"></i>
-    <h1 class="page-title m-0">{{ page_title or 'Cadastro de Usuários' }}</h1>
-  </div>
-  <p class="text-sm text-base-content/70 mb-5">{{ page_subtitle or 'Todo novo usuário entra automaticamente no setor informado com nível básico. Depois, acessos adicionais podem ser concedidos na tela de gestão.' }}</p>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-person-plus"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Usuários</p>
+        <h1>{{ page_title or 'Cadastro de Usuários' }}</h1>
+      </div>
+    </div>
+  </header>
 
   {# Aviso fixo acima do formulário: o toast some em 4 s e não quebra linha em telas estreitas. #}
   {% with messages = get_flashed_messages(with_categories=true) %}
@@ -34,8 +38,6 @@
             <span class="badge badge-info badge-wrap">Setor obrigatório</span>
             {% if registration_mode == 'public' %}
             <span class="badge badge-warning badge-wrap">Acesso após aprovação do administrador</span>
-            {% else %}
-            <span class="badge badge-warning badge-wrap">Nível inicial: {{ initial_scope_nivel|upper }}</span>
             {% endif %}
           </div>
         </div>
@@ -57,6 +59,10 @@
               </button>
             </div>
             <div class="label"><span class="label-text-alt" id="senha-hint">Mínimo de {{ password_min_length or 8 }} caracteres; senhas padrão (ex.: CaoaAAAA@) não são aceitas.{% if registration_mode != 'public' %} A troca posterior pode ser aprovada pela liderança.{% endif %}</span></div>
+          </label>
+          <label class="form-control">
+            <div class="label"><span class="label-text">E-mail</span><span class="label-text-alt">Recebe o link de recuperação de senha</span></div>
+            <input name="email" type="email" class="input input-bordered w-full" maxlength="120" autocomplete="email" placeholder="nome@empresa.com" value="{{ f.get('email', '') }}" required />
           </label>
           <label class="form-control">
             <div class="label"><span class="label-text">Setor</span></div>
@@ -85,10 +91,18 @@
               {% endfor %}
             </select>
           </label>
-          <label class="form-control">
-            <div class="label"><span class="label-text">Estação</span><span class="label-text-alt">Opcional</span></div>
-            <input name="estacao" type="text" class="input input-bordered w-full" maxlength="60" autocomplete="off" placeholder="Ex.: TRIM 05" value="{{ f.get('estacao', '') }}" />
-          </label>
+          {% if registration_mode != 'public' %}
+          <fieldset class="form-control md:col-span-2" id="cad-estacoes">
+            <div class="label"><span class="label-text">Estações</span><span class="label-text-alt">Opcional; marque quantas precisar</span></div>
+            {% set escolhidas = f.getlist('estacao') if f.getlist is defined else [] %}
+            <div class="flex flex-wrap gap-x-5 gap-y-2">
+              {% for setor_key, lista in estacoes_por_setor.items() %}{% for e in lista %}
+              <label class="label cursor-pointer gap-2" data-setor="{{ setor_key }}"><input type="checkbox" class="checkbox checkbox-sm" name="estacao" value="{{ e }}" {% if e in escolhidas %}checked{% endif %}><span class="label-text">{{ e }}</span></label>
+              {% endfor %}{% endfor %}
+              {% if pode_atribuir_admin %}<label class="label cursor-pointer gap-2"><input type="checkbox" class="checkbox checkbox-sm" name="estacao" value="ADMINISTRADOR" {% if 'ADMINISTRADOR' in escolhidas %}checked{% endif %}><span class="label-text font-semibold">ADMINISTRADOR</span></label>{% endif %}
+            </div>
+          </fieldset>
+          {% endif %}
         </div>
         <div class="card-actions justify-end mt-2">
           <button class="btn btn-primary" type="submit">{{ submit_label or 'Salvar' }}</button>
@@ -134,7 +148,9 @@
   const outSetor = document.getElementById('preview-setor');
   const outCargo = document.getElementById('preview-cargo');
   function pad(n){ n = (n||'').toString().replace(/\D+/g,''); return (n.padStart ? n.padStart(7,'0') : (Array(7).join('0')+n).slice(-7)); }
+  const estacoes = document.querySelectorAll('#cad-estacoes label[data-setor]');
   function render(){
+    estacoes.forEach(function(l){ const ok = setor && setor.value === l.dataset.setor; l.hidden = !ok; if (!ok) l.querySelector('input').checked = false; });
     const m = pad(mat.value||'');
     const nm = (nome.value||'').trim();
     const setorTxt = ((setor && setor.options[setor.selectedIndex]) ? setor.options[setor.selectedIndex].text : '').trim();

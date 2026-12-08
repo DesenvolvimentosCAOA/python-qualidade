@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}WhatsApp - Fluxos de Resposta{% endblock %}
+{% block content %}
+<div class="ust" id="wa-fluxos"
+     data-api="{{ url_for('main.configuracoes_api_wa_fluxos') }}"
+     data-excluir="{{ url_for('main.configuracoes_api_wa_fluxos_excluir') }}"
+     data-execucoes="{{ url_for('main.configuracoes_api_wa_execucoes') }}">
+  {% set titulo = 'Fluxos de Resposta' %}{% set icone = 'bi-diagram-3' %}
+  {% include 'configuracoes/_wa_cabecalho.html' %}
+
+  <section class="ust-panel" aria-label="Fluxos cadastrados">
+    <h2 class="wa-painel-titulo">
+      <span>Fluxos</span>
+      <button type="button" class="btn btn-primary btn-xs" data-novo><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo fluxo</button>
+    </h2>
+    <div class="ust-table-wrap wa-lista-fluxos">
+      <table class="table table-sm ust-table wa-tabela" style="min-width:0">
+        <thead><tr><th>Nome</th><th>Gatilho</th><th>Etapas</th><th>Ativo</th><th>Atualizado</th><th><span class="sr-only">Ações</span></th></tr></thead>
+        <tbody data-lista><tr><td colspan="6" class="ust-muted">Carregando…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="wa-fluxos-grade">
+    <section class="ust-panel" aria-label="Editor de fluxo">
+      <h2 class="wa-painel-titulo"><span data-editor-titulo>Novo fluxo</span></h2>
+      <form class="wa-corpo" data-editor autocomplete="off">
+        <input type="hidden" name="id">
+        <div class="grid gap-2 md:grid-cols-[1fr_auto] items-end">
+          <label class="wa-campo"><span>Nome</span>
+            <input class="input input-bordered input-sm" name="nome" maxlength="120" required placeholder="Ex.: Avaliação de auditoria fechada">
+          </label>
+          <label class="flex items-center gap-2 text-sm pb-1"><input type="checkbox" class="toggle toggle-sm toggle-success" name="ativo" checked> Ativo</label>
+        </div>
+
+        <fieldset class="flex flex-col gap-2">
+          <legend class="text-xs font-semibold mb-1">Como o fluxo começa</legend>
+          <div class="ust-segment" role="radiogroup" aria-label="Tipo de gatilho">
+            <button type="button" data-gatilho="mensagem" aria-pressed="true"><i class="bi bi-chat-text" aria-hidden="true"></i> Mensagem recebida</button>
+            <button type="button" data-gatilho="evento" aria-pressed="false"><i class="bi bi-lightning-charge" aria-hidden="true"></i> Evento do app</button>
+          </div>
+          <label class="wa-campo" data-so="mensagem"><span>Gatilhos (palavras separadas por vírgula)</span>
+            <input class="input input-bordered input-sm" name="gatilhos" maxlength="500" placeholder="oi, olá, ajuda">
+          </label>
+          <div class="flex flex-col gap-2" data-so="evento" hidden>
+            <label class="wa-campo"><span>Evento</span>
+              <select class="select select-bordered select-sm" name="evento"></select>
+            </label>
+            <p class="ust-muted m-0" data-evento-descricao></p>
+            <div class="grid gap-2 md:grid-cols-2">
+              <div class="wa-campo"><span>Destinatários</span>
+                <label class="flex items-center gap-2"><input type="checkbox" class="checkbox checkbox-xs" name="destino_envolvidos" checked> Envolvidos do evento</label>
+                <details class="text-xs">
+                  <summary class="cursor-pointer">Usuários fixos (<span data-fixos-total>0</span>)</summary>
+                  <input type="search" class="input input-bordered input-xs w-full my-1" data-fixos-busca placeholder="Pesquisar" aria-label="Pesquisar usuário">
+                  <div class="wa-lista-usuarios" data-fixos></div>
+                </details>
+              </div>
+              <label class="wa-campo"><span>Prazo para responder (minutos; 0 = padrão)</span>
+                <input class="input input-bordered input-sm w-36" type="number" name="expira_minutos" min="0" max="43200" value="1440">
+              </label>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="wa-campo"><span>Variáveis (clique para inserir na mensagem em edição)</span>
+          <div class="wa-chips" data-variaveis></div>
+        </div>
+
+        <div class="flex flex-col gap-2" data-etapas></div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-sm btn-outline" data-add-etapa><i class="bi bi-plus-lg" aria-hidden="true"></i> Etapa</button>
+          <span class="grow"></span>
+          <button type="button" class="btn btn-sm btn-ghost" data-novo>Limpar</button>
+          <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-floppy" aria-hidden="true"></i> Salvar fluxo</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="ust-panel" aria-label="Fluxograma e execuções">
+      <div class="wa-painel-titulo">
+        <div class="ust-segment" role="tablist" aria-label="Visualização">
+          <button type="button" role="tab" data-aba="fluxograma" aria-pressed="true"><i class="bi bi-diagram-2" aria-hidden="true"></i> Fluxograma</button>
+          <button type="button" role="tab" data-aba="execucoes" aria-pressed="false"><i class="bi bi-list-check" aria-hidden="true"></i> Execuções</button>
+        </div>
+        <span class="flex items-center gap-2">
+          <span class="badge badge-sm badge-success" data-destaque-info hidden></span>
+          <button type="button" class="btn btn-ghost btn-xs" data-limpar-destaque hidden title="Limpar destaque" aria-label="Limpar destaque da execução"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </span>
+      </div>
+      <div data-painel="fluxograma">
+        <div class="wa-fg-caixa" data-fluxograma></div>
+        <div class="wa-legenda">
+          <span>⚡ gatilho</span><span>💬 informativa</span><span>☰ menu</span><span>❓ pergunta</span><span>■ fim</span>
+          <span><b class="text-success">verde</b> = caminho percorrido</span><span><b class="text-warning">tracejado</b> = aguardando resposta</span>
+          <span>Clique num bloco para editar a etapa.</span>
+        </div>
+        <div class="wa-corpo" data-respostas hidden></div>
+      </div>
+      <div data-painel="execucoes" hidden>
+        <div class="ust-table-wrap" style="min-height:0">
+          <table class="table table-sm ust-table wa-tabela" style="min-width:0">
+            <thead><tr><th>Início</th><th>Destinatário</th><th>Referência</th><th>Status</th><th>Respostas</th></tr></thead>
+            <tbody data-execucoes-lista><tr><td colspan="5" class="ust-muted">Salve ou selecione um fluxo.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/configuracoes/wa_comum.js', v='20261208a') }}"></script>
+<script src="{{ url_for('static', filename='js/configuracoes/wa_fluxograma.js', v='20261208a') }}"></script>
+<script src="{{ url_for('static', filename='js/configuracoes/wa_fluxos.js', v='20261208b') }}"></script>
+{% endblock %}

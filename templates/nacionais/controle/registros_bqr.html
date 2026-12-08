@@ -60,18 +60,16 @@
   data-export-url="{{ url_for('main.nacionais_controle_registros_bqr_export') }}"
   data-detail-url="{{ url_for('main.nacionais_controle_registros_bqr_detail', bqr='__BQR__') }}"
   data-evidence-url="{{ url_for('main.nacionais_controle_registros_bqr_evidence', bqr='__BQR__') }}">
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-        <i class="bi bi-flag text-2xl" aria-hidden="true"></i>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-flag"></i></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">Nacionais · Controle</p>
-        <h1 class="page-title m-0 mt-1">Registros de BQR</h1>
-        <p class="mt-1 text-sm text-base-content/60">BQRs nacionais (NBR) lançados em SQE › Reclamações. Clique em um BQR para ver as informações e as evidências.</p>
+        <p class="rq-eyebrow">Nacionais · Controle</p>
+        <h1>Registros de BQR</h1>
       </div>
     </div>
-    <div class="flex flex-wrap gap-2">
+    <div class="rq-head-actions">
+      <div class="flex flex-wrap gap-2">
       <button id="nbr-refresh" type="button" class="btn btn-outline btn-sm gap-1">
         <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar
       </button>
@@ -79,6 +77,7 @@
         title="Exporta todos os registros do filtro atual (não apenas a página exibida)">
         <i class="bi bi-file-earmark-excel" aria-hidden="true"></i><span>Exportar XLSX</span>
       </a>
+    </div>
     </div>
   </header>
 
@@ -219,5 +218,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/nacionais/registros_bqr.js') }}?v=20261023-8"></script>
+  <script src="{{ url_for('static', filename='js/nacionais/registros_bqr.js') }}?v=20261207q"></script>
 {% endblock %}

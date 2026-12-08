@@ -1,4 +1,4 @@
-"""Copy a verified backup to an explicit off-server destination; never overwrite."""
+"""Copiar backup off server."""
 import argparse
 import json
 from pathlib import Path

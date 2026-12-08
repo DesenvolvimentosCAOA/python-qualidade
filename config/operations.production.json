@@ -2,5 +2,6 @@
   "QAPP_PORT": 8000,
   "QAPP_WAITRESS_THREADS": 4,
   "QAPP_LOG_DIR": "logs",
-  "QAPP_REQUEST_LOGS": true
+  "QAPP_REQUEST_LOGS": true,
+  "QAPP_DATA_DIR": "D:\\"
 }

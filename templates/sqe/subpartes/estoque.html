@@ -3,7 +3,7 @@
 {% block title %}SQE - Sub-Partes - Estoque{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/subpartes.css', v='20261030c') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/subpartes.css', v='20261205a') }}">
 
 <div id="estoque-root"
      class="sp-page space-y-4 px-3 py-5 sm:px-5"
@@ -11,13 +11,16 @@
      data-export-url="{{ url_for('main.sq_subpartes_estoque_exportar') }}"
      data-catalogo-url="{{ url_for('main.sq_subpartes_subcomponentes') }}">
 
-  <header class="flex flex-col gap-3 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
-    <div class="min-w-0">
-      <p class="sp-kicker"><i class="bi bi-diagram-3" aria-hidden="true"></i>SQE · Sub-Partes</p>
-      <h1 class="sp-title mt-1">Estoque de Sub-Partes</h1>
-      <p class="mt-1 text-sm text-base-content/60">Saldo por sub-parte e por endereço. Entradas e saídas são feitas nas páginas SC de movimentação.</p>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-clipboard-check"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">SQE · Sub-Partes</p>
+        <h1>Estoque de Sub-Partes</h1>
+      </div>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="rq-head-actions">
+      <div class="flex flex-wrap items-center gap-2">
       <a href="{{ url_for('main.sq_subpartes_sc_entradas' if is_basic_user else 'main.sq_subpartes_sc_gestao') }}" class="btn btn-outline btn-sm gap-2">
         <i class="bi bi-arrow-left-right" aria-hidden="true"></i>{{ 'SC - Entradas' if is_basic_user else 'Gestão de movimentação' }}
       </a>
@@ -28,12 +31,14 @@
         <i class="bi bi-file-earmark-excel" aria-hidden="true"></i>Exportar XLSX
       </button>
     </div>
+    </div>
   </header>
 
-  <section class="sp-panel grid grid-cols-3" aria-label="Resumo do filtro atual">
-    <div class="sp-stat"><p class="sp-stat-label">Sub-partes com saldo</p><p id="estoque-kpi-itens" class="sp-stat-value">—</p></div>
-    <div class="sp-stat"><p class="sp-stat-label">Peças em estoque</p><p id="estoque-kpi-pecas" class="sp-stat-value">—</p></div>
-    <div class="sp-stat"><p class="sp-stat-label">Endereços ocupados</p><p id="estoque-kpi-enderecos" class="sp-stat-value">—</p></div>
+  {% from 'partials/_kpi.html' import kpi %}
+  <section class="qk-grid" aria-label="Resumo do filtro atual">
+    {{ kpi('Sub-partes com saldo', value_id='estoque-kpi-itens', tone='primary', icon='bi-diagram-3') }}
+    {{ kpi('Peças em estoque', value_id='estoque-kpi-pecas', tone='info', icon='bi-box-seam') }}
+    {{ kpi('Endereços ocupados', value_id='estoque-kpi-enderecos', tone='secondary', icon='bi-geo-alt') }}
   </section>
 
   <section class="sp-panel p-3 sm:p-4" aria-label="Filtros">

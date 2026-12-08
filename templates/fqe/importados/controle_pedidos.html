@@ -17,39 +17,35 @@
   data-update-url="{{ url_for('main.fqe_importados_controle_pedidos_update', row_id=0) }}"
   data-export-url="{{ url_for('main.fqe_importados_controle_pedidos_export') }}"
 >
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-        <span class="material-icons text-2xl">local_shipping</span>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">local_shipping</span></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">FQE · Importados</p>
-        <h1 class="page-title m-0 mt-1">Controle de Pedidos</h1>
-        <p class="mt-1 text-sm text-base-content/60">Acompanhe pedido, nota fiscal e chegada de cada solicitação de peça CBU.</p>
+        <p class="rq-eyebrow">FQE · Importados</p>
+        <h1>Controle de Pedidos</h1>
       </div>
     </div>
-    <div class="flex flex-wrap gap-2">
+    <div class="rq-head-actions">
+      <div class="flex flex-wrap gap-2">
       <a href="{{ url_for('main.fqe_importados_solicitacoes_realizadas') }}" class="btn btn-sm btn-outline gap-1"><span class="material-icons text-base">list_alt</span>Solicitações</a>
       <a id="fqe-order-export" href="{{ url_for('main.fqe_importados_controle_pedidos_export') }}" class="btn btn-sm btn-primary gap-1" title="Exporta os pedidos com os filtros aplicados"><span class="material-icons text-base">download</span>Exportar XLSX</a>
       <button id="fqe-order-refresh" type="button" class="btn btn-sm btn-outline btn-square" title="Atualizar" aria-label="Atualizar"><span class="material-icons text-base">sync</span></button>
     </div>
+    </div>
   </header>
 
-  <section class="fqe-panel grid divide-y divide-base-300 sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x" aria-label="Andamento dos pedidos">
+  <section class="qk-grid" aria-label="Andamento dos pedidos">
     {% for id, label, icon, tone, progress in [
-      ('fqe-order-total', 'Solicitadas', 'assignment', 'text-primary', ''),
-      ('fqe-order-issued', 'Com pedido', 'receipt_long', 'text-info', 'progress-info'),
-      ('fqe-order-invoiced', 'Com nota fiscal', 'description', 'text-warning', 'progress-warning'),
-      ('fqe-order-received', 'Recebidas', 'task_alt', 'text-success', 'progress-success')
+      ('fqe-order-total', 'Solicitadas', 'assignment', 'primary', ''),
+      ('fqe-order-issued', 'Com pedido', 'receipt_long', 'info', 'progress-info'),
+      ('fqe-order-invoiced', 'Com nota fiscal', 'description', 'warning', 'progress-warning'),
+      ('fqe-order-received', 'Recebidas', 'task_alt', 'success', 'progress-success')
     ] %}
-    <div class="flex items-center gap-3 px-4 py-3">
-      <span class="material-icons text-2xl {{ tone }}">{{ icon }}</span>
-      <div class="min-w-0 flex-1">
-        <p class="fqe-label m-0">{{ label }}</p>
-        <p class="flex items-baseline gap-2"><span id="{{ id }}" class="text-xl font-black">0</span>{% if progress %}<span id="{{ id }}-pct" class="text-xs font-semibold text-base-content/55">0%</span>{% endif %}</p>
-        {% if progress %}<progress id="{{ id }}-bar" class="progress {{ progress }} h-1.5 w-full" value="0" max="100"></progress>{% endif %}
-      </div>
-    </div>
+    <article class="qk" data-tone="{{ tone }}">
+      <span class="qk-label"><span class="material-icons" aria-hidden="true">{{ icon }}</span>{{ label }}</span>
+      <strong class="qk-value"><span id="{{ id }}">0</span>{% if progress %} <span id="{{ id }}-pct" class="text-xs font-semibold text-base-content/55">0%</span>{% endif %}</strong>
+      {% if progress %}<progress id="{{ id }}-bar" class="progress {{ progress }} qk-progress" value="0" max="100"></progress>{% endif %}
+    </article>
     {% endfor %}
   </section>
 

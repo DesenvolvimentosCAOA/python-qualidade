@@ -17,9 +17,7 @@
   };
 
   const number = (value) => Number(value || 0);
-  const escapeHtml = (value) => String(value ?? '')
-    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;').replaceAll("'", '&#039;');
+  const escapeHtml = window.QAPP.esc;
   const brl = (value) => number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const usd = (value) => `USD ${number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const integer = (value) => number(value).toLocaleString('pt-BR', { maximumFractionDigits: 0 });

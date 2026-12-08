@@ -222,7 +222,7 @@ def enforce_page_access():
         return
 
     profile, perms = get_profile_and_permissions()
-    need_interact = request.method not in ('GET', 'HEAD', 'OPTIONS')
+    need_interact = request.method not in ('GET', 'HEAD', 'OPTIONS') and request.endpoint not in nav.WRITE_DECIDED_BY_ROUTE
     if rule.get('admin_only'):
         allowed = bool(profile.get('is_admin'))
     else:
@@ -236,6 +236,21 @@ def enforce_page_access():
             from flask import jsonify
             return jsonify({'ok': False, 'error': 'Acesso negado: sem permissão para esta ação.'}), 403
         abort(403)
+
+
+@bp.before_app_request
+def enforce_admin_delete():
+    """Exclusões (nav.ADMIN_ONLY_DELETE_ENDPOINTS) só para Administrador, além da permissão da página."""
+    importando = request.endpoint in nav.ADMIN_ONLY_IMPORT_ENDPOINTS
+    if not (importando or request.endpoint in nav.ADMIN_ONLY_DELETE_ENDPOINTS) or request.method in ('GET', 'HEAD', 'OPTIONS'):
+        return
+    profile, _perms = get_profile_and_permissions()
+    if profile.get('is_admin'):
+        return
+    if request.is_json or 'text/html' not in (request.headers.get('Accept') or ''):
+        from flask import jsonify
+        return jsonify({'ok': False, 'error': 'Apenas Administrador pode importar dados.' if importando else 'Apenas Administrador pode excluir registros.'}), 403
+    abort(403)
 
 
 @bp.before_app_request
@@ -292,6 +307,7 @@ from . import administrativo  # noqa: E402,F401
 from . import body_shop  # noqa: E402,F401
 from . import paint_shop  # noqa: E402,F401
 from . import trim_shop  # noqa: E402,F401
+from . import audit_veicular  # noqa: E402,F401
 from . import fai  # noqa: E402,F401
 from . import fqe  # noqa: E402,F401
 from . import testes_dev  # noqa: E402,F401
@@ -300,4 +316,5 @@ from . import testes_dev_deteccao  # noqa: E402,F401
 from . import testes_dev_previsao  # noqa: E402,F401
 from . import testes_dev_fornecedor  # noqa: E402,F401
 from . import notificacoes  # noqa: E402,F401
+from . import configuracoes  # noqa: E402,F401
 from . import api  # noqa: E402,F401

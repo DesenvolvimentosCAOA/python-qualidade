@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import socket
+import ssl
 import subprocess
 import sys
 import threading
@@ -18,13 +19,13 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 try:
-    import psutil  # Opcional: presente na .venv, mas o monitor funciona sem ele.
-except Exception:  # pragma: no cover
+    import psutil 
+except Exception:  
     psutil = None
 
 try:
     import msvcrt
-except ImportError:  # pragma: no cover
+except ImportError:  
     msvcrt = None
 
 
@@ -36,7 +37,7 @@ BACKUP_DIR_RE = re.compile(r'^QAPP_(\d{8}T\d{6})_\d+Z$')
 NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
 
-# --------------------------------------------------------------------------- estilo
+# estilo
 
 class Style:
     CODES = {
@@ -107,7 +108,7 @@ def _truncate(text: str, width: int) -> str:
     return text if len(text) <= width else text[:max(width - 1, 0)] + '…'
 
 
-# --------------------------------------------------------------------------- formatação
+# formatação
 
 def _human_bytes(value: float) -> str:
     units = ['B', 'KB', 'MB', 'GB', 'TB']
@@ -168,7 +169,7 @@ def _sparkline(values, low: float = 0.0, high: float | None = None) -> str:
     return ''.join(out)
 
 
-# --------------------------------------------------------------------------- sistema (Windows/ctypes)
+# sistema (Windows/ctypes)
 
 class MEMORYSTATUSEX(ctypes.Structure):
     _fields_ = [
@@ -263,7 +264,7 @@ class CpuSampler:
         if previous is None:
             return None
         d_idle, d_kernel, d_user = (c - p for c, p in zip(current, previous))
-        total = d_kernel + d_user  # kernel já inclui idle
+        total = d_kernel + d_user 
         return max(min((total - d_idle) / total * 100.0, 100.0), 0.0) if total > 0 else None
 
     def percent(self) -> float | None:
@@ -292,14 +293,13 @@ def _cpu_details() -> str:
     return ' · '.join(parts)
 
 
-# --------------------------------------------------------------------------- temperatura (thread própria)
+# temperatura 
 
 def _extract_ints(text: str) -> list[int]:
     return [int(token) for token in re.findall(r'\d+', text or '')]
 
 
 def _convert_raw_temp_to_c(raw_value: int) -> float | None:
-    # WMI thermal value commonly reported in tenths of Kelvin.
     celsius = (float(raw_value) / 10.0) - 273.15
     if -40.0 <= celsius <= 180.0:
         return celsius
@@ -362,7 +362,7 @@ class TemperatureProbe:
             time.sleep(self._interval)
 
 
-# --------------------------------------------------------------------------- servidor
+# servidor
 
 def _resolve_machine_ipv4(default: str = '127.0.0.1') -> str:
     env_host = str(os.getenv('QAPP_MONITOR_HOST') or os.getenv('QAPP_PRODUCTION_HOST') or '').strip()
@@ -398,8 +398,9 @@ def _tcp_latency_ms(host: str, port: int) -> float | None:
         return None
 
 
-# Sem proxy: o alvo é a própria máquina/rede interna.
-_HTTP = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+# Certificado autoassinado para teste máquina
+_HTTP = urllib.request.build_opener(urllib.request.ProxyHandler({}),
+                                    urllib.request.HTTPSHandler(context=ssl._create_unverified_context()))
 
 
 def _http_probe(url: str, timeout: float = 3.0) -> dict:
@@ -492,7 +493,7 @@ class ServerProcess:
                 try:
                     info[key] = reader()
                 except Exception:
-                    info[key] = None  # AccessDenied quando o serviço roda com outra conta
+                    info[key] = None  
         return info
 
 
@@ -528,7 +529,7 @@ class NetworkRate:
         return (counters.bytes_recv - previous[1]) / elapsed, (counters.bytes_sent - previous[2]) / elapsed
 
 
-# --------------------------------------------------------------------------- logs e operação
+# logs e operação
 
 def _read_tail(path: Path, max_bytes: int) -> list[bytes]:
     with open(path, 'rb') as handle:
@@ -570,7 +571,7 @@ class RequestLog:
                 item = json.loads(raw)
                 endpoint = str(item.get('endpoint') or '?')
                 if endpoint.startswith('operations.'):
-                    continue  # /health/* — inclui as sondas do próprio monitor
+                    continue  
                 stamp = _parse_ts(item.get('timestamp'))
                 if stamp is None:
                     continue
@@ -603,7 +604,7 @@ class RequestLog:
         stats['busiest'] = sorted(((len(v), k) for k, v in per_endpoint.items()), reverse=True)[:3]
         stats['errors'] = [r for r in rows if r[2] >= 500][-3:]
 
-        # Requisições por minuto nos últimos 30 min (espaço = sem cobertura no trecho lido do log).
+        # Requisições p/minuto últimos 30 min
         per_minute = Counter(int((now - r[0]).total_seconds() // 60) for r in self.records
                              if (now - r[0]).total_seconds() < 1800)
         history = []
@@ -657,7 +658,7 @@ class BackupInfo:
         return result
 
 
-# --------------------------------------------------------------------------- tela
+# tela
 
 class Monitor:
     def __init__(self, args, style: Style):
@@ -665,6 +666,7 @@ class Monitor:
         self.s = style
         self.host = str(args.host)
         self.port = int(args.port)
+        self.scheme = args.scheme
         system_drive = (os.getenv('SystemDrive') or 'C:') + '\\'
         disks = [system_drive] + list(args.disk or ['D:\\'])
         self.disks = list(dict.fromkeys(d.upper() if len(d) <= 3 else d for d in disks))
@@ -685,7 +687,7 @@ class Monitor:
         self.was_online: bool | None = None
         self.state_since = time.monotonic()
 
-    # ---- blocos auxiliares
+    # blocos auxiliares
 
     def bar(self, pct: float | None, width: int, warn: float = 70.0, crit: float = 90.0) -> str:
         s = self.s
@@ -703,7 +705,7 @@ class Monitor:
     def label(self, text: str) -> str:
         return '  ' + self.s.paint(f'{text:<15}', self.s.cyan)
 
-    # ---- montagem
+    # montagem
 
     def render(self, width: int, height: int) -> list[str]:
         s = self.s
@@ -717,9 +719,9 @@ class Monitor:
         online = latency is not None
         if online != self.was_online:
             self.was_online, self.state_since = online, time.monotonic()
-        live = _http_probe(f'http://{self.host}:{self.port}/health/live') if online else None
+        live = _http_probe(f'{self.scheme}://{self.host}:{self.port}/health/live') if online else None
         if online and time.monotonic() >= self.ready_expires:
-            self.ready_cache = _http_probe(f'http://{self.host}:{self.port}/health/ready')
+            self.ready_cache = _http_probe(f'{self.scheme}://{self.host}:{self.port}/health/ready')
             self.ready_expires = time.monotonic() + 15.0
         ready = self.ready_cache if online else None
         self.lat_hist.append(latency)
@@ -740,7 +742,7 @@ class Monitor:
         alert_index = len(lines)
 
         # servidor
-        lines.append(self.section('SERVIDOR', width, f'http://{self.host}:{self.port}'))
+        lines.append(self.section('SERVIDOR', width, f'{self.scheme}://{self.host}:{self.port}'))
         state_for = _fmt_span(time.monotonic() - self.state_since)
         if online:
             pill = s.paint(' ● ONLINE ', s.ok, s.bold)
@@ -929,7 +931,7 @@ class Monitor:
                 when = stamp.astimezone().strftime('%H:%M:%S')
                 lines.append(self.label('Erro 5xx') + s.paint(_truncate(f'{when} {method} {status} {endpoint} ({_fmt_ms(duration)})', text_w), s.red))
 
-            # últimas requisições: ocupa o espaço que sobrar na janela
+            # últimas requisições
             room = height - len(lines) - 3 - (1 if alerts else 0) - len(alerts[:3])
             recent = self.requests.records[-max(min(room, 12), 0):] if room > 0 else []
             if recent:
@@ -940,8 +942,6 @@ class Monitor:
                                  f'{s.paint(f"{method:<6}", s.magenta)} {s.paint(str(status), color, s.bold)}  '
                                  f'{s.paint(f"{_fmt_ms(duration):>8}", s.level(duration, 500, 2000))}  '
                                  f'{_truncate(endpoint, width - 50)}')
-
-        # alertas logo abaixo do cabeçalho
         if alerts:
             alert_lines = []
             for level, text in alerts[:3]:
@@ -952,8 +952,6 @@ class Monitor:
             lines[alert_index:alert_index] = alert_lines
         else:
             lines.insert(alert_index, ' ' + s.paint(' OK ', s.ok, s.bold) + s.paint(' Nenhum alerta no momento', s.green))
-
-        # rodapé
         interval = float(self.args.interval)
         lines.append(s.paint('─' * width, s.gray))
         lines.append(' ' + s.paint(f'↻ {interval:g}s', s.cyan) + s.paint(' · ', s.gray)
@@ -991,6 +989,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description='QAPP live server monitor in CMD window.')
     parser.add_argument('--host', default=_resolve_machine_ipv4())
     parser.add_argument('--port', type=int, default=8000)
+    parser.add_argument('--scheme', choices=('https', 'http'), default='https')
     parser.add_argument('--disk', action='append', help='Disco/caminho a monitorar (pode repetir). O disco do sistema sempre aparece.')
     parser.add_argument('--interval', type=float, default=2.0)
     parser.add_argument('--parent-pid', type=int, default=0)

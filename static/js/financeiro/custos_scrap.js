@@ -54,12 +54,7 @@
     importStatus: document.getElementById('scrap-import-status'),
   };
 
-  const escapeHtml = (value) => String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;');
+  const escapeHtml = window.QAPP.esc;
   const number = (value) => Number(value || 0);
   const brl = (value) => number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const usd = (value) => `USD ${number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -311,7 +306,7 @@
   async function deleteItem(button) {
     const confirmed = window.confirmDialog
       ? await window.confirmDialog(`Remover ${button.dataset.scrapBqrc} dos custos de Scrap?`)
-      : window.confirm(`Remover ${button.dataset.scrapBqrc}?`);
+      : await window.confirmDialog(`Remover ${button.dataset.scrapBqrc}?`);
     if (!confirmed) return;
     button.disabled = true;
     button.innerHTML = '<span class="loading loading-spinner loading-xs"></span>';

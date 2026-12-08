@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let scope = 'open', page = 1, pages = 1, items = [], selected = null, version = 0, controller, busy = false, timer;
   let canManage = root.dataset.canManage === 'true';
   const notes = new Map();
-  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const esc = window.QAPP.esc;
   const date = value => {
     if (!value) return '-';
     const normalized = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?$/.test(value) ? `${value.replace(' ', 'T')}-03:00` : value;
@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!item) { el('detail').innerHTML = '<div class="prr-empty"><i class="bi bi-inbox"></i><h2>Selecione uma solicitação</h2></div>'; return; }
     const url = item.reset_token ? `${location.origin}/reset/${encodeURIComponent(item.reset_token)}` : '';
     el('detail').innerHTML = `<header><div><p class="prr-muted">${esc(item.protocol_code)}</p><h2>${esc(item.requester_name || item.requester_username)}</h2></div>${badge(item)}</header>
-      <dl><div><dt>Matrícula</dt><dd>${esc(item.requester_username)}</dd></div><div><dt>Setor</dt><dd>${esc(item.requester_setor || '-')}</dd></div><div><dt>Nível</dt><dd>${esc(item.requester_nivel || '-')}</dd></div><div><dt>Solicitado em</dt><dd>${esc(date(item.requested_at))}</dd></div></dl>
+      <dl><div><dt>Matrícula</dt><dd>${esc(item.requester_username)}</dd></div><div><dt>Setor</dt><dd>${esc(item.requester_setor || '-')}</dd></div><div><dt>Cargo</dt><dd>${esc(item.requester_cargo || '-')}</dd></div><div><dt>Solicitado em</dt><dd>${esc(date(item.requested_at))}</dd></div></dl>
       <section><h2>Motivo da solicitação</h2><p>${esc(item.request_reason || 'Não informado.')}</p></section>
       ${item.decided_by_username ? `<section><h2>Atendimento</h2><p>${esc(item.decided_by_username)} • ${esc(date(item.decided_at))}</p><p>${esc(item.decision_notes || 'Sem observação.')}</p></section>` : ''}
       ${url && item.status === 'LINK_GERADO' ? `<section><h2>${expired(item) ? 'Link expirado' : 'Link de redefinição'}</h2><p>Validade: ${esc(date(item.reset_expires_at))}</p>${expired(item) ? '<p>O usuário precisa solicitar um novo link.</p>' : `<input class="input input-bordered input-sm" aria-label="Link de redefinição" readonly value="${esc(url)}"><button class="btn btn-outline btn-sm" type="button" data-copy="${esc(url)}"><i class="bi bi-copy"></i> Copiar link</button>`}</section>` : ''}
@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const text = {generate_link:'Gerar um link de redefinição',reset_default:'Substituir a senha atual por uma senha temporária',deny:'Negar a solicitação'}[action];
     root.querySelectorAll('button,select,input,textarea').forEach(control => control.disabled = true);
     try {
-      const confirmed = await (window.confirmDialog ? window.confirmDialog(`${text} para ${item.requester_name || item.requester_username} (${item.requester_username})?`) : window.confirm(`${text}?`));
+      const confirmed = await window.confirmDialog(`${text} para ${item.requester_name || item.requester_username} (${item.requester_username})?`);
       if (!confirmed) return;
       const payload = await json(`${root.dataset.listUrl}/${encodeURIComponent(item.id)}/decision`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,notes:notes.get(item.id) || ''})});
       notes.delete(item.id);
@@ -91,7 +91,9 @@ document.addEventListener('DOMContentLoaded', () => {
         el('secret-dialog').showModal();
       }
       if (payload.reset_url && items.some(row => row.id === item.id)) { selected = item.id; render(); }
-      notify('success', action === 'generate_link' ? 'Link gerado com sucesso.' : 'Solicitação atendida.');
+      if (action === 'generate_link' && payload.email_enviado) notify('success', `Link gerado e enviado para ${payload.email_destino}.`);
+      else if (action === 'generate_link' && payload.email_aviso) notify('warning', `Link gerado. ${payload.email_aviso}`);
+      else notify('success', action === 'generate_link' ? 'Link gerado com sucesso.' : 'Solicitação atendida.');
     } catch (error) { notify('error', error.message); }
     finally { busy = false; root.querySelectorAll('button,select,input,textarea').forEach(control => control.disabled = false); el('prev').disabled = page <= 1; el('next').disabled = page >= pages; }
   }

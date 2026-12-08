@@ -2,32 +2,26 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Any
 
 from flask import abort, jsonify, render_template, request, session
 
-from app import nav
 from app.access_control import get_profile_and_permissions
 from app.db_sqlite import get_conn, get_schema_lock
 from app.routes import bp, login_required
 from app.timezone_utils import brasilia_timestamp
+from app.web import responder
+from app.schema import schema_banco_dados as _schema_banco_dados
+from app.services.banco_dados import controle_sistema as _servico
+from app.services.banco_dados.controle_sistema import (
+    PAGE_MODES,
+    _catalog_pages,
+    _page_payload,
+)
 
 
 TABLE_NAME = 'controle_sistema_paginas'
 MENU_NAME = 'Sistema'
 PAGE_NAME = 'Controle-Sistema'
-PAGE_MODES = {
-    'original': {'label': 'HTML original', 'http_status': 200},
-    'maintenance': {'label': 'Em manutenção', 'http_status': 503},
-    'broken': {'label': 'Página quebrada (404)', 'http_status': 404},
-    'forbidden': {'label': 'Acesso bloqueado (403)', 'http_status': 403},
-}
-PROTECTED_ENDPOINTS = {
-    'main.bd_controle_sistema',
-    'main.bd_controle_sistema_data',
-    'main.bd_controle_sistema_update',
-}
-
 _SCHEMA_READY = False
 _SCHEMA_LOCK = get_schema_lock('banco_dados')
 _CACHE_LOCK = threading.RLock()
@@ -45,17 +39,7 @@ def _ensure_schema() -> None:
             return
         conn = get_conn('banco_dados')
         try:
-            conn.execute(
-                f'''
-                CREATE TABLE IF NOT EXISTS {TABLE_NAME} (
-                    endpoint TEXT PRIMARY KEY,
-                    modo TEXT NOT NULL DEFAULT 'original',
-                    mensagem TEXT NOT NULL DEFAULT '',
-                    atualizado_por TEXT NOT NULL DEFAULT '',
-                    atualizado_em TEXT NOT NULL DEFAULT ''
-                )
-                '''
-            )
+            _schema_banco_dados.create_controle_sistema(conn, TABLE_NAME)
             conn.execute(
                 f'CREATE INDEX IF NOT EXISTS idx_{TABLE_NAME}_modo ON {TABLE_NAME}(modo)'
             )
@@ -63,29 +47,6 @@ def _ensure_schema() -> None:
             _SCHEMA_READY = True
         finally:
             conn.close()
-
-
-def _catalog_pages() -> list[dict[str, Any]]:
-    pages: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for system_key, sections in nav.NAV_CONFIG.items():
-        system_label = nav.SYSTEM_TITLES.get(system_key, system_key)
-        for section in sections or []:
-            menu = str(section.get('title') or '').strip()
-            for item in section.get('items') or []:
-                endpoint = str(item.get('endpoint') or '').strip()
-                if not endpoint or endpoint in seen:
-                    continue
-                seen.add(endpoint)
-                pages.append({
-                    'endpoint': endpoint,
-                    'system_key': system_key,
-                    'system': system_label,
-                    'menu': menu,
-                    'page': str(item.get('text') or '').strip(),
-                    'protected': endpoint in PROTECTED_ENDPOINTS,
-                })
-    return pages
 
 
 def _refresh_cache(force: bool = False) -> dict[str, dict[str, str]]:
@@ -116,41 +77,19 @@ def _refresh_cache(force: bool = False) -> dict[str, dict[str, str]]:
 
 
 def get_controlled_page_mode(endpoint: str | None) -> dict[str, str] | None:
-    key = str(endpoint or '').strip()
-    if not key or key in PROTECTED_ENDPOINTS:
-        return None
-    setting = _refresh_cache().get(key)
-    if not setting or setting.get('mode') == 'original':
-        return None
-    return setting
+    return _servico.get_controlled_page_mode(endpoint, _refresh_cache=_refresh_cache)
 
 
 def _is_admin() -> bool:
     profile, _permissions = get_profile_and_permissions()
-    level = str(profile.get('nivel') or '').strip().casefold()
     username = str(profile.get('username') or session.get('username') or '').strip().casefold()
-    return bool(profile.get('is_admin')) or level == 'administrador' or username in {'0000000', 'admin'}
+    return bool(profile.get('is_admin')) or username in {'0000000', 'admin'}
 
 
 def _admin_guard():
     if _is_admin():
         return None
     return jsonify({'ok': False, 'error': 'Apenas Administradores podem alterar o modo das páginas.'}), 403
-
-
-def _page_payload(page: dict[str, Any], settings: dict[str, dict[str, str]]) -> dict[str, Any]:
-    current = settings.get(page['endpoint'], {})
-    mode = str(current.get('mode') or 'original')
-    if mode not in PAGE_MODES:
-        mode = 'original'
-    return {
-        **page,
-        'mode': mode,
-        'mode_label': PAGE_MODES[mode]['label'],
-        'message': str(current.get('message') or ''),
-        'updated_by': str(current.get('updated_by') or ''),
-        'updated_at': str(current.get('updated_at') or ''),
-    }
 
 
 @bp.get('/banco-dados/controle-sistema')
@@ -192,41 +131,9 @@ def bd_controle_sistema_update():
     guard = _admin_guard()
     if guard is not None:
         return guard
-    payload = request.get_json(silent=True) or {}
-    endpoint = str(payload.get('endpoint') or '').strip()
-    mode = str(payload.get('mode') or '').strip().lower()
-    message = str(payload.get('message') or '').strip()[:500]
-    catalog = {page['endpoint']: page for page in _catalog_pages()}
-    if endpoint not in catalog:
-        return jsonify({'ok': False, 'error': 'Página não encontrada no catálogo do QAPP.'}), 404
-    if endpoint in PROTECTED_ENDPOINTS and mode != 'original':
-        return jsonify({'ok': False, 'error': 'A página de controle é protegida e deve permanecer no modo original.'}), 400
-    if mode not in PAGE_MODES:
-        return jsonify({'ok': False, 'error': 'Modo de exibição inválido.'}), 400
-
-    updated_by = str(session.get('username') or session.get('user_id') or '').strip()
-    updated_at = brasilia_timestamp()
-    _ensure_schema()
-    conn = get_conn('banco_dados')
-    try:
-        conn.execute(
-            f'''
-            INSERT INTO {TABLE_NAME} (endpoint, modo, mensagem, atualizado_por, atualizado_em)
-            VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT(endpoint) DO UPDATE SET
-                modo=excluded.modo,
-                mensagem=excluded.mensagem,
-                atualizado_por=excluded.atualizado_por,
-                atualizado_em=excluded.atualizado_em
-            ''',
-            (endpoint, mode, message, updated_by, updated_at),
-        )
-        conn.commit()
-    finally:
-        conn.close()
-    settings = _refresh_cache(force=True)
-    return jsonify({
-        'ok': True,
-        'message': f'Exibição de {catalog[endpoint]["page"]} atualizada.',
-        'item': _page_payload(catalog[endpoint], settings),
-    })
+    return responder(*_servico.atualizar_modo(
+        request.get_json(silent=True) or {},
+        tabela=TABLE_NAME,
+        usuario=str(session.get('username') or session.get('user_id') or '').strip(),
+        agora=brasilia_timestamp(),
+        garantir_schema=_ensure_schema, get_conn=get_conn, atualizar_cache=_refresh_cache))

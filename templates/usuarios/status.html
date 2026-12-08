@@ -3,44 +3,41 @@
 {% block title %}Status de Usuários{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261013a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261205a') }}">
 <div class="ust">
-  <header class="ust-head">
-    <div class="ust-head-title">
-      <span class="ust-head-icon" aria-hidden="true"><i class="bi bi-activity"></i></span>
-      <div>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-activity"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Usuários</p>
         <h1>Status de usuários</h1>
-        <p>Sessões ativas e a página em uso por cada usuário no QAPP.</p>
       </div>
     </div>
-    <div class="ust-head-actions">
+    <div class="rq-head-actions">
+      <div class="ust-head-actions">
       <span class="ust-live" id="online-live" aria-live="polite"><span class="ust-live-dot" aria-hidden="true"></span><span id="online-live-text">Atualização automática a cada 10 s</span></span>
       <button type="button" id="online-refresh" class="btn btn-sm btn-outline gap-2">
         <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
         Atualizar
       </button>
     </div>
+    </div>
   </header>
 
-  <section class="ust-kpis" aria-label="Resumo de presença">
-    <div class="ust-kpi tone-success">
-      <i class="bi bi-broadcast-pin" aria-hidden="true"></i>
-      <span class="ust-kpi-label">Ativos agora</span>
-      <span id="online-count" class="ust-kpi-value">0</span>
-      <span class="ust-kpi-desc">Atividade nos últimos 90 segundos</span>
-    </div>
-    <div class="ust-kpi tone-warning">
-      <i class="bi bi-clock-history" aria-hidden="true"></i>
-      <span class="ust-kpi-label">Atividade recente</span>
-      <span id="online-recent-count" class="ust-kpi-value">0</span>
-      <span class="ust-kpi-desc">Presença dentro da janela de 3 minutos</span>
-    </div>
-    <div class="ust-kpi">
-      <i class="bi bi-grid" aria-hidden="true"></i>
-      <span class="ust-kpi-label">Sistemas em uso</span>
-      <span id="online-system-count" class="ust-kpi-value">0</span>
-      <span class="ust-kpi-desc">Atualizado às <span id="online-updated">--:--</span></span>
-    </div>
+  <section class="qk-grid" aria-label="Resumo de presença">
+    <article class="qk" data-tone="success">
+      <span class="qk-label"><i class="bi bi-broadcast-pin" aria-hidden="true"></i>Ativos agora</span>
+      <strong class="qk-value" id="online-count">0</strong>
+    </article>
+    <article class="qk" data-tone="warning">
+      <span class="qk-label"><i class="bi bi-clock-history" aria-hidden="true"></i>Atividade recente</span>
+      <strong class="qk-value" id="online-recent-count">0</strong>
+    </article>
+    <article class="qk" data-tone="primary">
+      <span class="qk-label"><i class="bi bi-grid" aria-hidden="true"></i>Sistemas em uso</span>
+      <strong class="qk-value" id="online-system-count">0</strong>
+      <small class="qk-hint">Atualizado às <span id="online-updated">--:--</span></small>
+    </article>
   </section>
 
   <section class="ust-panel" aria-label="Sessões">
@@ -68,7 +65,7 @@
             <th scope="col" class="w-40">Sistema</th>
             <th scope="col" class="w-64">Página atual</th>
             <th scope="col" class="w-40">Setor</th>
-            <th scope="col" class="w-48">Cargo e nível</th>
+            <th scope="col" class="w-48">Cargo e estação</th>
             <th scope="col" class="w-40">Sessão iniciada</th>
             <th scope="col" class="w-44">Última atividade</th>
             <th scope="col" class="w-32">Origem/IP</th>
@@ -89,5 +86,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/usuarios/status.js', v='20261013a') }}"></script>
+<script src="{{ url_for('static', filename='js/usuarios/status.js', v='20261207q') }}"></script>
 {% endblock %}

@@ -1,22 +1,25 @@
 import os
 import sqlite3
-from datetime import date, datetime
+from datetime import date
 
 from flask import jsonify, request
 
 from app.routes import bp
+from app.web import responder
 from app.routes.sqe.administrativo import registros as sqe_registros
 from app.routes.sqe.administrativo import lista_mestra as sqe_lista_mestra
 from app.routes.sqe.galpao import entradas as sqe_entradas
 from app.routes.sqe.galpao import coleta as sqe_coleta
 from app.routes.sqe.galpao import estoque as sqe_estoque
 from app.routes.sqe.galpao import saidas as sqe_saidas
+from app.services.api.bi import _aging_days, _serialize_master_row
+from app.services.api import bi as _servico
+from app.services.api.bi import (
+    _ALL_BRAND_TOKENS,
+)
 
 
 BI_TOKEN_ENV = 'QAPP_BI_TOKEN'
-_ALL_BRAND_TOKENS = {'', '*', 'all', 'todas', 'todos'}
-
-
 def _guard_bi_access():
     expected = (os.environ.get(BI_TOKEN_ENV) or '').strip()
     if not expected:
@@ -37,30 +40,6 @@ def _guard_bi_access():
             'hint': f'Informe ?token=... ou o header X-QAPP-BI-Token. Variavel usada: {BI_TOKEN_ENV}',
         }
     ), 401
-
-
-def _serialize_date(value):
-    if isinstance(value, datetime):
-        return value.date()
-    if isinstance(value, date):
-        return value
-    text = str(value or '').strip()
-    if not text or text == '—':
-        return None
-
-    for pattern in ('%d/%m/%Y', '%Y-%m-%d', '%d/%m/%Y %H:%M:%S', '%Y-%m-%d %H:%M:%S'):
-        try:
-            return datetime.strptime(text, pattern).date()
-        except ValueError:
-            continue
-    return None
-
-
-def _aging_days(value):
-    parsed = _serialize_date(value)
-    if parsed is None:
-        return None
-    return max((date.today() - parsed).days, 0)
 
 
 def _current_token_query():
@@ -112,64 +91,8 @@ def api_bi_sqe_galpao_estoque():
     if guard is not None:
         return guard
 
-    q = sqe_estoque._normalize_text(request.args.get('q'))
-    where_clause = ''
-    params = []
-    if q:
-        like = f'%{q}%'
-        searchable = (
-            'CAST(id AS TEXT)',
-            'COALESCE(bqr, "")',
-            'COALESCE(part_number, "")',
-            'COALESCE(part_name, "")',
-            'COALESCE(tipo, "")',
-            'COALESCE(coletado, "")',
-            'COALESCE(data_coleta, "")',
-            'COALESCE(endereco, "")',
-            'COALESCE(obs_transferencia, "")',
-        )
-        where_clause = ' WHERE ' + ' OR '.join(f'{column} LIKE ?' for column in searchable)
-        params.extend([like] * len(searchable))
-
-    sqe_estoque.ensure_bd_galpao_estoque_table()
-    conn = sqe_estoque._get_conn()
-    try:
-        cur = conn.cursor()
-        cur.execute(
-            f'''
-            SELECT {", ".join(sqe_estoque.LIST_COLUMNS)}
-              FROM {sqe_estoque.TABLE_NAME}
-              {where_clause}
-             ORDER BY id DESC
-            ''',
-            params,
-        )
-        items = [dict(row) for row in cur.fetchall() or []]
-        status_map = sqe_estoque._build_status_map(cur, [item.get('bqr') for item in items])
-        payload = []
-        for item in items:
-            normalized = sqe_estoque._apply_item_status(item, status_map)
-            payload.append(
-                {
-                    'id': normalized.get('id'),
-                    'bqr': normalized.get('bqr') or '',
-                    'part_number': normalized.get('part_number') or '',
-                    'part_name': normalized.get('part_name') or '',
-                    'qtde': normalized.get('qtde'),
-                    'tipo': normalized.get('tipo') or '',
-                    'coletado': normalized.get('coletado') or '',
-                    'data_coleta': normalized.get('data_coleta') or '',
-                    'aging_dias': _aging_days(normalized.get('data_coleta')),
-                    'endereco': normalized.get('endereco') or '',
-                    'obs_transferencia': normalized.get('obs_transferencia') or '',
-                    'status': normalized.get('status_registro') or sqe_estoque.STATUS_ATIVO,
-                    'status_label': normalized.get('status_label') or 'Ativo',
-                    'is_cancelado': bool(normalized.get('is_cancelado')),
-                }
-            )
-        return jsonify(payload)
-    finally:
-        conn.close()
+    return responder(*_servico.estoque_galpao(
+        request.args, garantir_tabela=sqe_estoque.ensure_bd_galpao_estoque_table, get_conn=sqe_estoque._get_conn))
 
 
 def _query_flat_bi_table(conn, table_name: str, columns: tuple[str, ...], search_columns: tuple[str, ...], *, exact_filters=None):
@@ -268,22 +191,7 @@ def api_bi_sqe_administrativo_registros():
 
 
 def _resolve_bi_brand_filter(raw_brand: str):
-    normalized = str(raw_brand or '').strip().lower()
-    if normalized in _ALL_BRAND_TOKENS:
-        return list(sqe_lista_mestra.ALLOWED_BRANDS)
-
-    brand = sqe_lista_mestra._resolve_master_brand(raw_brand)
-    if not brand:
-        raise ValueError('Marca invalida. Use Chery, Changan, Hyundai ou todas.')
-    return [brand]
-
-
-def _serialize_master_row(kind: str, archived: bool, item: dict):
-    row = dict(item or {})
-    row['lista_tipo'] = kind
-    row['arquivo'] = archived
-    row['marca'] = row.get('marca') or ''
-    return row
+    return _servico._resolve_bi_brand_filter(raw_brand, sqe_lista_mestra=sqe_lista_mestra)
 
 
 @bp.get('/api/bi/sqe/administrativo/lista-mestra/<string:kind>')

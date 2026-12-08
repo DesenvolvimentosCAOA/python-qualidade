@@ -157,7 +157,7 @@
   }
 
   async function removeRecord(id){
-    if (!window.confirm('Deseja excluir este cadastro de retrabalho?')) return;
+    if (!(await window.confirmDialog('Deseja excluir este cadastro de retrabalho?'))) return;
     const response = await fetch(deleteUrl(id), { method: 'POST' });
     const data = await response.json();
     if (!response.ok || !data.ok) throw new Error(data.message || 'Falha ao excluir cadastro.');

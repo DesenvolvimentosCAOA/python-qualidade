@@ -15,13 +15,15 @@
 
 <div class="rid" data-rid-domain="log">
 	<header class="rid-head">
-		<div class="rid-head-title">
-			<span class="rid-head-icon" aria-hidden="true"><i class="bi bi-truck"></i></span>
-			<div>
-				<p class="rid-eyebrow">Logística · Reclamações</p>
-				<h1>Reclamação por ID</h1>
-			</div>
-		</div>
+		<header class="rq-head">
+		  <div class="rq-head-title">
+		    <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-truck"></i></span>
+		    <div class="min-w-0">
+		      <p class="rq-eyebrow">Logística · Reclamações</p>
+		      <h1>Reclamação por ID</h1>
+		    </div>
+		  </div>
+		</header>
 	</header>
 
 	<div class="rid-flowbar">
@@ -434,5 +436,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/logistica/reclamacao/id.js') }}?v=20261130-nac"></script>
+<script src="{{ url_for('static', filename='js/common/evidencias.js', v='20261207a') }}"></script>
+<script defer src="{{ url_for('static', filename='js/logistica/reclamacao/id.js') }}?v=20261207q"></script>
 {% endblock %}

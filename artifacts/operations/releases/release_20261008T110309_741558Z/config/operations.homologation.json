@@ -1,6 +1,0 @@
-{
-  "QAPP_PORT": 5032,
-  "QAPP_WAITRESS_THREADS": 4,
-  "QAPP_LOG_DIR": "logs",
-  "QAPP_REQUEST_LOGS": true
-}

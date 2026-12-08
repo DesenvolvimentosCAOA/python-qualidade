@@ -102,11 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   function showToast(kind, message) {
-    if (window.showToast) {
-      window.showToast(kind, message);
-      return;
-    }
-    alert(message);
+    window.showToast(kind, message);
   }
 
   function safeText(value) {
@@ -451,7 +447,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const safeRowId = Number.parseInt(String(rowId || ''), 10) || 0;
     if (!safeBrand || safeRowId <= 0) return;
 
-    if (!window.confirm(`Excluir o registro ${safeRowId} da marca ${brandLabel(safeBrand)}?`)) {
+    if (!(await window.confirmDialog(`Excluir o registro ${safeRowId} da marca ${brandLabel(safeBrand)}?`))) {
       return;
     }
 

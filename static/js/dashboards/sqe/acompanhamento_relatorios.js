@@ -681,15 +681,7 @@
     return `${parts[1]}/${parts[0]}`;
   }
 
-  function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, (char) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
-    }[char]));
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   init();
 })();

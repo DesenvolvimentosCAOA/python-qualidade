@@ -97,14 +97,7 @@
   const btnViewClose = document.getElementById('btn-view-close');
   const btnViewCloseFooter = document.getElementById('btn-view-close-footer');
 
-  function escapeHtml(value){
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   function currentApiBase(){
     return state.tab === 'arquivo' ? apiArquivo : apiAtual;
@@ -131,11 +124,7 @@
   }
 
   function showToast(kind, message){
-    if (window.showToast) {
-      window.showToast(kind, message);
-      return;
-    }
-    window.alert(message);
+    window.showToast(kind, message);
   }
 
   function updateProgress(wrap, bar, label, percent, text){
@@ -553,7 +542,7 @@
   async function openConfirm(message){
     return new Promise((resolve) => {
       if (!modalConfirm || !modalConfirm.showModal) {
-        resolve(window.confirm(message));
+        window.confirmDialog(message).then(resolve);
         return;
       }
       let resolved = false;

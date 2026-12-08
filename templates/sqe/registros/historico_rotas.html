@@ -6,9 +6,6 @@
 <style>
   .hr-page { width: min(1600px, 100%); margin: 0 auto; min-width: 0; }
   .hr-panel { border: 1px solid oklch(var(--b3) / .85); border-radius: 8px; background: oklch(var(--b1)); min-width: 0; }
-  .hr-kpi { padding: .7rem .9rem; min-width: 0; }
-  .hr-kpi dt { font-size: .66rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: oklch(var(--bc) / .55); }
-  .hr-kpi dd { margin-top: .15rem; font-size: 1.3rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
   .hr-table-wrap { width: 100%; max-width: 100%; overflow: auto; max-height: min(68vh, 780px); overscroll-behavior: contain; }
   .hr-table { font-size: .8rem; min-width: 1480px; }
   #hr-root .hr-table thead th { position: sticky; top: 0; z-index: 2; background: oklch(var(--b2)); white-space: nowrap;
@@ -21,20 +18,19 @@
   data-data-url="{{ url_for('main.sq_registros_historico_rotas_data') }}"
   data-delete-url="{{ url_for('main.sq_registros_historico_rotas_delete', activity_id=0) }}"
   data-default-days="{{ default_days }}">
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-success/25 bg-success/10 text-success">
-        <span class="material-icons text-2xl">history</span>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">history</span></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">SQE · Registros</p>
-        <h1 class="page-title m-0 mt-1">Histórico - Registro de Rotas</h1>
-        <p class="mt-1 text-sm text-base-content/60">Execuções lançadas das rotas: início, fim, tempo gasto, status e quantidades. Rotas abertas há {{ auto_close_hours }} horas são encerradas automaticamente.</p>
+        <p class="rq-eyebrow">SQE · Registros</p>
+        <h1>Histórico - Registro de Rotas</h1>
       </div>
     </div>
-    <button id="hr-refresh" type="button" class="btn btn-outline btn-sm gap-2 self-start lg:self-auto">
+    <div class="rq-head-actions">
+      <button id="hr-refresh" type="button" class="btn btn-outline btn-sm gap-2 self-start lg:self-auto">
       <span class="material-icons text-base">refresh</span>Atualizar
     </button>
+    </div>
   </header>
 
   <form id="hr-filters" class="hr-panel grid grid-cols-2 items-end gap-3 p-3 md:grid-cols-4 xl:grid-cols-[9.5rem_9.5rem_auto_10rem_12rem_minmax(12rem,1fr)_auto]" role="search">
@@ -76,15 +72,16 @@
     <button id="hr-clear" type="button" class="btn btn-ghost btn-sm col-span-2 md:col-span-1">Limpar</button>
   </form>
 
-  <dl id="hr-kpis" class="hr-panel grid grid-cols-2 divide-base-300 sm:grid-cols-4 xl:grid-cols-7 xl:divide-x" aria-label="Resumo dos registros filtrados">
-    <div class="hr-kpi"><dt>Registros</dt><dd id="hr-kpi-total">—</dd></div>
-    <div class="hr-kpi"><dt>Em andamento</dt><dd id="hr-kpi-running" class="text-warning">—</dd></div>
-    <div class="hr-kpi"><dt>OK</dt><dd id="hr-kpi-ok" class="text-success">—</dd></div>
-    <div class="hr-kpi"><dt>NG</dt><dd id="hr-kpi-ng" class="text-error">—</dd></div>
-    <div class="hr-kpi"><dt>Encerradas autom.</dt><dd id="hr-kpi-auto">—</dd></div>
-    <div class="hr-kpi"><dt>Tempo total (HHH:MM:SS)</dt><dd id="hr-kpi-hours">—</dd></div>
-    <div class="hr-kpi"><dt>Peças OK / NG</dt><dd id="hr-kpi-pieces">—</dd></div>
-  </dl>
+{% from 'partials/_kpi.html' import kpi %}
+  <section id="hr-kpis" class="qk-grid" aria-label="Resumo dos registros filtrados">
+    {{ kpi('Registros', value_id='hr-kpi-total', tone='primary', icon='bi-list-check') }}
+    {{ kpi('Em andamento', value_id='hr-kpi-running', tone='warning', icon='bi-hourglass-split') }}
+    {{ kpi('OK', value_id='hr-kpi-ok', tone='success', icon='bi-check-circle') }}
+    {{ kpi('NG', value_id='hr-kpi-ng', tone='error', icon='bi-x-circle') }}
+    {{ kpi('Encerradas autom.', value_id='hr-kpi-auto', icon='bi-clock-history') }}
+    {{ kpi('Tempo total', value_id='hr-kpi-hours', tone='info', icon='bi-stopwatch', hint='HHH:MM:SS') }}
+    {{ kpi('Peças OK / NG', value_id='hr-kpi-pieces', tone='secondary', icon='bi-box-seam') }}
+  </section>
 
   <article class="hr-panel overflow-hidden">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-3 py-2">
@@ -111,5 +108,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/sqe/registros/historico_rotas.js', v='20261028-1') }}"></script>
+<script defer src="{{ url_for('static', filename='js/sqe/registros/historico_rotas.js', v='20261207q') }}"></script>
 {% endblock %}

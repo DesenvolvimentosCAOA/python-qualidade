@@ -150,16 +150,17 @@
   data-move-url="{{ url_for('main.fqe_estoque_cbu_movimentar') }}"
   data-readdress-url="{{ url_for('main.fqe_estoque_cbu_reenderecar') }}"
 >
-  <header class="navbar min-h-0 flex-wrap gap-4 rounded-lg border border-base-300 bg-base-100 px-4 py-3 shadow-sm">
-    <div class="flex min-w-0 flex-1 items-center gap-3">
-      <span class="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-info/10 text-info"><i class="bi bi-signpost-split text-xl" aria-hidden="true"></i></span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-signpost-split"></i></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-wider text-base-content/55">FQE · Estoque CBU</p>
-        <h1 class="text-2xl font-black">Movimentação e Reendereçamento</h1>
-        <p class="text-sm text-base-content/60">Controle de posições e distribuição física das peças importadas.</p>
+        <p class="rq-eyebrow">FQE · Estoque CBU</p>
+        <h1>Movimentação e Reendereçamento</h1>
       </div>
     </div>
-    <a href="{{ url_for('main.fqe_estoque_cbu') }}" class="btn btn-outline btn-sm gap-2"><i class="bi bi-arrow-left" aria-hidden="true"></i>Voltar ao estoque</a>
+    <div class="rq-head-actions">
+      <a href="{{ url_for('main.fqe_estoque_cbu') }}" class="btn btn-outline btn-sm gap-2"><i class="bi bi-arrow-left" aria-hidden="true"></i>Voltar ao estoque</a>
+    </div>
   </header>
 
   <div id="cbu-address-feedback" class="alert hidden" role="status"></div>
@@ -216,4 +217,4 @@
 </dialog>
 {% endblock %}
 
-{% block scripts %}<script defer src="{{ url_for('static', filename='js/fqe/estoque_cbu_movimentacao.js') }}?v=20260731b"></script>{% endblock %}
+{% block scripts %}<script defer src="{{ url_for('static', filename='js/fqe/estoque_cbu_movimentacao.js') }}?v=20261207q"></script>{% endblock %}

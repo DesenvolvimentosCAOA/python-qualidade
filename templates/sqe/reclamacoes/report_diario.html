@@ -4,7 +4,7 @@
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/reclamacoes/fila.css', v='20261014a') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/registros_relatorios.css', v='20261014a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/registros_relatorios.css', v='20261205a') }}">
 {% set s = report.summary if report and report.summary else {} %}
 {% set range_value = report.date_range if report else '24h' %}
 <div
@@ -28,13 +28,13 @@
     </div>
   </header>
 
-  <section class="rq-kpis" aria-label="Resumo do período" aria-live="polite">
-    <div class="rq-kpi"><span>Emitidos</span><strong data-kpi="total">{{ s.total if s else (report.total if report else 0) }}</strong><small>Reposição e Sub-partes</small></div>
-    <div class="rq-kpi tone-success"><span>Ativos</span><strong data-kpi="ativos">{{ s.ativos if s else '–' }}</strong><small><span data-kpi="pecas">{{ s.pecas if s else '–' }}</span> peça(s)</small></div>
-    <div class="rq-kpi tone-error"><span>Cancelados</span><strong data-kpi="cancelados">{{ s.cancelados if s else '–' }}</strong><small>no período</small></div>
-    <div class="rq-kpi tone-warning"><span>Reposição</span><strong data-kpi="reposicao">{{ s.reposicao if s else '–' }}</strong><small>ativos</small></div>
-    <div class="rq-kpi tone-secondary"><span>Sub-partes</span><strong data-kpi="subpartes">{{ s.subpartes if s else '–' }}</strong><small>ativos</small></div>
-    <div class="rq-kpi"><span>Colaboradores</span><strong data-kpi="colaboradores">{{ s.colaboradores if s else '–' }}</strong><small>emitiram no período</small></div>
+  <section class="qk-grid" aria-label="Resumo do período" aria-live="polite">
+    <article class="qk"><span class="qk-label">Emitidos</span><strong class="qk-value" data-kpi="total">{{ s.total if s else (report.total if report else 0) }}</strong></article>
+    <article class="qk" data-tone="success"><span class="qk-label">Ativos</span><strong class="qk-value" data-kpi="ativos">{{ s.ativos if s else '–' }}</strong><small class="qk-hint"><span data-kpi="pecas">{{ s.pecas if s else '–' }}</span> peça(s)</small></article>
+    <article class="qk" data-tone="error"><span class="qk-label">Cancelados</span><strong class="qk-value" data-kpi="cancelados">{{ s.cancelados if s else '–' }}</strong></article>
+    <article class="qk" data-tone="warning"><span class="qk-label">Reposição</span><strong class="qk-value" data-kpi="reposicao">{{ s.reposicao if s else '–' }}</strong></article>
+    <article class="qk" data-tone="secondary"><span class="qk-label">Sub-partes</span><strong class="qk-value" data-kpi="subpartes">{{ s.subpartes if s else '–' }}</strong></article>
+    <article class="qk"><span class="qk-label">Colaboradores</span><strong class="qk-value" data-kpi="colaboradores">{{ s.colaboradores if s else '–' }}</strong></article>
   </section>
 
   <section class="rq-panel" aria-label="IDs emitidos">
@@ -95,5 +95,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/sqe/reclamacao/report_diario.js', v='20261019a') }}"></script>
+<script defer src="{{ url_for('static', filename='js/sqe/reclamacao/report_diario.js', v='20261207q') }}"></script>
 {% endblock %}

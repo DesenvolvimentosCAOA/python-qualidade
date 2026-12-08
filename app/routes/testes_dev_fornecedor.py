@@ -11,6 +11,7 @@ from app import nav, supplier_quality as sq
 from app.access_control import get_profile_and_permissions, user_can_access
 from app.routes import bp, login_required
 from app.timezone_utils import brasilia_now
+from app.services import testes_dev_fornecedor as _servico
 
 PERIODS = (3, 6, 12)
 MAX_VEHICLES = 1_000_000
@@ -35,12 +36,9 @@ def _user() -> str:
 
 
 def _can_edit() -> bool:
-    """Mesma regra do backend (POST exige Interagir na página); só controla a exibição dos campos."""
-    rule = nav.ENDPOINT_ACCESS.get('main.testes_dev_ppm_internacional')
-    if not rule:
-        return False
-    profile, perms = get_profile_and_permissions()
-    return user_can_access(profile, perms, rule['sistema'], rule['menu'], rule['pagina'], True)
+    return _servico._can_edit(
+        get_profile_and_permissions=get_profile_and_permissions,
+        user_can_access=user_can_access)
 
 
 @bp.get('/testes-dev/ppm-internacional')

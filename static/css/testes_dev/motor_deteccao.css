@@ -6,9 +6,6 @@
 .md-tab:hover { color: oklch(var(--bc)); background: oklch(var(--b2) / .6); }
 .md-tab[aria-selected="true"] { color: oklch(var(--p)); background: oklch(var(--b1)); border-color: oklch(var(--b3) / .85); margin-bottom: -1px; }
 .md-tab:focus-visible { outline: 2px solid oklch(var(--p)); outline-offset: 2px; }
-.md-kpi { padding: .7rem .9rem; min-width: 0; }
-.md-kpi dt { font-size: .66rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: oklch(var(--bc) / .55); }
-.md-kpi dd { margin-top: .15rem; font-size: 1.35rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .md-table-wrap { width: 100%; max-width: 100%; overflow: auto; max-height: min(70vh, 820px); overscroll-behavior: contain; }
 .md-table { font-size: .82rem; }
 #md-root .md-table thead th { position: sticky; top: 0; z-index: 2; background: oklch(var(--b2)); white-space: nowrap;

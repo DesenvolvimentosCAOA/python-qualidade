@@ -1,10 +1,7 @@
 {% extends 'base.html' %}
-{% set username = request.cookies.get('username', '') or (session.username or '') %}
-{% set perfil = request.cookies.get('perfil', '') or (session.perfil or '') %}
+{% set perfil = session.perfil or '' %}
 {% set perfil_lower = (perfil or '')|lower %}
-{% set is_admin = username in ['0000000', 'admin'] or perfil_lower == 'administrador' %}
-{% set is_avancado = perfil_lower == 'avancado' %}
-{% set can_delete = is_admin or is_avancado %}
+{% set can_delete = is_admin %}
 {% set can_archive = true %}
 {% set predio_options = ['BODY SHOP', 'PAINT SHOP', 'TRIM SHOP', 'SMALL PARTS', 'FAI', 'PDI', 'WH01', 'WH180', 'PRÉDIO 11', 'DOOWON', 'RG LOG'] %}
 
@@ -46,18 +43,16 @@
   data-operational-asset-upload-url="{{ url_for('main.sq_adm_instrucoes_trabalho_upload_asset') }}"
   data-operational-library-url="{{ url_for('main.sq_adm_instrucoes_trabalho') }}"
 >
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-4 lg:flex-row lg:items-end lg:justify-between">
-    <div class="flex min-w-0 items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-        <span class="material-icons text-2xl">fact_check</span>
-      </span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">fact_check</span></span>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/55">SQE · Registros</p>
-        <h1 class="page-title m-0 mt-1">Cadastro - Atividades</h1>
-        <p class="mt-1 text-sm text-base-content/60">IDs de retrabalho e inspeção usados no Lançamento, e os códigos de tempo por peça.</p>
+        <p class="rq-eyebrow">SQE · Registros</p>
+        <h1>Cadastro - Atividades</h1>
       </div>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="rq-head-actions">
+      <div class="flex flex-wrap items-center gap-2">
       {% if is_admin %}
       <span class="badge badge-outline badge-sm">Administrador</span>
       <button id="tt-upload-toggle" type="button" class="btn btn-outline btn-sm gap-2" aria-label="Ferramenta de importação de códigos" title="Importar/exportar códigos (XLSX)">
@@ -68,6 +63,7 @@
         <span class="material-icons text-base">download</span>Exportar códigos
       </button>
       {% endif %}
+    </div>
     </div>
   </header>
 
@@ -571,5 +567,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/sqe/registros/cadastro.js') }}?v=20261130-nac"></script>
+  <script src="{{ url_for('static', filename='js/sqe/registros/cadastro.js') }}?v=20261207q"></script>
 {% endblock %}

@@ -1,4 +1,6 @@
-"""Keyless translation via the documented MyMemory GET API."""
+"""
+Tradução via API GET em documento MyMemory.
+"""
 import json
 import ssl
 import time
@@ -15,7 +17,6 @@ _blocked_until = 0.0
 
 
 def _segments(text):
-    # API limit is 500 UTF-8 bytes, not 500 characters.
     while text:
         size = 0
         end = 0
@@ -58,7 +59,6 @@ def translate(text, source='pt', target='en'):
     target = target.lower()
     if source == target:
         return text
-    # Serializing prevents simultaneous duplicate calls and quota bursts.
     with _lock:
         result = []
         for segment in _segments(text):

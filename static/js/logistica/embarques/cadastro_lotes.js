@@ -40,7 +40,7 @@
     toast: $("model-toast"), toastAlert: $("model-toast-alert"), toastMessage: $("model-toast-message"),
   };
 
-  const escapeHtml = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
+  const escapeHtml = window.QAPP.esc;
   const displayValue = (value) => String(value ?? "").trim() || "—";
   const formatNumber = (value) => Number(value || 0).toLocaleString("pt-BR");
   const formatDate = (value) => {
@@ -212,7 +212,7 @@
   const deleteRow = async () => {
     const rowid = Number(elements.rowid.value || 0);
     const row = findRow(rowid);
-    if (!rowid || !state.model || !window.confirm(`Excluir o lote "${row?.lotes || rowid}"?`)) return;
+    if (!rowid || !state.model || !(await window.confirmDialog(`Excluir o lote "${row?.lotes || rowid}"?`))) return;
     const url = urls.deleteTemplate.replace("__MODEL__", encodeURIComponent(state.model)).replace(/0$/, String(rowid));
     elements.deleteButton.disabled = true;
     try {

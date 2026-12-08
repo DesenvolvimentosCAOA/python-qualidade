@@ -5,8 +5,7 @@
   "description": "Build tooling for SQE front-end assets",
   "scripts": {
     "build:id": "esbuild static/js/sqe/reclamacao/id.js --bundle --minify --format=iife --platform=browser --target=es2018 --outfile=static/js/sqe/reclamacao/id.bundle.esm.js && javascript-obfuscator static/js/sqe/reclamacao/id.bundle.esm.js --compact true --self-defending true --control-flow-flattening true --control-flow-flattening-threshold 0.75 --dead-code-injection true --dead-code-injection-threshold 0.1 --disable-console-output true --string-array true --string-array-encoding base64 --string-array-threshold 0.75 --output static/js/sqe/reclamacao/id.bundle.min.js",
-    "build:particle-sphere": "esbuild static/js/system/particle_sphere.mjs --bundle --minify --format=iife --platform=browser --target=es2018 --outfile=static/js/system/particle_sphere.bundle.js",
-    "build": "npm run build:id && npm run build:particle-sphere"
+    "build": "npm run build:id"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.24",

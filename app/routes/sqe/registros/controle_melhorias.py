@@ -11,22 +11,21 @@ from app.routes.sqe.administrativo.lista_mestra import (
 )
 from app.routes.sqe.reclamacoes.id import _get_conn
 from app.timezone_utils import brasilia_now
+from app.services.sqe.registros import controle_melhorias as _servico
+from app.services.sqe.registros.controle_melhorias import (
+    COMPLETED_STATUSES,
+    DATA_SCOPES,
+    OVERDUE_DAYS,
+    OVERDUE_STATUSES,
+    PENDING_STATUSES,
+    REJECTED_STATUSES,
+    SENT_STATUSES,
+    VALIDATION_BP_STATUSES,
+    _parse_date,
+)
 
 
 BRANDS = ALLOWED_BRANDS
-PENDING_STATUSES = {'', 'PARA ENVIAR'}
-SENT_STATUSES = {'ENVIADO'}
-VALIDATION_BP_STATUSES = {'VALIDACAO BP', 'VALIDAÇÃO BP', 'EM ANDAMENTO'}
-COMPLETED_STATUSES = {'CONCLUIDO', 'CONCLUÍDO'}
-REJECTED_STATUSES = {'IMPROCEDENTE'}
-OVERDUE_STATUSES = {'ATRASADO', 'RE-COBRAR', 'RE COBRAR'}
-OVERDUE_DAYS = 7
-DATA_SCOPES = {
-    'atual': ('bd_sqe_lm_melhoria', 'Atual'),
-    'legado': ('bd_sqe_lm_melhoria_arquivo', 'Legado'),
-}
-
-
 @bp.route('/sqe/dashboards/controle-melhorias')
 @login_required
 def sq_dashboards_controle_melhorias():
@@ -52,39 +51,7 @@ def sq_dashboards_controle_melhorias():
 
 
 def _fetch_rows(data_scope: str) -> list[dict]:
-    table_name, _source_label = DATA_SCOPES[data_scope]
-    # A base legada guarda a data do registro na própria tabela (coluna "Data").
-    opened_column = ', Data AS data_abertura' if data_scope == 'legado' else ''
-    conn = _get_conn()
-    try:
-        cur = conn.cursor()
-        cur.execute(f'PRAGMA table_info({table_name})')
-        columns = {str(row[1]) for row in cur.fetchall() or []}
-        if data_scope == 'legado' and 'Data' not in columns:
-            opened_column = ''
-        placeholders = ','.join('?' for _ in BRANDS)
-        cur.execute(
-            f"""
-            SELECT
-                row_ID AS row_id,
-                BQR AS bqr,
-                Marca AS marca,
-                [Part Number] AS part_number,
-                [Part Name] AS part_name,
-                Qtde AS qtde,
-                [Status Melhoria] AS status_melhoria,
-                [Data Email] AS data_email,
-                [Resposta Email] AS resposta_email
-                {opened_column}
-            FROM {table_name}
-            WHERE UPPER(COALESCE(Marca, '')) IN ({placeholders})
-            ORDER BY row_ID DESC
-            """,
-            [brand.upper() for brand in BRANDS],
-        )
-        return [dict(row) for row in cur.fetchall() or []]
-    finally:
-        conn.close()
+    return _servico._fetch_rows(data_scope, BRANDS=BRANDS, _get_conn=_get_conn)
 
 
 def build_dashboard_items(raw_rows: list[dict], opened_map: dict, today) -> list[dict]:
@@ -117,36 +84,16 @@ def build_dashboard_items(raw_rows: list[dict], opened_map: dict, today) -> list
 
 
 def _brand_label(value) -> str:
-    token = str(value or '').strip().lower()
-    for brand in BRANDS:
-        if brand.lower() == token:
-            return brand
-    return str(value or '').strip()
+    return _servico._brand_label(value, BRANDS=BRANDS)
 
 
 def _status_key(value) -> str:
-    token = _normalize_status_token(value)
-    if token in OVERDUE_STATUSES:
-        return 'overdue'
-    if token in PENDING_STATUSES:
-        return 'pending'
-    if token in SENT_STATUSES:
-        return 'sent'
-    if token in COMPLETED_STATUSES:
-        return 'completed'
-    if token in REJECTED_STATUSES:
-        return 'rejected'
-    # Mantém o comportamento anterior: status desconhecidos contam como em validação.
-    return 'validation_bp'
+    return _servico._status_key(value, _normalize_status_token=_normalize_status_token)
 
 
 def _is_overdue(row: dict, email, response, today) -> bool:
     # Mesma regra da Lista Mestra: e-mail sem resposta há mais de 7 dias.
-    if _normalize_status_token(row.get('status_melhoria')) in OVERDUE_STATUSES:
-        return True
-    if not str(row.get('bqr') or '').strip() or response is not None or email is None:
-        return False
-    return (today - email).days > OVERDUE_DAYS
+    return _servico._is_overdue(row, email, response, today, _normalize_status_token=_normalize_status_token)
 
 
 def _days_between(start, end):
@@ -160,32 +107,7 @@ def _normalize_status_token(value) -> str:
 
 
 def _normalize_status_label(value) -> str:
-    token = _normalize_status_token(value)
-    if token in OVERDUE_STATUSES:
-        return 'Atrasado'
-    if token in PENDING_STATUSES:
-        return 'Para Enviar'
-    if token in SENT_STATUSES:
-        return 'Enviado'
-    if token in VALIDATION_BP_STATUSES:
-        return 'Validação BP'
-    if token in COMPLETED_STATUSES:
-        return 'Concluído'
-    if token in REJECTED_STATUSES:
-        return 'Improcedente'
-    return str(value or '').strip() or 'Para Enviar'
-
-
-def _parse_date(value):
-    raw = str(value or '').strip()
-    if not raw:
-        return None
-    for pattern in ('%Y-%m-%d', '%d/%m/%Y', '%Y-%m-%d %H:%M:%S', '%d/%m/%Y %H:%M:%S', '%d-%m-%Y'):
-        try:
-            return datetime.strptime(raw, pattern).date()
-        except ValueError:
-            continue
-    return None
+    return _servico._normalize_status_label(value, _normalize_status_token=_normalize_status_token)
 
 
 def _coerce_int(value) -> int:

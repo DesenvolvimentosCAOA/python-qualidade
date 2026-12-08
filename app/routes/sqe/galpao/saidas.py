@@ -8,23 +8,19 @@ from app.routes import bp, login_required
 from app.timezone_utils import brasilia_now
 
 from .estoque import TABLE_NAME as ESTOQUE_TABLE_NAME, ensure_bd_galpao_estoque_table
+from app.common.text import normalize_text as _normalize_text
+from app.schema import schema_sqe_galpao as _schema_sqe_galpao
+from app.services.sqe.galpao import saidas as _servico
+from app.services.sqe.galpao.saidas import (
+    SAIDAS_LIST_COLUMNS,
+    SAIDAS_TABLE_NAME,
+    _row_value,
+)
+from app.web import json_error
 
 
-SAIDAS_TABLE_NAME = 'bd_galpao_saidas'
 # id = chave do registro de saída; id_estoque = ID da linha do estoque que saiu.
 # Normalmente são iguais; diferem só quando o ID da linha já tinha sido usado por outra saída.
-SAIDAS_LIST_COLUMNS = (
-    'id',
-    'id_estoque',
-    'bqr',
-    'part_number',
-    'part_name',
-    'qtde',
-    'tipo_saida',
-    'obs',
-    'data_saida',
-    'endereco',
-)
 TIPO_SAIDA_OPTIONS = (
     'Descarte',
     'Devolução Processo',
@@ -40,23 +36,6 @@ def _get_conn():
     conn = get_conn('sqe')
     conn.execute('PRAGMA foreign_keys = ON')
     return conn
-
-
-def _normalize_text(value: object) -> str:
-    if value is None:
-        return ''
-    text = str(value).strip()
-    if text.lower() == 'none':
-        return ''
-    return text
-
-
-def _row_value(row, key: str, default=''):
-    try:
-        value = row[key]
-    except (KeyError, IndexError):
-        return default
-    return default if value is None else value
 
 
 def _base_template_context() -> dict:
@@ -79,160 +58,28 @@ def _can_return_to_stock():
 def _require_return_access_json():
     if _can_return_to_stock():
         return None
-    return jsonify({'ok': False, 'error': 'Você não possui acesso à página de Saídas.'}), 403
+    return json_error('Você não possui acesso à página de Saídas.', 403)
 
 
 def ensure_bd_galpao_saidas_table() -> None:
-    conn = _get_conn()
-    try:
-        cur = conn.cursor()
-        cur.execute(
-            f'''
-            CREATE TABLE IF NOT EXISTS {SAIDAS_TABLE_NAME} (
-                id INTEGER PRIMARY KEY,
-                bqr TEXT,
-                part_number TEXT,
-                part_name TEXT,
-                qtde INTEGER,
-                tipo_saida TEXT,
-                obs TEXT,
-                data_saida TEXT,
-                endereco TEXT
-            )
-            '''
-        )
-        cur.execute(f'PRAGMA table_info({SAIDAS_TABLE_NAME})')
-        existing = {row[1] for row in cur.fetchall()}
-        columns = {
-            'bqr': 'TEXT',
-            'part_number': 'TEXT',
-            'part_name': 'TEXT',
-            'qtde': 'INTEGER',
-            'tipo_saida': 'TEXT',
-            'obs': 'TEXT',
-            'data_saida': 'TEXT',
-            'endereco': 'TEXT',
-            'estoque_tipo': 'TEXT',
-            'estoque_coletado': 'TEXT',
-            'estoque_data_coleta': 'TEXT',
-            'estoque_obs_transferencia': 'TEXT',
-            'id_estoque': 'INTEGER',
-        }
-        for column_name, column_type in columns.items():
-            if column_name not in existing:
-                cur.execute(f'ALTER TABLE {SAIDAS_TABLE_NAME} ADD COLUMN {column_name} {column_type}')
-        # Até esta coluna existir, a chave da saída era o próprio ID da linha do estoque.
-        cur.execute(f'UPDATE {SAIDAS_TABLE_NAME} SET id_estoque = id WHERE id_estoque IS NULL')
-        cur.execute(f'CREATE INDEX IF NOT EXISTS idx_{SAIDAS_TABLE_NAME}_id_estoque ON {SAIDAS_TABLE_NAME}(id_estoque)')
-        conn.commit()
-    finally:
-        conn.close()
+    # DDL em app/schema/schema_sqe_galpao.py
+    _schema_sqe_galpao.ensure_galpao_saidas(connect=_get_conn)
 
 
 def _query_stock_ids(args) -> dict:
-    ensure_bd_galpao_estoque_table()
-    page = max(int(args.get('page') or 1), 1)
-    per_page = max(min(int(args.get('per_page') or 20), 200), 1)
-    q = _normalize_text(args.get('q'))
-    where_clause = ''
-    params: list[object] = []
-    if q:
-        like = f'%{q}%'
-        searchable = (
-            'CAST(id AS TEXT)',
-            'COALESCE(bqr, "")',
-            'COALESCE(part_number, "")',
-            'COALESCE(part_name, "")',
-            'COALESCE(endereco, "")',
-        )
-        where_clause = ' WHERE ' + ' OR '.join(f'{column} LIKE ?' for column in searchable)
-        params.extend([like] * len(searchable))
-
-    conn = _get_conn()
-    try:
-        cur = conn.cursor()
-        cur.execute(f'SELECT COUNT(*) FROM {ESTOQUE_TABLE_NAME}{where_clause}', params)
-        total = int(cur.fetchone()[0] or 0)
-        offset = (page - 1) * per_page
-        cur.execute(
-            f'''
-            SELECT
-                id, bqr, part_number, part_name, qtde, endereco,
-                tipo, coletado, data_coleta, obs_transferencia
-              FROM {ESTOQUE_TABLE_NAME}
-              {where_clause}
-             ORDER BY id DESC
-             LIMIT ? OFFSET ?
-            ''',
-            [*params, per_page, offset],
-        )
-        return {
-            'items': [dict(row) for row in cur.fetchall()],
-            'page': page,
-            'per_page': per_page,
-            'total': total,
-            'pages': max((total + per_page - 1) // per_page, 1),
-        }
-    finally:
-        conn.close()
+    return _servico._query_stock_ids(
+        args,
+        ESTOQUE_TABLE_NAME=ESTOQUE_TABLE_NAME,
+        _get_conn=_get_conn,
+        ensure_bd_galpao_estoque_table=ensure_bd_galpao_estoque_table)
 
 
 def _query_saidas(args) -> dict:
-    ensure_bd_galpao_saidas_table()
-    page = max(int(args.get('page') or 1), 1)
-    per_page = max(min(int(args.get('per_page') or 20), 200), 1)
-    q = _normalize_text(args.get('q'))
-    tipo = TIPO_SAIDA_OPTION_MAP.get(_normalize_text(args.get('tipo')).upper(), '')
-    conditions: list[str] = []
-    params: list[object] = []
-    if q:
-        like = f'%{q}%'
-        searchable = (
-            'CAST(COALESCE(id_estoque, id) AS TEXT)',
-            'COALESCE(bqr, "")',
-            'COALESCE(part_number, "")',
-            'COALESCE(part_name, "")',
-            'COALESCE(tipo_saida, "")',
-            'COALESCE(obs, "")',
-            'COALESCE(data_saida, "")',
-            'COALESCE(endereco, "")',
-        )
-        conditions.append('(' + ' OR '.join(f'{column} LIKE ?' for column in searchable) + ')')
-        params.extend([like] * len(searchable))
-    if tipo:
-        conditions.append('UPPER(TRIM(COALESCE(tipo_saida, ""))) = ?')
-        params.append(tipo.upper())
-    where_clause = f' WHERE {" AND ".join(conditions)}' if conditions else ''
-
-    conn = _get_conn()
-    try:
-        cur = conn.cursor()
-        cur.execute(f'SELECT COUNT(*) FROM {SAIDAS_TABLE_NAME}{where_clause}', params)
-        total = int(cur.fetchone()[0] or 0)
-        offset = (page - 1) * per_page
-        cur.execute(
-            f'''
-            SELECT {", ".join(SAIDAS_LIST_COLUMNS)}
-              FROM {SAIDAS_TABLE_NAME}
-              {where_clause}
-             ORDER BY id DESC
-             LIMIT ? OFFSET ?
-            ''',
-            [*params, per_page, offset],
-        )
-        items = [dict(row) for row in cur.fetchall()]
-        for item in items:
-            item['id_estoque'] = item.get('id_estoque') or item['id']
-        return {
-            'items': items,
-            'tipo': tipo,
-            'page': page,
-            'per_page': per_page,
-            'total': total,
-            'pages': max((total + per_page - 1) // per_page, 1),
-        }
-    finally:
-        conn.close()
+    return _servico._query_saidas(
+        args,
+        TIPO_SAIDA_OPTION_MAP=TIPO_SAIDA_OPTION_MAP,
+        _get_conn=_get_conn,
+        ensure_bd_galpao_saidas_table=ensure_bd_galpao_saidas_table)
 
 
 def _register_saidas(ids: list[int], tipo_saida: str, obs: str) -> dict:
@@ -324,67 +171,12 @@ def _register_saidas(ids: list[int], tipo_saida: str, obs: str) -> dict:
 
 
 def _return_saida_to_stock(saida_id: int) -> dict:
-    ensure_bd_galpao_estoque_table()
-    ensure_bd_galpao_saidas_table()
-    conn = _get_conn()
-    try:
-        cur = conn.cursor()
-        cur.execute('BEGIN IMMEDIATE')
-        cur.execute(
-            f'''
-            SELECT
-                id, COALESCE(id_estoque, id) AS id_estoque, bqr, part_number, part_name, qtde, endereco,
-                estoque_tipo, estoque_coletado, estoque_data_coleta, estoque_obs_transferencia
-              FROM {SAIDAS_TABLE_NAME}
-             WHERE id = ?
-             LIMIT 1
-            ''',
-            (saida_id,),
-        )
-        row = cur.fetchone()
-        if row is None:
-            raise ValueError('Registro de saída não encontrado.')
-        stock_id = int(row['id_estoque'])
-
-        cur.execute(f'SELECT 1 FROM {ESTOQUE_TABLE_NAME} WHERE id = ? LIMIT 1', (stock_id,))
-        if cur.fetchone() is not None:
-            raise ValueError(f'O ID {stock_id} já está em uso no estoque por outra linha; o retorno não foi feito.')
-
-        cur.execute(
-            f'''
-            INSERT INTO {ESTOQUE_TABLE_NAME} (
-                id, bqr, part_number, part_name, qtde, tipo,
-                coletado, data_coleta, endereco, obs_transferencia
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ''',
-            (
-                stock_id,
-                row['bqr'] or '',
-                row['part_number'] or '',
-                row['part_name'] or '',
-                row['qtde'],
-                row['estoque_tipo'] or 'RETORNO DE SAIDA',
-                row['estoque_coletado'] or 'SIM',
-                row['estoque_data_coleta'] or '',
-                row['endereco'] or '',
-                row['estoque_obs_transferencia'] or '',
-            ),
-        )
-        cur.execute(f'DELETE FROM {SAIDAS_TABLE_NAME} WHERE id = ?', (saida_id,))
-        if int(cur.rowcount or 0) != 1:
-            raise ValueError('Não foi possível concluir o retorno da saída.')
-        conn.commit()
-        return {
-            'id': stock_id,
-            'saida_id': int(row['id']),
-            'bqr': row['bqr'] or '',
-            'part_number': row['part_number'] or '',
-        }
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
+    return _servico._return_saida_to_stock(
+        saida_id,
+        ESTOQUE_TABLE_NAME=ESTOQUE_TABLE_NAME,
+        _get_conn=_get_conn,
+        ensure_bd_galpao_estoque_table=ensure_bd_galpao_estoque_table,
+        ensure_bd_galpao_saidas_table=ensure_bd_galpao_saidas_table)
 
 
 @bp.route('/sqe/galpao/saidas')
@@ -422,24 +214,24 @@ def sq_galpao_saidas_register():
     obs = _normalize_text(payload.get('obs'))
 
     if not isinstance(raw_ids, list) or not raw_ids:
-        return jsonify({'ok': False, 'error': 'Selecione ao menos um ID para registrar a saída.'}), 400
+        return json_error('Selecione ao menos um ID para registrar a saída.')
 
     ids: list[int] = []
     for value in raw_ids:
         try:
             parsed = int(value)
         except (TypeError, ValueError):
-            return jsonify({'ok': False, 'error': 'A lista de IDs contém valores inválidos.'}), 400
+            return json_error('A lista de IDs contém valores inválidos.')
         if parsed < 1:
-            return jsonify({'ok': False, 'error': 'A lista de IDs contém valores inválidos.'}), 400
+            return json_error('A lista de IDs contém valores inválidos.')
         ids.append(parsed)
 
     ids = list(dict.fromkeys(ids))
 
     if not tipo_saida_key:
-        return jsonify({'ok': False, 'error': 'Selecione o tipo de saída.'}), 400
+        return json_error('Selecione o tipo de saída.')
     if tipo_saida_key not in TIPO_SAIDA_OPTION_MAP:
-        return jsonify({'ok': False, 'error': 'Tipo de saída inválido.'}), 400
+        return json_error('Tipo de saída inválido.')
 
     tipo_saida = TIPO_SAIDA_OPTION_MAP[tipo_saida_key]
 
@@ -451,7 +243,7 @@ def sq_galpao_saidas_register():
             'message': f'{result["registered_count"]} saída(s) registrada(s) com sucesso.',
         })
     except Exception as exc:
-        return jsonify({'ok': False, 'error': str(exc)}), 400
+        return json_error(exc)
 
 
 @bp.get('/sqe/galpao/saidas/data')
@@ -467,7 +259,7 @@ def sq_galpao_saidas_return_to_stock(saida_id: int):
     if guard is not None:
         return guard
     if saida_id < 1:
-        return jsonify({'ok': False, 'error': 'ID de saida invalido.'}), 400
+        return json_error('ID de saida invalido.')
     try:
         item = _return_saida_to_stock(saida_id)
         return jsonify({
@@ -476,4 +268,4 @@ def sq_galpao_saidas_return_to_stock(saida_id: int):
             'message': f'ID {item["id"]} retornado ao estoque com sucesso.',
         })
     except Exception as exc:
-        return jsonify({'ok': False, 'error': str(exc)}), 400
+        return json_error(exc)

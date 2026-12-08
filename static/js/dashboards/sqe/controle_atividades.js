@@ -258,7 +258,7 @@
   async function handleExport() {
     const params = buildCurrentParams();
     if (!params) {
-      alert('Selecione Retrabalho ou Inspeção antes de exportar.');
+      window.showToast('warning', 'Selecione Retrabalho ou Inspeção antes de exportar.');
       return;
     }
 
@@ -284,7 +284,7 @@
       window.URL.revokeObjectURL(url);
     } catch (err) {
       console.error(err);
-      alert(err.message || 'Erro ao exportar XLSX.');
+      window.showToast('error', err.message || 'Erro ao exportar XLSX.');
     } finally {
       if (btnExport) btnExport.disabled = false;
     }
@@ -1143,13 +1143,5 @@
       : '0,0';
   }
 
-  function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, (char) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
-    }[char]));
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 })();

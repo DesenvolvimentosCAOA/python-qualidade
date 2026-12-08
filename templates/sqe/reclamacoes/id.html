@@ -20,18 +20,20 @@
   ></div>
 
 <div class="rid" data-rid-domain="sqe">
-  <header class="rid-head">
-    <div class="rid-head-title">
-      <span class="rid-head-icon" aria-hidden="true"><i class="bi bi-upc-scan"></i></span>
-      <div>
-        <p class="rid-eyebrow">SQE · Reclamações</p>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-upc-scan"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">SQE · Reclamações</p>
         <h1>Reclamação por ID</h1>
       </div>
     </div>
-    <div class="rid-head-actions">
+    <div class="rq-head-actions">
+      <div class="rid-head-actions">
       <a class="btn btn-outline btn-sm" href="{{ url_for('main.sq_reclamacoes_enviadas') }}">
         <i class="bi bi-send-check" aria-hidden="true"></i> Reclamações Enviadas
       </a>
+    </div>
     </div>
   </header>
 
@@ -659,5 +661,6 @@
 
 {% block scripts %}
   {{ super() }}
-  <script src="{{ url_for('static', filename='js/sqe/reclamacao/id.js') }}?v=20261130-nac"></script>
+  <script src="{{ url_for('static', filename='js/common/evidencias.js', v='20261207a') }}"></script>
+  <script src="{{ url_for('static', filename='js/sqe/reclamacao/id.js') }}?v=20261207q"></script>
 {% endblock %}

@@ -99,26 +99,14 @@ document.addEventListener('DOMContentLoaded', () => {
     { key: 'modo_falha', label: 'Modo Falha', type: 'text' },
   ];
 
-  function escapeHtml(value) {
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   function showToast(kind, message) {
-    if (window.showToast) {
-      window.showToast(kind, message);
-      return;
-    }
-    window.alert(message);
+    window.showToast(kind, message);
   }
 
   async function confirmAction(message) {
-    if (typeof window.confirmDialog === 'function') return window.confirmDialog(message);
-    return window.confirm(message);
+    return window.confirmDialog(message);
   }
 
   async function copyText(text) {

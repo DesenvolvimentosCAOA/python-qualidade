@@ -99,14 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
     bqrsResultsMeta: document.getElementById('impacto-bqr-results-meta'),
   };
 
-  function escapeHtml(value) {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   function formatNumber(value) {
     return new Intl.NumberFormat('pt-BR').format(Number(value || 0));
@@ -201,11 +194,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function notify(kind, message) {
-    if (typeof window.showToast === 'function') {
-      window.showToast(kind, message);
-      return;
-    }
-    window.alert(message);
+    window.showToast(kind, message);
   }
 
   function setFeedback(kind, message) {

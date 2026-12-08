@@ -41,14 +41,7 @@
     console.warn(String(message || ''));
   }
 
-  function esc(value){
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  function esc(value) { return window.QAPP.esc(value); }
 
   function getPartName(item){ return String((item && (item.part_name_eng || item.part_name)) || ''); }
 

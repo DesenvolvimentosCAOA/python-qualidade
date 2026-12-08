@@ -24,6 +24,7 @@ from typing import Any
 from app import idf_fechamento as fech
 from app import idf_nacional as base
 from app.db_sqlite import get_conn, get_schema_lock
+from app.schema import schema_nacionais as _schema_nacionais
 
 ABERTO, VALIDADO, PUBLICADO = 'ABERTO', 'VALIDADO', 'PUBLICADO'
 # Campos que vão para a planilha oficial e podem ser ajustados manualmente.
@@ -64,36 +65,8 @@ class FechamentoErro(ValueError):
 
 def ensure_tables() -> None:
     base.ensure_idf_tables()
-    with get_schema_lock(base.BIND):
-        conn = get_conn(base.BIND)
-        try:
-            conn.executescript('''
-            CREATE TABLE IF NOT EXISTS idf_fechamento (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, ano INTEGER NOT NULL, mes INTEGER NOT NULL,
-                status TEXT NOT NULL DEFAULT 'ABERTO', versao_atual INTEGER, criado_em TEXT, criado_por TEXT,
-                atualizado_em TEXT, UNIQUE (ano, mes));
-            CREATE TABLE IF NOT EXISTS idf_fechamento_ajuste (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, fechamento_id INTEGER NOT NULL, chave TEXT NOT NULL,
-                campo TEXT NOT NULL, valor REAL, valor_calculado REAL, justificativa TEXT NOT NULL,
-                criado_em TEXT, criado_por TEXT, removido_em TEXT, removido_por TEXT, motivo_remocao TEXT);
-            CREATE INDEX IF NOT EXISTS ix_idf_fechamento_ajuste_ativo ON idf_fechamento_ajuste (fechamento_id, removido_em);
-            CREATE TABLE IF NOT EXISTS idf_fechamento_versao (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, fechamento_id INTEGER NOT NULL, numero INTEGER NOT NULL,
-                validado_em TEXT, validado_por TEXT, regra_versao TEXT, entradas TEXT, avisos TEXT, observacao TEXT,
-                reaberto_em TEXT, reaberto_por TEXT, motivo_reabertura TEXT,
-                comando_gerado_em TEXT, comando_gerado_por TEXT, comando_sha256 TEXT,
-                publicado_em TEXT, publicado_por TEXT, manifesto TEXT, UNIQUE (fechamento_id, numero));
-            CREATE TABLE IF NOT EXISTS idf_fechamento_item (
-                versao_id INTEGER NOT NULL, chave TEXT NOT NULL, nome TEXT, arquivo TEXT, caminho TEXT,
-                dados TEXT NOT NULL, celulas TEXT NOT NULL, memoria TEXT, PRIMARY KEY (versao_id, chave));
-            CREATE TABLE IF NOT EXISTS idf_fechamento_evento (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, fechamento_id INTEGER NOT NULL, versao_id INTEGER,
-                tipo TEXT NOT NULL, detalhe TEXT, em TEXT, por TEXT);
-            CREATE INDEX IF NOT EXISTS ix_idf_fechamento_evento ON idf_fechamento_evento (fechamento_id, id);
-            ''')
-            conn.commit()
-        finally:
-            conn.close()
+    # DDL em app/schema/schema_nacionais.py
+    _schema_nacionais.ensure_idf_fechamento(base.BIND, connect=get_conn)
 
 
 def _header(conn, ano: int, mes: int, create: bool = False, user: str = '', now: str = '') -> dict | None:

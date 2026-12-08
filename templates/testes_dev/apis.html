@@ -4,20 +4,19 @@
 
 {% block content %}
 <main class="mx-auto w-full max-w-[1480px] space-y-4" id="bi-api-page">
-  <header class="flex flex-col gap-4 border-b border-base-300 pb-5 lg:flex-row lg:items-end lg:justify-between">
-    <div class="flex items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-        <span class="material-icons">api</span>
-      </span>
-      <div>
-        <p class="text-xs font-bold uppercase tracking-[0.14em] text-primary">Testes DEV · Integrações</p>
-        <h1 class="mt-1 text-2xl font-bold tracking-normal text-base-content">API's para Business Intelligence</h1>
-        <p class="mt-1 max-w-3xl text-sm text-base-content/65">Endpoints JSON de leitura para consumir dados operacionais do SQE no Power BI.</p>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><span class="material-icons">api</span></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Testes DEV · Integrações</p>
+        <h1>API's para Business Intelligence</h1>
       </div>
     </div>
-    <div class="badge h-auto gap-2 border-base-300 bg-base-200 px-3 py-2 font-semibold">
+    <div class="rq-head-actions">
+      <div class="badge h-auto gap-2 border-base-300 bg-base-200 px-3 py-2 font-semibold">
       <span class="material-icons text-base">{{ 'verified_user' if bi_token_required else 'lock_open' }}</span>
       {{ 'Token configurado' if bi_token_required else 'Token ainda não configurado' }}
+    </div>
     </div>
   </header>
 

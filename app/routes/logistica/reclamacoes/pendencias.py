@@ -1,51 +1,35 @@
-import json
 import sqlite3
-import unicodedata
-from datetime import datetime
 
 from flask import jsonify, render_template, request
 
 from app.access_control import get_profile_and_permissions
 from app.routes import bp, login_required
-from app.timezone_utils import brasilia_timestamp
 
 from .id import _get_conn, _get_logged_user_colaborador, _get_logged_username, ensure_id_logistica_tables
+from app.common.paging import paginate_items as _paginate_items, parse_int_arg as _parse_int_arg, page_payload
+from app.common.sql import record_belongs_to_user as _record_belongs_to_user
+from app.common.text import normalize_token as _normalize_token
+from app.common.capacidades import PENDENCIAS_GERIR, pode
+from app.schema import schema_logistica as _schema_logistica
+from app.common.reclamacoes import normalize_pendencia_type as _normalize_pendencia_type, PENDENCIA_TYPE_EVIDENCIA, PENDENCIA_TYPE_INFO
+from app.services.logistica.reclamacoes.pendencias import (
+    PENDENCIA_EVIDENCE_ITEMS,
+    PENDENCIA_FIELD_ITEMS,
+    _apply_reclamacao_filters,
+    _item_options_for_type,
+    _record_snapshot,
+)
+from app.common.bancos import uma_vez_por_banco
+from app.services import pendencias_gravacao
+from app.services.logistica.reclamacoes import pendencias as _servico
+from app.web import json_error
 
 
 PENDENCIAS_TABLE = 'pendencias_logistica'
-ALLOWED_MANAGE_ALL_LEVELS = {
-    'administrativo',
-    'assistencia',
-    'avancado',
-    'lideranca',
-    'altalideranca',
-    'administrador',
-}
-
-PENDENCIA_TYPE_EVIDENCIA = 'FALTA_EVIDENCIA'
-PENDENCIA_TYPE_INFO = 'INFO_INCORRETA'
-
+_pendencias = pendencias_gravacao.Pendencias(PENDENCIAS_TABLE)
 PENDENCIA_TYPE_LABELS = {
     PENDENCIA_TYPE_EVIDENCIA: 'Falta Evidência',
     PENDENCIA_TYPE_INFO: 'Informações Incoerentes/Erradas',
-}
-
-PENDENCIA_EVIDENCE_ITEMS = {
-    'pack_list': 'Pack List',
-    'embalagem': 'Embalagem',
-    'evidencias': 'Evidências',
-}
-
-PENDENCIA_FIELD_ITEMS = {
-    # Part Number: corrigido em Pendências pelo fluxo Marca › Carro › Versão › Peça (app/bqr_corrections.py).
-    'part_number': 'Part Number',
-    'qtde': 'Quantidade',
-    'lote': 'Lote',
-    'lote_case': 'Case',
-    'origem': 'Origem',
-    'modo_falha': 'Tipo do Problema',
-    'predio': 'Onde Encontrou',
-    'descricao_problema': 'Descrição',
 }
 
 PENDENCIA_TYPE_ORDER = [
@@ -55,12 +39,6 @@ PENDENCIA_TYPE_ORDER = [
 
 PENDENCIA_EVIDENCE_TOKEN_MAP = {}
 PENDENCIA_FIELD_TOKEN_MAP = {}
-
-
-def _normalize_token(value: str) -> str:
-    normalized = unicodedata.normalize('NFD', str(value or ''))
-    normalized = normalized.encode('ascii', 'ignore').decode('ascii')
-    return ''.join(ch for ch in normalized.lower().strip() if ch.isalnum())
 
 
 PENDENCIA_EVIDENCE_TOKEN_MAP = {
@@ -80,329 +58,62 @@ DATE_PARSE_FORMATS = (
 )
 
 
-def _normalize_pendencia_type(value: str) -> str:
-    token = _normalize_token(value)
-    if token in {'faltaevidencia', 'evidenciafaltante'}:
-        return PENDENCIA_TYPE_EVIDENCIA
-    if token in {'infoincorreta', 'informacaoincorreta', 'informacoesincoerentes', 'informacoesincoerenteserradas'}:
-        return PENDENCIA_TYPE_INFO
-    return ''
-
-
-def _extract_iso_date(value: object) -> str:
-    raw = str(value or '').strip()
-    if not raw:
-        return ''
-
-    normalized = raw.replace('T', ' ').replace('Z', '').strip()
-    normalized = normalized.split('.', 1)[0].strip()
-
-    for fmt in DATE_PARSE_FORMATS:
-        try:
-            return datetime.strptime(normalized, fmt).date().isoformat()
-        except ValueError:
-            continue
-
-    head = normalized[:10]
-    for fmt in ('%Y-%m-%d', '%d/%m/%Y'):
-        try:
-            return datetime.strptime(head, fmt).date().isoformat()
-        except ValueError:
-            continue
-
-    return ''
-
-
-def _normalize_filter_date(value: object) -> str:
-    return _extract_iso_date(value)
-
-
-def _parse_int_arg(value: object, default: int, *, minimum: int = 1, maximum: int = 200) -> int:
-    try:
-        parsed = int(str(value).strip())
-    except (TypeError, ValueError):
-        parsed = default
-    return max(minimum, min(maximum, parsed))
-
-
-def _apply_reclamacao_filters(
-    items: list[dict],
-    tipo_filter: str = '',
-    marca_filter: str = '',
-    date_filter: str = '',
-    status_filter: str = '',
-) -> tuple[list[dict], dict]:
-    tipo_query = str(tipo_filter or '').strip().casefold()
-    marca_query = str(marca_filter or '').strip().casefold()
-    date_query = _normalize_filter_date(date_filter)
-    status_query = str(status_filter or '').strip().upper()
-
-    tipo_options: set[str] = set()
-    marca_options: set[str] = set()
-    status_options: set[str] = {'ABERTA', 'FECHADA'}
-    filtered: list[dict] = []
-
-    for item in items:
-        tipo_value = str(item.get('tipo_id') or '').strip()
-        marca_value = str(item.get('marca') or '').strip()
-        status_value = str(item.get('pendencia_status') or '').strip().upper()
-        if tipo_value:
-            tipo_options.add(tipo_value)
-        if marca_value:
-            marca_options.add(marca_value)
-        if status_value in {'ABERTA', 'FECHADA'}:
-            status_options.add(status_value)
-
-        if tipo_query and tipo_query not in tipo_value.casefold():
-            continue
-        if marca_query and marca_query not in marca_value.casefold():
-            continue
-        if status_query in {'ABERTA', 'FECHADA'} and status_value != status_query:
-            continue
-        if date_query:
-            item_date = _extract_iso_date(item.get('data'))
-            if item_date != date_query:
-                continue
-
-        filtered.append(item)
-
-    return filtered, {
-        'tipos': sorted(tipo_options, key=str.casefold),
-        'marcas': sorted(marca_options, key=str.casefold),
-        'statuses': [status for status in ('ABERTA', 'FECHADA') if status in status_options],
-    }
-
-
-def _paginate_items(items: list[dict], page: int, per_page: int) -> dict:
-    total = len(items)
-    pages = max((total + per_page - 1) // per_page, 1)
-    current_page = min(max(page, 1), pages)
-    start_idx = (current_page - 1) * per_page
-    end_idx = start_idx + per_page
-    page_items = items[start_idx:end_idx]
-    start = (start_idx + 1) if total else 0
-    end = start_idx + len(page_items)
-
-    return {
-        'items': page_items,
-        'total': total,
-        'page': current_page,
-        'per_page': per_page,
-        'pages': pages,
-        'page_count': len(page_items),
-        'start': start,
-        'end': end,
-        'has_prev': current_page > 1,
-        'has_next': current_page < pages,
-    }
-
-
-def _item_options_for_type(tipo_pendencia: str) -> dict[str, str]:
-    tipo = _normalize_pendencia_type(tipo_pendencia)
-    if tipo == PENDENCIA_TYPE_EVIDENCIA:
-        return PENDENCIA_EVIDENCE_ITEMS
-    if tipo == PENDENCIA_TYPE_INFO:
-        return PENDENCIA_FIELD_ITEMS
-    return {}
-
-
 def _normalize_pendencia_item_for_type(item_pendencia: str, tipo_pendencia: str) -> str:
-    item = _normalize_token(item_pendencia)
-    if _normalize_pendencia_type(tipo_pendencia) == PENDENCIA_TYPE_EVIDENCIA:
-        return PENDENCIA_EVIDENCE_TOKEN_MAP.get(item, '')
-    if _normalize_pendencia_type(tipo_pendencia) == PENDENCIA_TYPE_INFO:
-        return PENDENCIA_FIELD_TOKEN_MAP.get(item, '')
-    return ''
+    return _servico._normalize_pendencia_item_for_type(
+        item_pendencia,
+        tipo_pendencia,
+        PENDENCIA_EVIDENCE_TOKEN_MAP=PENDENCIA_EVIDENCE_TOKEN_MAP,
+        PENDENCIA_FIELD_TOKEN_MAP=PENDENCIA_FIELD_TOKEN_MAP)
 
 
 def _normalize_pendencias_payload(raw_pendencias, fallback_tipo: str = '', fallback_item: str = '') -> list[dict]:
-    pendencias_in = raw_pendencias if isinstance(raw_pendencias, list) else []
-    if not pendencias_in and (fallback_tipo or fallback_item):
-        pendencias_in = [{'tipo_pendencia': fallback_tipo, 'item_pendencia': fallback_item}]
-
-    grouped_items: dict[str, list[str]] = {}
-    for entry in pendencias_in:
-        if not isinstance(entry, dict):
-            continue
-        tipo = _normalize_pendencia_type(entry.get('tipo_pendencia') or entry.get('tipo') or '')
-        if not tipo:
-            continue
-
-        raw_items = entry.get('itens_pendencia')
-        if raw_items is None:
-            raw_items = entry.get('items')
-        if raw_items is None:
-            raw_item = entry.get('item_pendencia') or entry.get('item') or ''
-            raw_items = [raw_item] if raw_item else []
-        elif isinstance(raw_items, str):
-            raw_items = [part.strip() for part in raw_items.split(',') if part.strip()]
-        elif not isinstance(raw_items, list):
-            raw_items = [raw_items]
-
-        normalized_items: list[str] = []
-        for raw_item in raw_items:
-            item = _normalize_pendencia_item_for_type(raw_item, tipo)
-            if item and item not in normalized_items:
-                normalized_items.append(item)
-
-        if not normalized_items:
-            raise ValueError(f'Selecione ao menos um item para {PENDENCIA_TYPE_LABELS.get(tipo, tipo)}.')
-
-        grouped_items.setdefault(tipo, [])
-        for item in normalized_items:
-            if item not in grouped_items[tipo]:
-                grouped_items[tipo].append(item)
-
-    ordered_entries = [
-        {'tipo_pendencia': tipo, 'itens_pendencia': grouped_items[tipo]}
-        for tipo in PENDENCIA_TYPE_ORDER
-        if grouped_items.get(tipo)
-    ]
-    if not ordered_entries:
-        raise ValueError('Selecione ao menos um tipo de pendência e um ou mais itens para cada tipo selecionado.')
-    return ordered_entries
+    return _servico._normalize_pendencias_payload(
+        raw_pendencias,
+        fallback_tipo,
+        fallback_item,
+        PENDENCIA_TYPE_LABELS=PENDENCIA_TYPE_LABELS,
+        PENDENCIA_TYPE_ORDER=PENDENCIA_TYPE_ORDER,
+        _normalize_pendencia_item_for_type=_normalize_pendencia_item_for_type)
 
 
 def _serialize_pendencia_entries(entries: list[dict]) -> list[dict]:
-    serialized: list[dict] = []
-    for entry in entries:
-        tipo = _normalize_pendencia_type(entry.get('tipo_pendencia') or '')
-        if not tipo:
-            continue
-        option_map = _item_options_for_type(tipo)
-        itens = []
-        for item in entry.get('itens_pendencia') or []:
-            normalized = _normalize_pendencia_item_for_type(item, tipo)
-            if normalized and normalized not in itens:
-                itens.append(normalized)
-        if not itens:
-            continue
-        serialized.append({
-            'tipo_pendencia': tipo,
-            'tipo_pendencia_label': PENDENCIA_TYPE_LABELS.get(tipo, tipo),
-            'itens_pendencia': itens,
-            'itens_pendencia_labels': [option_map.get(item, item) for item in itens],
-        })
-    return serialized
+    return _servico._serialize_pendencia_entries(
+        entries,
+        PENDENCIA_TYPE_LABELS=PENDENCIA_TYPE_LABELS,
+        _normalize_pendencia_item_for_type=_normalize_pendencia_item_for_type,
+        _item_options_for_type=_item_options_for_type)
 
 
 def _load_pendencia_entries_from_row(row: sqlite3.Row | dict | None) -> list[dict]:
-    if not row:
-        return []
-
-    keys = row.keys() if hasattr(row, 'keys') else row.keys()
-    raw_json = row['pendencias_json'] if 'pendencias_json' in keys else ''
-    if raw_json:
-        try:
-            loaded = json.loads(raw_json)
-            return _normalize_pendencias_payload(loaded)
-        except Exception:
-            pass
-
-    fallback_tipo = row['tipo_pendencia'] if 'tipo_pendencia' in keys else ''
-    fallback_item = row['item_pendencia'] if 'item_pendencia' in keys else ''
-    try:
-        return _normalize_pendencias_payload([], fallback_tipo, fallback_item)
-    except ValueError:
-        return []
+    return _servico._load_pendencia_entries_from_row(
+        row,
+        _normalize_pendencias_payload=_normalize_pendencias_payload)
 
 
 def _pendencia_entries_summary(entries: list[dict]) -> dict:
-    serialized = _serialize_pendencia_entries(entries)
-    if not serialized:
-        return {
-            'pendencias': [],
-            'tipo_pendencia': '',
-            'tipo_pendencia_label': '',
-            'item_pendencia': '',
-            'item_pendencia_label': '',
-            'tipos_pendencia': [],
-            'tipos_pendencia_labels': [],
-            'itens_pendencia': [],
-            'itens_pendencia_labels': [],
-        }
-
-    tipos = [entry['tipo_pendencia'] for entry in serialized]
-    tipos_labels = [entry['tipo_pendencia_label'] for entry in serialized]
-    itens: list[str] = []
-    itens_labels: list[str] = []
-    resumo_itens: list[str] = []
-    for entry in serialized:
-        itens.extend(entry['itens_pendencia'])
-        itens_labels.extend(entry['itens_pendencia_labels'])
-        resumo_itens.append(f"{entry['tipo_pendencia_label']}: {', '.join(entry['itens_pendencia_labels'])}")
-
-    first_entry = serialized[0]
-    first_item = first_entry['itens_pendencia'][0] if first_entry['itens_pendencia'] else ''
-    return {
-        'pendencias': serialized,
-        'tipo_pendencia': first_entry['tipo_pendencia'],
-        'tipo_pendencia_label': ' + '.join(tipos_labels),
-        'item_pendencia': first_item,
-        'item_pendencia_label': ' | '.join(resumo_itens),
-        'tipos_pendencia': tipos,
-        'tipos_pendencia_labels': tipos_labels,
-        'itens_pendencia': itens,
-        'itens_pendencia_labels': itens_labels,
-    }
+    return _servico._pendencia_entries_summary(
+        entries,
+        _serialize_pendencia_entries=_serialize_pendencia_entries)
 
 
 def _pendencia_status_payload_from_row(row: sqlite3.Row | dict | None) -> dict:
-    if not row:
-        return {
-            'bqr': '',
-            'status': '',
-            'has_open': False,
-            'pendencias': [],
-            'resumo': '',
-        }
-
-    summary = _pendencia_entries_summary(_load_pendencia_entries_from_row(row))
-    serialized_entries = summary['pendencias']
-    resumo = ' | '.join(
-        f"{entry['tipo_pendencia_label']}: {', '.join(entry['itens_pendencia_labels'])}"
-        for entry in serialized_entries
-        if entry.get('itens_pendencia_labels')
-    )
-    status = str(row['status'] or '').strip().upper() if hasattr(row, '__getitem__') else ''
-    return {
-        'bqr': row['bqr'] if hasattr(row, '__getitem__') else '',
-        'status': status,
-        'has_open': status == 'ABERTA',
-        'pendencias': serialized_entries,
-        'resumo': resumo,
-    }
+    return _servico._pendencia_status_payload_from_row(
+        row,
+        _load_pendencia_entries_from_row=_load_pendencia_entries_from_row,
+        _pendencia_entries_summary=_pendencia_entries_summary)
 
 
 def _can_manage_all_current_ids() -> bool:
     profile, _perms = get_profile_and_permissions()
-    if profile.get('is_admin'):
-        return True
-    return _normalize_token(profile.get('nivel') or '') in ALLOWED_MANAGE_ALL_LEVELS
-
-
-def _record_belongs_to_user(row: sqlite3.Row, username: str, colaborador: str) -> bool:
-    created_by = str(row['created_by'] or '').strip()
-    owner_name = str(row['colaborador'] or '').strip()
-    if username and created_by and created_by.casefold() == username.casefold():
-        return True
-    if colaborador and owner_name and owner_name.casefold() == colaborador.casefold():
-        return True
-    return False
+    return pode(profile, PENDENCIAS_GERIR)
 
 
 def _load_current_record(*, rid=None, bqr=None):
-    ensure_id_logistica_tables()
-    conn = _get_conn()
-    try:
-        cur = conn.cursor()
-        if rid is not None:
-            cur.execute('SELECT * FROM id_logistica WHERE id=?', (rid,))
-        else:
-            cur.execute('SELECT * FROM id_logistica WHERE bqr=?', (bqr,))
-        return cur.fetchone()
-    finally:
-        conn.close()
+    return _servico._load_current_record(
+        rid=rid,
+        bqr=bqr,
+        _get_conn=_get_conn,
+        ensure_id_logistica_tables=ensure_id_logistica_tables)
 
 
 def _assert_record_access(row: sqlite3.Row):
@@ -496,36 +207,8 @@ def _fetch_visible_current_records(search_term: str = '') -> tuple[list[dict], b
 
 
 def ensure_pendencias_table() -> None:
-    conn = _get_conn()
-    try:
-        cur = conn.cursor()
-        cur.execute(f"SELECT name FROM sqlite_master WHERE type='table' AND name='{PENDENCIAS_TABLE}'")
-        if cur.fetchone():
-            cur.execute(f'PRAGMA table_info({PENDENCIAS_TABLE})')
-            cols = [row[1] for row in cur.fetchall()]
-            if 'id' in cols:
-                cur.execute(f'DROP TABLE {PENDENCIAS_TABLE}')
-        cur.execute(
-            f"CREATE TABLE IF NOT EXISTS {PENDENCIAS_TABLE} ("
-            "  bqr TEXT PRIMARY KEY,"
-            "  tipo_pendencia TEXT,"
-            "  item_pendencia TEXT,"
-            "  comentario TEXT,"
-            "  colaborador TEXT,"
-            "  status TEXT,"
-            "  data_abertura TEXT,"
-            "  data_fechamento TEXT"
-            ")"
-        )
-        cur.execute(f'PRAGMA table_info({PENDENCIAS_TABLE})')
-        cols = {row[1] for row in cur.fetchall()}
-        if 'item_pendencia' not in cols:
-            cur.execute(f'ALTER TABLE {PENDENCIAS_TABLE} ADD COLUMN item_pendencia TEXT')
-        if 'pendencias_json' not in cols:
-            cur.execute(f'ALTER TABLE {PENDENCIAS_TABLE} ADD COLUMN pendencias_json TEXT')
-        conn.commit()
-    finally:
-        conn.close()
+    # DDL em app/schema/schema_logistica.py
+    uma_vez_por_banco('pendencias_logistica', 'logistica', lambda: _schema_logistica.ensure_pendencias(connect=_get_conn))
 
 
 @bp.route('/logistica/reclamacoes/pendencias')
@@ -556,39 +239,9 @@ def log_reclamacoes_pendencias_data():
         )
         pagination = _paginate_items(filtered, page, per_page)
 
-        return jsonify({
-            'ok': True,
-            'items': pagination['items'],
-            'count': pagination['total'],
-            'total': pagination['total'],
-            'page': pagination['page'],
-            'per_page': pagination['per_page'],
-            'pages': pagination['pages'],
-            'page_count': pagination['page_count'],
-            'start': pagination['start'],
-            'end': pagination['end'],
-            'has_prev': pagination['has_prev'],
-            'has_next': pagination['has_next'],
-            'can_manage_all': can_manage_all,
-            'filters': filter_options,
-        })
+        return jsonify(page_payload(pagination, can_manage_all=can_manage_all, filters=filter_options))
     except Exception as error:
         return jsonify({'ok': False, 'error': str(error)}), 500
-
-
-def _record_snapshot(row) -> dict:
-    """Dados atuais do registro mostrados na correção."""
-    if not row:
-        return {}
-    return {
-        'source_table': 'id_logistica',
-        'tipo_id': row['tipo_id'] or '',
-        'marca': row['marca'] or '',
-        'modelo': row['modelo'] or '',
-        'part_number': row['part_number'] or '',
-        'part_name': row['part_name'] or '',
-        'qtde': row['qtde'],
-    }
 
 
 @bp.get('/logistica/reclamacoes/pendencias/get')
@@ -599,28 +252,22 @@ def log_reclamacoes_pendencias_get():
         ensure_id_logistica_tables()
         bqr = (request.args.get('bqr') or '').strip()
         if not bqr:
-            return jsonify({'ok': False, 'error': 'Parâmetro bqr é obrigatório'}), 400
+            return json_error('Parâmetro bqr é obrigatório')
 
         record_row = _load_current_record(bqr=bqr)
         allowed, error_response = _assert_record_access(record_row)
         if not allowed:
             return error_response
 
-        conn = _get_conn()
-        try:
-            cur = conn.cursor()
-            cur.execute(f'SELECT * FROM {PENDENCIAS_TABLE} WHERE bqr=?', (bqr,))
-            row = cur.fetchone()
-            record = _record_snapshot(record_row)
-            if not row:
-                return jsonify({'ok': True, 'item': None, 'record': record})
-            item = dict(row)
-            item.update(_pendencia_entries_summary(_load_pendencia_entries_from_row(row)))
-            return jsonify({'ok': True, 'item': item, 'record': record})
-        finally:
-            conn.close()
+        row = _pendencias.buscar(bqr, connect=_get_conn)
+        record = _record_snapshot(record_row)
+        if not row:
+            return jsonify({'ok': True, 'item': None, 'record': record})
+        item = dict(row)
+        item.update(_pendencia_entries_summary(_load_pendencia_entries_from_row(row)))
+        return jsonify({'ok': True, 'item': item, 'record': record})
     except Exception as error:
-        return jsonify({'ok': False, 'error': str(error)}), 500
+        return json_error(error, 500)
 
 
 @bp.get('/logistica/reclamacoes/pendencias/status')
@@ -628,33 +275,11 @@ def log_reclamacoes_pendencias_get():
 def log_reclamacoes_pendencias_status():
     try:
         ensure_pendencias_table()
-        raw_bqrs = (request.args.get('bqrs') or '').strip()
-        bqrs = []
-        for value in raw_bqrs.split(','):
-            item = value.strip()
-            if item and item not in bqrs:
-                bqrs.append(item)
-        if not bqrs:
-            return jsonify({'ok': True, 'statuses': {}})
-
-        placeholders = ','.join(['?'] * len(bqrs))
-        conn = _get_conn()
-        try:
-            cur = conn.cursor()
-            cur.execute(
-                f'SELECT bqr, tipo_pendencia, item_pendencia, pendencias_json, status FROM {PENDENCIAS_TABLE} WHERE bqr IN ({placeholders})',
-                tuple(bqrs),
-            )
-            rows = cur.fetchall()
-        finally:
-            conn.close()
-
-        statuses = {bqr: {'bqr': bqr, 'status': '', 'has_open': False, 'pendencias': [], 'resumo': ''} for bqr in bqrs}
-        for row in rows:
-            statuses[row['bqr']] = _pendencia_status_payload_from_row(row)
+        bqrs = pendencias_gravacao.bqrs_da_consulta(request.args.get('bqrs'))
+        statuses = _pendencias.situacao_por_bqr(bqrs, connect=_get_conn, montar=_pendencia_status_payload_from_row)
         return jsonify({'ok': True, 'statuses': statuses})
     except Exception as error:
-        return jsonify({'ok': False, 'error': str(error)}), 500
+        return json_error(error, 500)
 
 
 @bp.post('/logistica/reclamacoes/pendencias/save')
@@ -664,60 +289,28 @@ def log_reclamacoes_pendencias_save():
         ensure_pendencias_table()
         payload = request.get_json(silent=True) or {}
         bqr = (payload.get('bqr') or '').strip()
-        tipo_pendencia = (payload.get('tipo_pendencia') or '').strip()
-        item_pendencia = (payload.get('item_pendencia') or '').strip()
-        raw_pendencias = payload.get('pendencias')
-        comentario = (payload.get('comentario') or '').strip()
-        colaborador = (payload.get('colaborador') or '').strip()
         status = (payload.get('status') or 'ABERTA').strip().upper()
         if not bqr:
-            return jsonify({'ok': False, 'error': 'BQR é obrigatório'}), 400
+            return json_error('BQR é obrigatório')
 
         try:
-            normalized_entries = _normalize_pendencias_payload(raw_pendencias, tipo_pendencia, item_pendencia)
+            entries = _normalize_pendencias_payload(
+                payload.get('pendencias'),
+                (payload.get('tipo_pendencia') or '').strip(),
+                (payload.get('item_pendencia') or '').strip())
         except ValueError as value_error:
-            return jsonify({'ok': False, 'error': str(value_error)}), 400
+            return json_error(value_error)
 
-        pendencia_summary = _pendencia_entries_summary(normalized_entries)
-        tipo_pendencia = pendencia_summary['tipo_pendencia']
-        item_pendencia = pendencia_summary['item_pendencia']
-        pendencias_json = json.dumps(normalized_entries, ensure_ascii=True)
+        allowed, error_response = _assert_record_access(_load_current_record(bqr=bqr))
+        if not allowed:
+            return error_response
 
-        conn = _get_conn()
-        try:
-            cur = conn.cursor()
-            cur.execute('SELECT * FROM id_logistica WHERE bqr=?', (bqr,))
-            record_row = cur.fetchone()
-            allowed, error_response = _assert_record_access(record_row)
-            if not allowed:
-                return error_response
-
-            cur.execute(f'SELECT status FROM {PENDENCIAS_TABLE} WHERE bqr=?', (bqr,))
-            row = cur.fetchone()
-            now_iso = brasilia_timestamp()
-            if not row:
-                data_fechamento = now_iso if status == 'FECHADA' else None
-                cur.execute(
-                    f"INSERT INTO {PENDENCIAS_TABLE} (bqr, tipo_pendencia, item_pendencia, pendencias_json, comentario, colaborador, status, data_abertura, data_fechamento) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    (bqr, tipo_pendencia, item_pendencia, pendencias_json, comentario, colaborador, status, now_iso, data_fechamento),
-                )
-            else:
-                if status == 'FECHADA':
-                    cur.execute(
-                        f"UPDATE {PENDENCIAS_TABLE} SET tipo_pendencia=?, item_pendencia=?, pendencias_json=?, comentario=?, colaborador=?, status=?, data_fechamento=? WHERE bqr=?",
-                        (tipo_pendencia, item_pendencia, pendencias_json, comentario, colaborador, status, now_iso, bqr),
-                    )
-                else:
-                    cur.execute(
-                        f"UPDATE {PENDENCIAS_TABLE} SET tipo_pendencia=?, item_pendencia=?, pendencias_json=?, comentario=?, colaborador=?, status=?, data_fechamento=NULL WHERE bqr=?",
-                        (tipo_pendencia, item_pendencia, pendencias_json, comentario, colaborador, status, bqr),
-                    )
-            conn.commit()
-        finally:
-            conn.close()
-        return jsonify({'ok': True, 'pendencias': pendencia_summary['pendencias']})
+        data = pendencias_gravacao.preparar(entries, resumir=_pendencia_entries_summary)
+        _pendencias.salvar(bqr, data, comentario=(payload.get('comentario') or '').strip(),
+                           colaborador=(payload.get('colaborador') or '').strip(), status=status, connect=_get_conn)
+        return jsonify({'ok': True, 'pendencias': data['pendencias']})
     except Exception as error:
-        return jsonify({'ok': False, 'error': str(error)}), 500
+        return json_error(error, 500)
 
 
 @bp.post('/logistica/reclamacoes/pendencias/corrigir')
@@ -732,30 +325,21 @@ def log_reclamacoes_pendencias_corrigir():
     payload = request.get_json(silent=True) or {}
     bqr = str(payload.get('bqr') or '').strip()
     if not bqr:
-        return jsonify({'ok': False, 'error': 'BQR é obrigatório.'}), 400
+        return json_error('BQR é obrigatório.')
     try:
         ensure_pendencias_table()
         record_row = _load_current_record(bqr=bqr)
         allowed, error_response = _assert_record_access(record_row)
         if not allowed:
             return error_response
-        conn = _get_conn()
-        try:
-            pend_row = conn.execute(f'SELECT * FROM {PENDENCIAS_TABLE} WHERE bqr=?', (bqr,)).fetchone()
-        finally:
-            conn.close()
-        if not pend_row or str(pend_row['status'] or '').strip().upper() != 'ABERTA':
-            return jsonify({'ok': False, 'error': 'Não existe pendência aberta para este ID.'}), 400
-        pending_fields = {
-            item
-            for entry in _load_pendencia_entries_from_row(pend_row)
-            if entry.get('tipo_pendencia') == PENDENCIA_TYPE_INFO
-            for item in entry.get('itens_pendencia') or []
-        }
+        pend_row = _pendencias.buscar(bqr, connect=_get_conn)
+        if not pendencias_gravacao.aberta(pend_row):
+            return json_error('Não existe pendência aberta para este ID.')
+        pending_fields = pendencias_gravacao.campos_de_informacao(_load_pendencia_entries_from_row(pend_row))
         updates = build_updates(payload, {'bqr': bqr, 'marca': record_row['marca']}, pending_fields)
         totals = apply_logistica(bqr, updates)
         return jsonify({'ok': True, 'bqr': bqr, 'updated': totals, 'record': _record_snapshot(_load_current_record(bqr=bqr))})
     except CorrectionError as exc:
-        return jsonify({'ok': False, 'error': str(exc)}), 400
+        return json_error(exc)
     except Exception as exc:
-        return jsonify({'ok': False, 'error': str(exc)}), 500
+        return json_error(exc, 500)

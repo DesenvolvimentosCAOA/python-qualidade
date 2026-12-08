@@ -1,5 +1,5 @@
 @echo off
-rem Abre o monitor do QAPP numa janela visivel (o servico roda na sessao 0 e nao mostra janelas).
+rem Abre o monitor do QAPP numa janela visivel.
 title QAPP Server Monitor
 cd /d "%~dp0.."
 mode con: cols=118 lines=48 >nul 2>&1

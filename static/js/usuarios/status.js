@@ -32,12 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  const escapeHtml = (value) => String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  const escapeHtml = window.QAPP.esc;
 
   const normalizeText = (value) => String(value ?? '')
     .normalize('NFD')
@@ -142,7 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const matricula = u.Matricula || u.matricula || u.username || '';
     const setor = u.Setor || u.setor || '';
     const cargo = u.Cargo || u.cargo || '';
-    const nivel = u.Nivel_User || u.nivel || u.role || '';
+    const estacao = u.Estacao || u.estacao || '';
     const since = u.since_iso || u.since || u.desde || u.login_at || u.login_time || '';
     const sinceDisplay = u.since_display || '';
     const last = u.last_seen_iso || u.last_seen || u.last_activity || u.updated_at || '';
@@ -159,7 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
       matricula,
       setor,
       cargo,
-      nivel,
+      estacao,
       since,
       sinceDisplay,
       last,
@@ -195,7 +190,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (selectedPresence && resolvePresenceState(user) !== selectedPresence) return false;
       if (!queryToken) return true;
       return normalizeText([
-        user.nome, user.matricula, user.setor, user.cargo, user.nivel,
+        user.nome, user.matricula, user.setor, user.cargo, user.estacao,
         user.sistema, user.pagina, user.caminho, user.ip,
       ].join(' ')).includes(queryToken);
     });
@@ -230,7 +225,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <td><div class="max-w-36 truncate" title="${escapeHtml(user.setor || '')}">${escapeHtml(user.setor || '-')}</div></td>
           <td>
             <div class="max-w-44 truncate" title="${escapeHtml(user.cargo || '')}">${escapeHtml(user.cargo || '-')}</div>
-            <div class="mt-0.5 ust-muted">${escapeHtml(user.nivel || '-')}</div>
+            <div class="mt-0.5 ust-muted">${escapeHtml(user.estacao || '-')}</div>
           </td>
           <td class="whitespace-nowrap text-xs">${escapeHtml(fmtDate(user.since, user.sinceDisplay))}</td>
           <td class="whitespace-nowrap text-xs">${escapeHtml(fmtDate(user.last, user.lastDisplay))}</td>

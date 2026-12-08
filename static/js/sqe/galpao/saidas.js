@@ -72,14 +72,7 @@
     CANCELAMENTO: 'badge-ghost',
   };
 
-  function esc(value) {
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  function esc(value) { return window.QAPP.esc(value); }
 
   function dash(value) {
     const text = String(value == null ? '' : value).trim();

@@ -15,7 +15,7 @@
   const KIND_BADGE = { reincidencia: 'badge-error', mesmo_pn_outra_falha: 'badge-warning', falha_semelhante: 'badge-info', relacionado: 'badge-ghost' };
   const EFIC_BADGE = { eficaz: 'badge-success', ineficaz: 'badge-error', improcedente: 'badge-ghost', em_andamento: 'badge-warning', sem_data: 'badge-ghost' };
 
-  const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const esc = window.QAPP.esc;
   const fmt = (v) => Number(v || 0).toLocaleString('pt-BR');
   const dash = (v) => (String(v == null ? '' : v).trim() ? esc(v) : '<span class="text-base-content/30">—</span>');
   const toast = (kind, msg, ms) => { if (typeof window.showToast === 'function') window.showToast(kind, msg, ms); };
@@ -267,7 +267,7 @@
   }
 
   function metric(label, value, hint) {
-    return `<div class="md-kpi"><dt>${esc(label)}</dt><dd>${value}</dd>${hint ? `<span class="text-xs text-base-content/55">${esc(hint)}</span>` : ''}</div>`;
+    return `<article class="qk"><span class="qk-label">${esc(label)}</span><strong class="qk-value">${value}</strong>${hint ? `<small class="qk-hint">${esc(hint)}</small>` : ''}</article>`;
   }
 
   function renderAnalysis(data) {
@@ -310,14 +310,14 @@
           ${q.bqr ? '' : '<span class="badge badge-ghost">Sem BQR</span>'}
         </div>
       </article>
-      <dl class="md-panel grid grid-cols-2 divide-base-300 sm:grid-cols-3 lg:grid-cols-6 lg:divide-x">
+      <section class="qk-grid">
         ${metric('Reincidências', fmt(s.reincidencias), fontes)}
         ${metric('Mesmo PN no histórico', fmt(s.mesmo_pn_total))}
         ${metric('Última anterior', s.ultima_antes ? esc(s.ultima_antes) : '—', s.dias_desde_ultima != null ? `${fmt(s.dias_desde_ultima)} dia(s) antes` : '')}
         ${metric('Primeira', s.primeira ? esc(s.primeira) : '—')}
         ${metric('Qtde acumulada', fmt(s.qtde_total), 'peças nas reincidências')}
         ${metric('Lotes distintos', fmt(s.lotes))}
-      </dl>
+      </section>
       ${actions}
       <article class="md-panel overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-3 py-2">

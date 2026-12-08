@@ -490,14 +490,7 @@
     el.classList.toggle('hidden', !show);
   }
 
-  function escapeHtml(value) {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
-  }
+  function escapeHtml(value) { return window.QAPP.esc(value); }
 
   function debounce(fn, delay) {
     let timer = 0;

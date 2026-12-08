@@ -1,6 +1,6 @@
 (function(){
   const STORAGE_KEY = 'theme';
-  const THEMES = ['light','dark','retro','synthwave','cyberpunk','fallout','steinsgate','eva01'];
+  const THEMES = ['light','dark'];   // temas retirados (jogos/retro/synthwave) caem para 'light'
 
   function setCookieTheme(value){
     try{
@@ -9,8 +9,7 @@
   }
 
   function humanLabel(name){
-    const map = { fallout:'Fallout', dark:'Dark', light:'Light', retro:'Retro', synthwave:'Synthwave', cyberpunk:'Cyberpunk', steinsgate:'Steins;Gate', eva01:'EVA-01' };
-    return map[name] || name;
+    return name === 'dark' ? 'Dark' : 'Light';
   }
 
   function updateUIFor(theme){
@@ -31,8 +30,7 @@
   }
 
   function nextTheme(current){
-    const idx = THEMES.indexOf(current);
-    return THEMES[(idx >= 0 ? idx + 1 : 1) % THEMES.length];
+    return current === 'dark' ? 'light' : 'dark';
   }
 
   function toggleTheme(){
@@ -41,26 +39,8 @@
     setTheme(next);
   }
 
-  const THEME_FONTS = {
-    fallout: 'family=VT323',
-    cyberpunk: 'family=Rajdhani:wght@500;600;700',
-    steinsgate: 'family=Nixie+One&family=Cormorant+Garamond:wght@600;700',
-    eva01: 'family=Shippori+Mincho+B1:wght@700;800',
-  };
-
-  function ensureThemeFonts(theme){
-    const query = THEME_FONTS[theme];
-    if (!query || document.querySelector(`link[data-theme-fonts="${theme}"]`)) return;
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = `https://fonts.googleapis.com/css2?${query}&display=swap`;
-    link.dataset.themeFonts = theme;
-    document.head.appendChild(link);
-  }
-
   function setTheme(theme){
     const next = THEMES.includes(theme) ? theme : 'light';
-    ensureThemeFonts(next);
     document.documentElement.setAttribute('data-theme', next);
     updateUIFor(next);
     try{ localStorage.setItem(STORAGE_KEY, next); }catch(e){}

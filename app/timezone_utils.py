@@ -12,8 +12,7 @@ except Exception:
 
 
 def _load_brasilia_tz():
-    # Fallback para UTC-3 quando a base IANA/tzdata não estiver disponível.
-    # O Brasil não usa DST atualmente, então o offset fixo atende Brasília.
+    # Fallback para UTC-3 - base IANA/tzdata não disponível
     if ZoneInfo is not None:
         try:
             return ZoneInfo('America/Sao_Paulo')

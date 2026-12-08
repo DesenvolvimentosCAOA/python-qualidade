@@ -51,9 +51,7 @@
     partSave: byId('fqe-job-part-save'),
   };
 
-  const escapeHtml = (value) => String(value ?? '')
-    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;').replaceAll("'", '&#039;');
+  const escapeHtml = window.QAPP.esc;
   const fmt = (value) => Number(value || 0).toLocaleString('pt-BR');
 
   const toast = (kind, message) => {

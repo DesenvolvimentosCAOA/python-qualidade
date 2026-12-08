@@ -29,44 +29,12 @@
   .activity-filter-panel .input,
   .activity-filter-panel .select { width: 100%; min-width: 0; }
 
-  .activity-kpi,
   .activity-panel {
-    border: 1px solid color-mix(in srgb, var(--activity-accent, oklch(var(--b3))) 28%, oklch(var(--b3)));
+    border: 1px solid oklch(var(--b3));
     background: oklch(var(--b1));
     border-radius: 6px;
   }
 
-  .activity-kpi {
-    min-height: 110px;
-    overflow: hidden;
-    padding: 13px 14px;
-    position: relative;
-    background: color-mix(in srgb, var(--activity-accent) 8%, oklch(var(--b1)));
-  }
-
-  .activity-kpi::before { content: none; }
-
-  .activity-kpi-icon {
-    align-items: center;
-    background: transparent;
-    border-radius: 0;
-    color: var(--activity-accent, var(--activity-blue));
-    display: inline-flex;
-    height: 22px;
-    justify-content: center;
-    position: absolute;
-    right: 12px;
-    top: 12px;
-    width: 22px;
-  }
-
-  .activity-kpi > .flex > div {
-    min-width: 0;
-    padding-right: 20px;
-  }
-
-  .activity-kpi [id^="card-"]:not(.hidden) { font-variant-numeric: tabular-nums; letter-spacing: 0; }
-  .activity-kpi > p:last-child { color: var(--activity-accent); }
   .activity-panel { min-width: 0; border-color: oklch(var(--b3)); box-shadow: 0 2px 9px color-mix(in srgb, oklch(var(--bc)) 4%, transparent); }
   .activity-panel h3 { font-size: .92rem; letter-spacing: 0; }
   .activity-chart, .activity-chart--wide { height: 280px; min-height: 280px; position: relative; }
@@ -79,26 +47,22 @@
   .activity-table-wrap td { vertical-align: middle; }
 
   @media (max-width: 767px) {
-    .activity-kpi { min-height: 108px; padding: 12px; }
-    .activity-kpi-icon { width: 20px; height: 20px; right: 9px; top: 9px; font-size: 17px; }
-    .activity-kpi > .flex > div { padding-right: 16px; }
-    .activity-kpi [id^="card-"] { overflow-wrap: anywhere; }
     .activity-chart, .activity-chart--wide { height: 250px; min-height: 250px; }
   }
 </style>
 
 <div id="controle-root" class="w-full min-w-0 space-y-3 pb-8">
   <header class="activity-toolbar">
-    <div class="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
-      <div class="min-w-0 xl:w-72 xl:shrink-0">
-        <p class="text-xs font-semibold uppercase text-base-content/55">Dashboards &middot; SQE</p>
-        <div class="mt-1 flex flex-wrap items-center gap-3">
-          <h1 class="text-2xl font-black">Controle de Atividades</h1>
+    <header class="rq-head">
+      <div class="rq-head-title">
+        <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-bar-chart-line"></i></span>
+        <div class="min-w-0">
+          <p class="rq-eyebrow">Dashboards &middot; SQE</p>
+          <h1>Controle de Atividades</h1>
         </div>
-        <p class="mt-1 text-sm text-base-content/65">Vis&atilde;o consolidada das atividades de retrabalho e inspe&ccedil;&atilde;o.</p>
       </div>
-
-      <div class="flex flex-wrap items-end gap-2 xl:flex-nowrap xl:justify-end">
+      <div class="rq-head-actions">
+        <div class="flex flex-wrap items-end gap-2 xl:flex-nowrap xl:justify-end">
         <div class="activity-mode flex max-w-full" role="group" aria-label="Tipo de atividade">
           <button type="button" class="btn btn-sm btn-primary gap-2" data-tipo="retrabalho"><span class="material-icons text-base">construction</span>Retrabalho</button>
           <button type="button" class="btn btn-sm btn-ghost gap-2" data-tipo="inspecao"><span class="material-icons text-base">fact_check</span>Inspe&ccedil;&atilde;o</button>
@@ -111,7 +75,8 @@
         </button>
         <button id="activity-refresh" type="button" class="btn btn-sm btn-primary gap-2"><span class="material-icons text-lg">refresh</span>Atualizar</button>
       </div>
-    </div>
+      </div>
+    </header>
   </header>
 
   <section id="filter-panel" class="activity-filter-panel px-4 py-3">
@@ -137,13 +102,13 @@
     <div id="dash-loading" class="alert border border-base-300 bg-base-100 shadow-sm hidden"><span class="loading loading-spinner loading-sm text-primary"></span><span>Atualizando indicadores...</span></div>
     <div id="dash-error" class="alert alert-error hidden"><span class="material-icons">error</span><span id="dash-error-text">Erro ao carregar dados.</span></div>
 
-    <section id="summary-cards" class="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6" aria-label="Indicadores executivos">
-      <article class="activity-kpi" style="--activity-accent: var(--activity-blue)"><div class="flex items-start justify-between gap-2"><div><p class="text-xs font-bold uppercase text-base-content/65">IDs registrados</p><p id="card-total" class="mt-2 text-2xl font-black">&mdash;</p></div><span class="activity-kpi-icon material-icons">assignment</span></div><p class="mt-1 text-xs">No recorte</p></article>
-      <article class="activity-kpi" style="--activity-accent: var(--activity-violet)"><div class="flex items-start justify-between gap-2"><div><p class="text-xs font-bold uppercase text-base-content/65">Pe&ccedil;as</p><p id="card-pecas" class="mt-2 text-2xl font-black">&mdash;</p></div><span class="activity-kpi-icon material-icons">inventory_2</span></div><p class="mt-1 text-xs"><span id="card-pieces-id">0</span> por ID</p></article>
-      <article class="activity-kpi" style="--activity-accent: var(--activity-cyan)"><div class="flex items-start justify-between gap-2"><div><p class="text-xs font-bold uppercase text-base-content/65">Horas</p><p id="card-horas" class="mt-2 text-xl font-black">&mdash;</p></div><span class="activity-kpi-icon material-icons">schedule</span></div><p class="mt-1 text-xs">Carga acumulada</p></article>
-      <article class="activity-kpi" style="--activity-accent: var(--activity-green)"><div class="flex items-start justify-between gap-2"><div><p class="text-xs font-bold uppercase text-base-content/65">Pe&ccedil;as/hora</p><p id="card-productivity" class="mt-2 text-2xl font-black">&mdash;</p></div><span class="activity-kpi-icon material-icons">speed</span></div><p class="mt-1 text-xs">Produtividade</p></article>
-      <article class="activity-kpi" style="--activity-accent: var(--activity-amber)"><div class="flex items-start justify-between gap-2"><div><p class="text-xs font-bold uppercase text-base-content/65">Hoje</p><p id="card-pecas-dia" class="mt-2 text-2xl font-black">&mdash;</p></div><span class="activity-kpi-icon material-icons">today</span></div><p class="mt-1 text-xs"><span id="card-dia">0</span> registros</p><span id="card-pecas-dia-label" class="hidden">Hoje</span><span id="card-dia-label" class="hidden">Hoje</span></article>
-      <article class="activity-kpi" style="--activity-accent: var(--activity-red)"><div class="flex items-start justify-between gap-2"><div><p class="text-xs font-bold uppercase text-base-content/65">M&eacute;dia di&aacute;ria</p><p id="card-avg" class="mt-2 text-2xl font-black">&mdash;</p></div><span class="activity-kpi-icon material-icons">show_chart</span></div><p class="mt-1 text-xs">Atividades por dia</p></article>
+    <section id="summary-cards" class="qk-grid" aria-label="Indicadores executivos">
+      <article class="qk" data-tone="info"><span class="qk-label"><span class="material-icons" aria-hidden="true">assignment</span>IDs registrados</span><strong class="qk-value" id="card-total">&mdash;</strong><small class="qk-hint">No recorte</small></article>
+      <article class="qk" data-tone="secondary"><span class="qk-label"><span class="material-icons" aria-hidden="true">inventory_2</span>Pe&ccedil;as</span><strong class="qk-value" id="card-pecas">&mdash;</strong><small class="qk-hint"><span id="card-pieces-id">0</span> por ID</small></article>
+      <article class="qk" data-tone="primary"><span class="qk-label"><span class="material-icons" aria-hidden="true">schedule</span>Horas</span><strong class="qk-value" id="card-horas">&mdash;</strong><small class="qk-hint">Carga acumulada</small></article>
+      <article class="qk" data-tone="success"><span class="qk-label"><span class="material-icons" aria-hidden="true">speed</span>Pe&ccedil;as/hora</span><strong class="qk-value" id="card-productivity">&mdash;</strong><small class="qk-hint">Produtividade</small></article>
+      <article class="qk" data-tone="warning"><span class="qk-label"><span class="material-icons" aria-hidden="true">today</span>Hoje</span><strong class="qk-value" id="card-pecas-dia">&mdash;</strong><small class="qk-hint"><span id="card-dia">0</span> registros</small><span id="card-pecas-dia-label" class="hidden">Hoje</span><span id="card-dia-label" class="hidden">Hoje</span></article>
+      <article class="qk" data-tone="error"><span class="qk-label"><span class="material-icons" aria-hidden="true">show_chart</span>M&eacute;dia di&aacute;ria</span><strong class="qk-value" id="card-avg">&mdash;</strong><small class="qk-hint">Atividades por dia</small></article>
     </section>
 
     <div class="space-y-3">
@@ -187,6 +152,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script defer src="{{ url_for('static', filename='js/dashboards/sqe/controle_atividades.js') }}?v=20260928-compact2"></script>
+<script src="{{ url_for('static', filename='vendor/chartjs/4.4.1/chart.umd.min.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/dashboards/sqe/controle_atividades.js') }}?v=20261207q"></script>
 {% endblock %}

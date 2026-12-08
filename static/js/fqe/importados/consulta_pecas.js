@@ -22,9 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   const state = { items: [], page: 1, pages: 1, perPage: 25, total: 0, timer: null, loadId: 0 };
 
-  const escapeHtml = (value) => String(value ?? '')
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const escapeHtml = window.QAPP.esc;
   const formatNumber = (value) => new Intl.NumberFormat('pt-BR').format(Number(value || 0));
 
   function setFeedback(message) {

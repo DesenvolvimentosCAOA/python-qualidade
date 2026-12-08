@@ -3,19 +3,20 @@
 {% block title %}Auditoria{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261013a') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261205a') }}">
 <div class="ust" id="audit-root"
      data-api-url="{{ url_for('main.usuarios_api_auditoria') }}"
      data-export-url="{{ url_for('main.usuarios_auditoria_export') }}">
-  <header class="ust-head">
-    <div class="ust-head-title">
-      <span class="ust-head-icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
-      <div>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
+      <div class="min-w-0">
+        <p class="rq-eyebrow">Usuários</p>
         <h1>Auditoria</h1>
-        <p>Quem fez login, baixou, visualizou arquivos, editou ou excluiu no QAPP. Somente administradores.</p>
       </div>
     </div>
-    <div class="ust-head-actions">
+    <div class="rq-head-actions">
+      <div class="ust-head-actions">
       <button type="button" id="audit-refresh" class="btn btn-sm btn-outline gap-2">
         <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Atualizar
       </button>
@@ -23,33 +24,26 @@
         <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Exportar XLSX
       </a>
     </div>
+    </div>
   </header>
 
-  <section class="ust-kpis" aria-label="Resumo do filtro">
-    <div class="ust-kpi">
-      <i class="bi bi-list-check" aria-hidden="true"></i>
-      <span class="ust-kpi-label">Eventos no filtro</span>
-      <span id="audit-kpi-total" class="ust-kpi-value">0</span>
-      <span class="ust-kpi-desc">Conforme período e filtros</span>
-    </div>
-    <div class="ust-kpi tone-warning">
-      <i class="bi bi-download" aria-hidden="true"></i>
-      <span class="ust-kpi-label">Downloads e visualizações</span>
-      <span id="audit-kpi-download" class="ust-kpi-value">0</span>
-      <span class="ust-kpi-desc">Exportações, evidências e fotos</span>
-    </div>
-    <div class="ust-kpi tone-warning">
-      <i class="bi bi-trash3" aria-hidden="true"></i>
-      <span class="ust-kpi-label">Exclusões</span>
-      <span id="audit-kpi-delete" class="ust-kpi-value">0</span>
-      <span class="ust-kpi-desc">Exclusões e cancelamentos</span>
-    </div>
-    <div class="ust-kpi tone-error">
-      <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
-      <span class="ust-kpi-label">Negados e falhas de login</span>
-      <span id="audit-kpi-denied" class="ust-kpi-value">0</span>
-      <span class="ust-kpi-desc">Tentativas sem permissão</span>
-    </div>
+  <section class="qk-grid" aria-label="Resumo do filtro">
+    <article class="qk" data-tone="primary">
+      <span class="qk-label"><i class="bi bi-list-check" aria-hidden="true"></i>Eventos no filtro</span>
+      <strong class="qk-value" id="audit-kpi-total">0</strong>
+    </article>
+    <article class="qk" data-tone="warning">
+      <span class="qk-label"><i class="bi bi-download" aria-hidden="true"></i>Downloads e visualizações</span>
+      <strong class="qk-value" id="audit-kpi-download">0</strong>
+    </article>
+    <article class="qk" data-tone="warning">
+      <span class="qk-label"><i class="bi bi-trash3" aria-hidden="true"></i>Exclusões</span>
+      <strong class="qk-value" id="audit-kpi-delete">0</strong>
+    </article>
+    <article class="qk" data-tone="error">
+      <span class="qk-label"><i class="bi bi-shield-exclamation" aria-hidden="true"></i>Negados e falhas de login</span>
+      <strong class="qk-value" id="audit-kpi-denied">0</strong>
+    </article>
   </section>
 
   <section class="ust-panel" aria-label="Eventos de auditoria">
@@ -131,5 +125,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/usuarios/auditoria.js', v='20261125a') }}"></script>
+<script src="{{ url_for('static', filename='js/usuarios/auditoria.js', v='20261207q') }}"></script>
 {% endblock %}

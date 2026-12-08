@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}Chamados{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v='20261205a') }}">
+<div
+  id="chamados"
+  class="ust"
+  data-data-url="{{ url_for('main.usuarios_chamados_data') }}"
+  data-create-url="{{ url_for('main.usuarios_chamados_criar') }}"
+  data-users-url="{{ url_for('main.usuarios_chamados_usuarios') }}"
+  data-reply-url="{{ url_for('main.usuarios_chamados_responder', chamado_id=0) }}"
+  data-max-files="{{ limits.anexos }}"
+  data-max-mb="{{ limits.anexo_mb }}"
+>
+  <header class="ust-head">
+    <header class="rq-head">
+      <div class="rq-head-title">
+        <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-ticket-detailed"></i></span>
+        <div class="min-w-0">
+          <p class="rq-eyebrow">Usuários</p>
+          <h1>Chamados</h1>
+        </div>
+      </div>
+    </header>
+  </header>
+
+  {% if is_admin %}
+  <div class="alert alert-info mb-4 flex items-center justify-between gap-3" role="note">
+    <span><i class="bi bi-info-circle" aria-hidden="true"></i> Esta tela mostra apenas os chamados abertos <strong>por você</strong>. Para ver e tratar os chamados de todos os usuários, use a Gestão de Chamados.</span>
+    <a class="btn btn-sm btn-primary" href="{{ url_for('main.usuarios_chamados_gestao') }}"><i class="bi bi-kanban" aria-hidden="true"></i> Abrir Gestão de Chamados</a>
+  </div>
+  {% endif %}
+
+  <section class="ust-panel" aria-label="Abrir chamado">
+    <h2 class="ch-title">Abrir chamado</h2>
+    <form class="grid gap-4 p-4 md:grid-cols-2" data-form autocomplete="off">
+      <label class="form-control w-full">
+        <span class="label-text mb-1 text-sm font-semibold">Tipo de solicitação</span>
+        <select class="select select-bordered w-full" name="tipo" required>
+          <option value="" disabled selected>Selecione</option>
+          {% for item in options.tipos %}<option value="{{ item.value }}">{{ item.label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="form-control w-full">
+        <span class="label-text mb-1 text-sm font-semibold">Prioridade</span>
+        <select class="select select-bordered w-full" name="prioridade" required>
+          <option value="" disabled selected>Selecione</option>
+          {% for item in options.prioridades %}<option value="{{ item.value }}">{{ item.label }}</option>{% endfor %}
+        </select>
+      </label>
+      <div class="form-control relative w-full md:col-span-2">
+        <span class="label-text mb-1 text-sm font-semibold">Chamado para outro usuário <span class="opacity-60">(opcional)</span></span>
+        <input type="hidden" data-target>
+        <input class="input input-bordered w-full" type="search" data-target-q autocomplete="off"
+               placeholder="Digite nome ou matrícula">
+        <div class="hidden" data-target-chip></div>
+        <ul class="menu absolute left-0 right-0 top-full z-20 hidden max-h-60 overflow-auto rounded-box border border-base-300 bg-base-100 shadow" data-target-list></ul>
+        <span class="mt-1 text-xs opacity-60">A pessoa escolhida passa a ser a solicitante; você e ela recebem notificação a cada resposta.</span>
+      </div>
+      <label class="form-control w-full md:col-span-2">
+        <span class="label-text mb-1 text-sm font-semibold">Título</span>
+        <input class="input input-bordered w-full" name="titulo" maxlength="{{ limits.titulo }}" required
+               placeholder="Resumo da solicitação">
+      </label>
+      <label class="form-control w-full md:col-span-2">
+        <span class="label-text mb-1 text-sm font-semibold">Tela ou área afetada <span class="opacity-60">(opcional)</span></span>
+        <input class="input input-bordered w-full" name="area" maxlength="{{ limits.area }}"
+               placeholder="Ex.: SQE › Reclamações › Por ID">
+      </label>
+      <label class="form-control w-full md:col-span-2">
+        <span class="label-text mb-1 text-sm font-semibold">Descrição</span>
+        <textarea class="textarea textarea-bordered min-h-32 w-full" name="descricao" required
+                  minlength="{{ limits.min_descricao }}" maxlength="{{ limits.descricao }}"
+                  placeholder="Detalhamento da solicitação; podem ser solicitadas mais informações após envio."></textarea>
+      </label>
+      <div class="flex flex-wrap items-center gap-3 md:col-span-2">
+        <button class="btn btn-primary" type="submit" data-submit>
+          <i class="bi bi-send" aria-hidden="true"></i> Enviar chamado
+        </button>
+        <span class="text-xs text-base-content/60">A data de abertura é registrada automaticamente.</span>
+      </div>
+    </form>
+  </section>
+
+  <section class="ust-panel" aria-label="Meus chamados">
+    <h2 class="ch-title">Meus chamados</h2>
+    <div class="ch-bar">
+      <div class="ust-segment ch-segment" role="group" aria-label="Filtrar por status" data-filters>
+        <button type="button" aria-pressed="true" data-status="">Todos <span data-count="TODOS"></span></button>
+        {% for item in options.status %}
+        <button type="button" aria-pressed="false" data-status="{{ item.value }}">{{ item.label }} <span data-count="{{ item.value }}"></span></button>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="flex flex-col gap-3 p-3" data-list></div>
+    <p class="hidden p-6 text-center text-sm text-base-content/60" data-empty>Você ainda não abriu nenhum chamado.</p>
+  </section>
+</div>
+<style>
+  .ch-title { margin: 0; padding: .6rem .75rem; font-size: 14px; font-weight: 700; background: var(--acc-soft); border-bottom: 1px solid var(--acc-line); }
+  .ch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .5rem .75rem; border-bottom: 1px solid var(--acc-line); }
+  .ch-segment { flex-wrap: wrap; border-radius: 1rem; }
+</style>
+
+<script defer src="{{ url_for('static', filename='js/usuarios/chamados.js') }}?v=20261207q"></script>
+{% endblock %}

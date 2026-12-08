@@ -18,8 +18,7 @@
   const STATUS_BADGE = { ok: ['Importado', 'badge-success'], ignorado: ['Sem alteração', 'badge-ghost'],
     confirmar: ['Aguardando confirmação', 'badge-warning'], erro: ['Erro', 'badge-error'] };
 
-  const esc = (value) => String(value == null ? '' : value)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const esc = window.QAPP.esc;
   const fmt = (value, digits = 0) => Number(value || 0).toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const dash = '<span class="idf-muted">—</span>';
   const fmtDate = (iso) => {

@@ -3,7 +3,7 @@
 {% block title %}Galpão - Estoque{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/galpao_estoque.css', v='20261009c') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sqe/galpao_estoque.css', v='20261205a') }}">
 <style>
   /* Modal de detalhe limitado à altura da tela (conteúdo rola por dentro). */
   .estoque-detail-modal-box {
@@ -40,15 +40,17 @@
 >
   <script id="ge-labels" type="application/json">{{ {'aging': aging_filters, 'approval': approval_filters} | tojson }}</script>
 
-  <header class="ge-head">
-    <div class="ge-head-title">
-      <span class="ge-head-icon" aria-hidden="true"><i class="bi bi-boxes"></i></span>
+  <header class="rq-head">
+    <div class="rq-head-title">
+      <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-boxes"></i></span>
       <div class="min-w-0">
+        <p class="rq-eyebrow">SQE · Galpão</p>
         <h1>Estoque do Galpão</h1>
-        <p id="ge-head-meta" class="ge-head-meta" aria-live="polite">Carregando estoque...</p>
+        <div class="rq-sub"><p id="ge-head-meta" class="ge-head-meta" aria-live="polite">Carregando estoque...</p></div>
       </div>
     </div>
-    <div class="ge-head-actions">
+    <div class="rq-head-actions">
+      <div class="ge-head-actions">
       <div class="dropdown dropdown-end">
         <button tabindex="0" class="btn btn-ghost btn-sm gap-2" type="button" aria-haspopup="menu">
           <i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i>Exportar XLSX<i class="bi bi-chevron-down text-xs" aria-hidden="true"></i>
@@ -63,38 +65,36 @@
       {% endif %}
       <button id="ge-refresh" class="btn btn-primary btn-sm gap-2" type="button"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar</button>
     </div>
+    </div>
   </header>
 
-  <section class="ge-kpis" aria-label="Resumo do estoque filtrado">
-    <article class="ge-kpi" style="--ge-accent: var(--ge-primary)">
-      <span class="ge-kpi-label"><i class="bi bi-box-seam" aria-hidden="true"></i>Itens no estoque</span>
-      <strong id="estoque-total">0</strong>
-      <small id="ge-kpi-cancelled">registros consolidados</small>
+  <section class="qk-grid" aria-label="Resumo do estoque filtrado">
+    <article class="qk" data-tone="primary">
+      <span class="qk-label"><i class="bi bi-box-seam" aria-hidden="true"></i>Registros (ID) no estoque</span>
+      <strong class="qk-value" id="estoque-total">0</strong>
     </article>
-    <article class="ge-kpi" style="--ge-accent: var(--ge-info)">
-      <span class="ge-kpi-label"><i class="bi bi-stack" aria-hidden="true"></i>Quantidade de peças</span>
-      <strong id="estoque-pecas">0</strong>
-      <small>soma da quantidade dos itens</small>
+    <article class="qk" data-tone="info">
+      <span class="qk-label"><i class="bi bi-stack" aria-hidden="true"></i>Quantidade de peças</span>
+      <strong class="qk-value" id="estoque-pecas">0</strong>
     </article>
-    <article class="ge-kpi" style="--ge-accent: var(--ge-success)">
-      <span class="ge-kpi-label"><i class="bi bi-check2-square" aria-hidden="true"></i>Coletados</span>
-      <strong id="ge-kpi-collected">0</strong>
-      <small id="ge-kpi-collected-sub">0% dos itens</small>
+    <article class="qk" data-tone="success">
+      <span class="qk-label"><i class="bi bi-check2-square" aria-hidden="true"></i>Coletados</span>
+      <strong class="qk-value" id="ge-kpi-collected">0</strong>
+      <small class="qk-hint" id="ge-kpi-collected-sub">0% dos itens</small>
     </article>
-    <article class="ge-kpi" style="--ge-accent: var(--ge-secondary)">
-      <span class="ge-kpi-label"><i class="bi bi-geo-alt" aria-hidden="true"></i>Endereçados</span>
-      <strong id="ge-kpi-addressed">0</strong>
-      <small id="ge-kpi-addressed-sub">0 sem endereço</small>
+    <article class="qk" data-tone="secondary">
+      <span class="qk-label"><i class="bi bi-geo-alt" aria-hidden="true"></i>Endereçados</span>
+      <strong class="qk-value" id="ge-kpi-addressed">0</strong>
+      <small class="qk-hint" id="ge-kpi-addressed-sub">0 sem endereço</small>
     </article>
-    <article class="ge-kpi" style="--ge-accent: var(--ge-warning)">
-      <span class="ge-kpi-label"><i class="bi bi-arrow-left-right" aria-hidden="true"></i>Transferências</span>
-      <strong id="estoque-transferencias">0</strong>
-      <small>itens com observação de transferência</small>
+    <article class="qk" data-tone="warning">
+      <span class="qk-label"><i class="bi bi-arrow-left-right" aria-hidden="true"></i>Transferências</span>
+      <strong class="qk-value" id="estoque-transferencias">0</strong>
     </article>
-    <article class="ge-kpi" style="--ge-accent: var(--ge-error)">
-      <span class="ge-kpi-label"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Aging médio</span>
-      <strong id="ge-kpi-aging">—</strong>
-      <small id="ge-kpi-aging-sub">dias desde a coleta</small>
+    <article class="qk" data-tone="error">
+      <span class="qk-label"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Aging médio</span>
+      <strong class="qk-value" id="ge-kpi-aging">—</strong>
+      <small class="qk-hint" id="ge-kpi-aging-sub">dias desde a coleta</small>
     </article>
   </section>
 

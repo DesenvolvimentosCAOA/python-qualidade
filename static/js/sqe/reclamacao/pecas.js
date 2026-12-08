@@ -54,8 +54,7 @@
   };
 
   // ---------- utilitários ----------
-  const escapeHtml = (value) => String(value == null ? '' : value)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const escapeHtml = window.QAPP.esc;
   const fold = (value) => String(value == null ? '' : value).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const formatNumber = (value) => new Intl.NumberFormat('pt-BR').format(Number(value) || 0);
   const normalizeVersion = (value) => String(value || '').toUpperCase().replace(/_/g, ' ').replace(/\s+/g, ' ').trim();

@@ -14,9 +14,16 @@
   data-can-view-all="{{ 1 if can_view_all else 0 }}"
 >
   <div class="flex flex-col gap-4">
+    <header class="rq-head">
+      <div class="rq-head-title">
+        <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-truck"></i></span>
+        <div class="min-w-0">
+          <p class="rq-eyebrow">Logística · Reclamações</p>
+          <h1>Relatórios Enviados</h1>
+        </div>
+      </div>
+    </header>
     <div>
-      <p class="text-sm text-base-content/60">Logística · Reclamações</p>
-      <h1 class="page-title m-0">Relatórios Enviados</h1>
       <p class="text-sm text-base-content/70 mt-1">
         {% if can_view_all %}
           Visualizando todos os IDs atuais emitidos no fluxo de reclamações.
@@ -167,5 +174,6 @@
 
 {% block scripts %}
 <script defer src="{{ url_for('static', filename='js/evidence_media.js') }}?v=20260921"></script>
-<script defer src="{{ url_for('static', filename='js/logistica/reclamacao/enviadas.js') }}?v=20260921-media"></script>
+<script src="{{ url_for('static', filename='js/common/evidencias.js', v='20261207a') }}"></script>
+<script defer src="{{ url_for('static', filename='js/logistica/reclamacao/enviadas.js') }}?v=20261207q"></script>
 {% endblock %}

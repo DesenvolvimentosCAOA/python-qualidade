@@ -2196,13 +2196,7 @@
     }
 
     function notify(kind, message) {
-        if (typeof window.showToast === 'function') {
-            window.showToast(kind, message);
-            return;
-        }
-        if (kind === 'error') {
-            window.alert(message);
-        }
+        window.showToast(kind, message);
     }
 
     function formatNumber(value) {
@@ -2247,14 +2241,7 @@
         return dateOnly || text;
     }
 
-    function escapeHtml(value) {
-        return String(value ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-    }
+    function escapeHtml(value) { return window.QAPP.esc(value); }
 
     function normalizeSearch(value) {
         return String(value ?? '')

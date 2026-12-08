@@ -14,9 +14,16 @@
   data-can-manage-all="{{ 1 if can_manage_all else 0 }}"
 >
   <div class="flex flex-col gap-4">
+    <header class="rq-head">
+      <div class="rq-head-title">
+        <span class="rq-head-icon" aria-hidden="true"><i class="bi bi-truck"></i></span>
+        <div class="min-w-0">
+          <p class="rq-eyebrow">Logística · Reclamações</p>
+          <h1>Pendências</h1>
+        </div>
+      </div>
+    </header>
     <div>
-      <p class="text-sm text-base-content/60">Logística · Reclamações</p>
-      <h1 class="page-title m-0">Pendências</h1>
       <p class="text-sm text-base-content/70 mt-1">
         {% if can_manage_all %}
           Você pode abrir e editar pendências para qualquer ID atual.
@@ -139,7 +146,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/reclamacoes/part_picker.js') }}?v=20261130-nac"></script>
-<script defer src="{{ url_for('static', filename='js/reclamacoes/correcao_pendencia.js') }}?v=20261117a"></script>
-<script defer src="{{ url_for('static', filename='js/logistica/reclamacao/pendencias.js') }}?v=20261117a"></script>
+<script defer src="{{ url_for('static', filename='js/reclamacoes/part_picker.js') }}?v=20261207q"></script>
+<script defer src="{{ url_for('static', filename='js/reclamacoes/correcao_pendencia.js') }}?v=20261207q"></script>
+<script defer src="{{ url_for('static', filename='js/logistica/reclamacao/pendencias.js') }}?v=20261207q"></script>
 {% endblock %}
